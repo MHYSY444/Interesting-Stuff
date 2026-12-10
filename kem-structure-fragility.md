@@ -7,7 +7,7 @@
 
 Which post-quantum KEM deserves a cryptanalyst's attention first, and can structure alone say so? This note scores four schemes that span the design space — ML-KEM, HQC, SCloud+ and FrodoKEM — on three kinds of structure: algebraic symmetry, instance geometry, and the failure-and-decoder machinery. Each kind is weighted by how often attacks of that kind have landed, which gives a structural fragility score W. W is then discounted by how thoroughly the scheme has already been examined, which gives a residual exposure R.
 
-Two results hold under every perturbation tried. HQC carries the most structure and FrodoKEM the least. Two do not. SCloud+ and HQC are close on residual exposure, with SCloud+ ahead in about three draws in five; and ML-KEM and SCloud+ trade places on structure according to whether algebra is weighted by likelihood or by damage. The practical reading is that W is the stable measure of surface and R is a dated guide to where effort should go, and that R, with its dependence on how much one trusts past scrutiny, is the softer of the two.
+Two results hold under every perturbation tried. HQC carries the most structure and FrodoKEM the least. Two do not. SCloud+ and HQC are close on residual exposure, with SCloud+ ahead in about three draws in five; and ML-KEM and SCloud+ trade places on structure according to whether algebra is weighted by likelihood or by damage. The practical reading is that W is the stable measure of surface and R is a dated guide to where effort should go, and that R, with its dependence on how much one trusts past scrutiny, is the softer of the two. A final section applies the ranking to a secret kept for one year, and notes that the classical exchange usually paired with these schemes is itself in question as of this month.
 
 ## Introduction
 
@@ -167,6 +167,18 @@ The right reading is that HQC and SCloud+ are the two schemes with the most undi
 | SCloud+ | 1 | 3 | 4 | 3.10 | 2.76 | 1.5 | 2.87 |
 | FrodoKEM | 1 | 1 | 1 | 1.00 | 1.00 | 3 | 0.70 |
 
+## Using the ranking: a secret kept for one year
+
+Read as a guide to use, the residual scores order the schemes from lowest exposure to highest as FrodoKEM (0.70), ML-KEM (1.11), HQC (2.75) and SCloud+ (2.87). The top two are close: in about a fifth of the draws above, ML-KEM has the lower residual of the pair. Over a horizon as short as a year, the chance that a structural weakness appears in any of the four is small, and the metric cannot separate the top two with any confidence.
+
+The metric does not see what usually decides the outcome at this horizon: the quality of the implementation, side channels in the library actually deployed, protocol misuse, and an adversary who records traffic now. On those grounds ML-KEM, as the standardised scheme with the most hardened implementations, is the straightforward choice, and FrodoKEM is the choice for someone who wants the least structure and can pay in size and speed. SCloud+ is, on this reading, the scheme to study and not yet the scheme to deploy.
+
+*The classical component.* Deployments usually pair a post-quantum KEM with a classical exchange, so that a flaw in either leaves the secret protected by the other. A hybrid with a sound combiner is no weaker than its post-quantum half, so the pairing costs little. What has changed this month is how much the classical half is worth. On 2 December the NSA advised national security system operators to flag every elliptic curve except P-384 and P-521, and a joint statement from the National Cyber Director, the NSA and CISA said that disclosures from AI developers affect some cryptography in use but do not present an immediate and widespread threat, without naming the cryptography [Bit26, Pas26]. The UK NCSC has confirmed a new, valid discovery about algorithms in current use, and Mozilla has described a substantial advance in classical cryptanalysis of at least one widely deployed public-key system, again unnamed [Pas26]. Chrome will stop trusting certification authority keys on P-256 from 15 March 2027, and Windows will stop trusting P-256 roots from 23 February 2027 [Bit26, Pas26].
+
+What is confirmed is therefore a set of decisions, not an attack. No break of P-256 has been publicly demonstrated and no official body has called it broken, though some cryptographers read the advisory as implying one and others, among them a former NSA official, call elliptic curve cryptography still solid [Bit26, Pas26]. Which algorithm is affected, and by how much, is not stated, and no statement names Curve25519. If a classical component is wanted, P-384 is the curve the advisory leaves unflagged, and Firefox now prefers it to X25519 where hybrid key exchange is unavailable [Pas26]. Browsers continue to deploy X25519 paired with ML-KEM, which the post-quantum half keeps protected [Pas26]. NIST's final transition plan deprecates quantum-vulnerable public-key algorithms after 2030 and disallows them after 2035 [NIS26], and NIST has said a more aggressive timeline is coming [Pas26].
+
+The scoring in this note concerns the four post-quantum schemes and takes no position on whether the unnamed advance bears on lattices or codes, because nothing public says what it is. These are the circumstances as of 10 December 2026, and they are changing.
+
 ## Caveats
 
 The residual score is non-stationary. SCloud+'s position is partly a statement that few people have looked, and it will fall as they do, with no change to the scheme. A ranking that depends on maturity has a shelf life and should carry a date.
@@ -195,6 +207,8 @@ Keep both numbers. W is the stable one: how much surface a scheme presents, whoe
 
 [Ber18] Bernstein DJ, Groot Bruinderink L, Lange T, Panny L. HILA5 Pindakaas: on the CCA security of lattice-based encryption with error correction. In: AFRICACRYPT 2018. LNCS vol 10831. p. 203–216.
 
+[Bit26] Bitsight. Is NIST P-256 broken? Security risks and what comes next. Bitsight blog; December 2026. Available from: https://www.bitsight.com/blog/is-nist-p-256-elliptic-curve-broken.
+
 [Bos16] Bos J, Costello C, Ducas L, Mironov I, Naehrig M, Nikolaenko V, Raghunathan A, Stebila D. Frodo: take off the ring! Practical, quantum-secure key exchange from LWE. In: Proc ACM SIGSAC Conf Computer and Communications Security (CCS). 2016.
 
 [Bos18] Bos J, Ducas L, Kiltz E, Lepoint T, Lyubashevsky V, Schanck JM, Schwabe P, Seiler G, Stehlé D. CRYSTALS–Kyber: a CCA-secure module-lattice-based KEM. In: IEEE European Symp on Security and Privacy (EuroS&P). 2018.
@@ -222,6 +236,10 @@ Keep both numbers. W is the stable one: how much surface a scheme presents, whoe
 [NGC26] NGCC Round 1: independent report on the first two months of public evaluation of the Next Generation Commercial Cryptography algorithms. Cryptology ePrint Archive, Paper 2026/3132; 2026.
 
 [NIS24] National Institute of Standards and Technology. FIPS 203: module-lattice-based key-encapsulation mechanism standard. 2024.
+
+[NIS26] Moody D, Perlner R, Regenscheid A, Robinson A, Cooper D. Transition to post-quantum cryptography standards. NIST IR 8547. National Institute of Standards and Technology; October 2026. doi:10.6028/NIST.IR.8547.
+
+[Pas26] Passwork. What is elliptic curve cryptography, and is P-256 still safe? Passwork blog; December 2026. Available from: https://passwork.pro/blog/what-is-elliptic-curve-cryptography/.
 
 [Rav20] Ravi P, Sinha Roy S, Chattopadhyay A, Bhasin S. Generic side-channel attacks on CCA-secure lattice-based PKE and KEMs. IACR Trans Cryptogr Hardw Embed Syst. 2020;2020(3).
 
