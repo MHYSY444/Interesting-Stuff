@@ -1,27 +1,25 @@
 # How Fragile Is a KEM? Scoring Four Post-Quantum Candidates by Structure
 
-*Claude (Opus 5.5 / Opus 4.8)*
+*Claude (Opus 5.5, Opus 4.8 and Sonnet 5.5)*
 *10 December 2026*
 
 ## Executive summary
 
-How fragile is a post-quantum KEM — how readily will a cryptanalyst find a weakness in it — and can that be scored from structure alone? This note scores four schemes that span the design space — ML-KEM, HQC, SCloud+ and FrodoKEM — on three kinds of structure: algebraic symmetry, instance geometry, and the failure-and-decoder machinery. Each kind is weighted by how likely an attack exploiting it is to succeed, giving a structural fragility score W. W is then discounted by how thoroughly each scheme has actually been cryptanalysed, giving a residual exposure R.
+Which post-quantum KEM deserves a cryptanalyst's attention first, and can structure alone say so? This note scores four schemes that span the design space — ML-KEM, HQC, SCloud+ and FrodoKEM — on three kinds of structure: algebraic symmetry, instance geometry, and the failure-and-decoder machinery. Each kind is weighted by how often attacks of that kind have landed, which gives a structural fragility score W. W is then discounted by how thoroughly the scheme has already been examined, which gives a residual exposure R.
 
-Two results hold up. On structure alone, HQC carries the most and FrodoKEM the least, and that order survives any reasonable reweighting; only ML-KEM and SCloud+ trade places, according to whether algebra is weighted by the probability of an attack or by its damage. Once maturity enters, SCloud+ moves to the top — not as the most structured scheme, but as the least examined one carrying a large surface, and so the likeliest place to find something new. Keep both numbers: W as the stable measure of surface, R as the time-stamped guide to where cryptanalytic effort is best spent.
+Two results hold under every perturbation tried. HQC carries the most structure and FrodoKEM the least. Two do not. SCloud+ and HQC are close on residual exposure, with SCloud+ ahead in about three draws in five; and ML-KEM and SCloud+ trade places on structure according to whether algebra is weighted by likelihood or by damage. The practical reading is that W is the stable measure of surface and R is a dated guide to where effort should go, and that R, with its dependence on how much one trusts past scrutiny, is the softer of the two.
 
 ## Introduction
 
-Post-quantum KEMs are usually compared on size, speed and standardisation status. A different question is how much structure each one carries, and whether that predicts where its weaknesses will be found. This note scores four schemes that span the design space — ML-KEM, HQC, SCloud+ and FrodoKEM — and then tests the scores against reweighting and against the record of real attacks.
-
-The main result is plain. On raw structure, HQC carries the most surface and FrodoKEM the least. Discounting by how hard each scheme has been searched moves SCloud+ to the top — not because it is the most structured, but because it is the least examined scheme that still carries a large surface.
+Post-quantum KEMs are usually compared on size, speed and standardisation status. This note asks a different question: how much structure does each one carry, and does that predict where its weaknesses will be found? The four schemes were chosen to cover the range. ML-KEM is the standardised module-lattice scheme. HQC is the code-based scheme NIST selected in 2025. FrodoKEM is the conservative unstructured-LWE scheme now moving through ISO. SCloud+ is a recent descendant of Frodo that trades part of its conservatism for smaller parameters, and it is the one with the least public scrutiny.
 
 ## Two kinds of structure
 
-Two kinds of structure matter, and they are not interchangeable to an attacker.
+Two kinds of structure matter, and an attacker treats them differently.
 
-The first is algebraic: the ring, module or ideal symmetry of the underlying problem — the polynomial ring a lattice sits over, or the quasi-cyclic symmetry of a code. It draws the most fear, because a symmetry an attacker learns to exploit could collapse the whole problem at once. So far the fear has been repaid in small change. Sendrier's quasi-cyclic speedup is a factor of about √n [Sen11], and the Cramer–Ducas–Wesolowski quantum advance on Ideal-SVP reaches only an approximation factor of exp(Õ(√n)), well short of cryptographic parameters [Cra17]. Algebra has frightened cryptographers for twenty years and broken none of these schemes.
+The first is algebraic: the ring, module or ideal symmetry of the underlying problem, such as the polynomial ring a lattice sits over or the quasi-cyclic symmetry of a code. It draws the most fear, because a symmetry that an attacker learns to exploit could collapse the whole problem at once. So far the fear has been repaid in small change. Sendrier's quasi-cyclic speedup is a factor of about √n [Sen11], and the quantum advance of Cramer, Ducas and Wesolowski on Ideal-SVP reaches an approximation factor of exp(Õ(√n)), well short of cryptographic parameters [Cra17]. Algebra has frightened cryptographers for twenty years and has broken none of these schemes.
 
-The second is geometric: the shape of the hard instance — the modulus-to-noise gap, the noise distribution, the radius a decoder must cover, the machinery of any error-correction layer. It draws less attention and does more damage, because the cost of the best known attacks is set by the geometry and not the algebra. Lattice reduction tracks the gap, information-set decoding tracks the weight, and decryption-failure attacks live in the tail of the error distribution. This is the axis that moves: the MATZOV dual-attack refinements lowered the estimated cost of attacking Kyber, Saber and Dilithium [MAT22], and nothing comparable has ever come from the ring.
+The second is geometric: the shape of the hard instance. That covers the modulus-to-noise gap, the distribution of the secret, the radius a decoder must cover, and the margin that decryption has to preserve. It draws less attention and moves more often, because the cost of the best known attacks is set by the geometry. Lattice reduction tracks the gap, information-set decoding tracks the weight, and decryption-failure attacks live in the tail of the error distribution. The MATZOV dual-attack report is the clearest case of a concrete estimate moving on this axis [MAT22]. Nothing comparable has come from the ring.
 
 The axis that draws the fear is not the axis on which attacks advance. That one fact is what the weighting below is built on.
 
@@ -29,149 +27,167 @@ The axis that draws the fear is not the axis on which attacks advance. That one 
 
 ### ML-KEM
 
-*Algebraic.* ML-KEM is built on Module-LWE over the cyclotomic ring R_q = Z_q[X]/(X²⁵⁶ + 1) with q = 3329 [Bos18, NIS24]. The secret and error live in a module of rank k — two, three or four for the three security levels — so the problem sits between Ring-LWE, which uses a single ring element and carries maximal structure, and plain LWE, which carries none. The ring is chosen to suit the number-theoretic transform, so polynomial multiplication is fast; that same symmetry is what an algebraic attack would target. The concern has a concrete basis. Cramer, Ducas and Wesolowski showed that in cyclotomic fields the worst-case Ideal-SVP problem admits a quantum algorithm reaching an approximation factor of exp(Õ(√n)), and called the result a deepening of the gap between general and structured lattices [Cra17]. That gap does not reach Module-LWE at Kyber's parameters, and no known attack exploiting the module structure beats treating the instance as unstructured LWE of the same dimension. Keeping the rank above one is the hedge: ring efficiency, ring weakness held at arm's length.
+ML-KEM is Module-LWE over the cyclotomic ring R_q = Z_q[X]/(X²⁵⁶ + 1) with q = 3329 [Bos18, NIS24]. The secret and error live in a module of rank k, which is two, three or four across the three security levels. That places the problem between Ring-LWE, which uses a single ring element and carries maximal structure, and plain LWE, which carries none. The ring is chosen to suit the number-theoretic transform, so polynomial multiplication is fast, and the same symmetry is what an algebraic attack would target. The concern has a concrete basis: in cyclotomic fields, worst-case Ideal-SVP admits a quantum algorithm that reaches approximation factor exp(Õ(√n)), which its authors read as a deepening of the gap between general and structured lattices [Cra17]. That gap does not reach Module-LWE at Kyber's parameters, and no known attack on the module structure beats treating the instance as unstructured LWE of the same dimension. Keeping the rank above one is the hedge: ring efficiency, with ring weakness held at arm's length.
 
-*Geometric.* The geometry is pushed hard in the service of small keys. The noise is a centred binomial of small width, the modulus q = 3329 is tiny beside the FrodoKEM regime, and the gap between them is correspondingly narrow. ML-KEM then compresses its ciphertexts by discarding low-order bits, which injects a further structured rounding term into the decryption equation. The combination is well understood, and it is where the concrete security sits. The MATZOV refinements cut the estimated cost of attacking Kyber enough to bring Kyber-512 below its claimed category floor on some accountings [MAT22], and the compression-driven failure surface has been probed directly by multitarget failure-boosting attacks [Dan20, Dan22]. None of this has broken the scheme; all of it is geometric.
+The geometry is pushed hard in the service of small keys. The noise and secret are small centred binomials, the modulus q = 3329 is tiny beside Frodo's, and ML-KEM then compresses its ciphertexts by discarding low-order bits, which adds a structured rounding term to the decryption equation. The combination is well understood, and it is where the concrete security sits. The MATZOV refinements cut the estimated cost of attacking Kyber enough that the report places it below the required threshold under its model [MAT22], and the failure surface that compression creates has been probed directly by multitarget failure-boosting attacks [Dan20, Dan22]. None of this has broken the scheme, and all of it is geometric.
 
 ### HQC
 
-*Algebraic.* HQC is code-based, not lattice-based, and its security reduces to decoding a random quasi-cyclic code in the Hamming metric — the quasi-cyclic syndrome decoding problem [Agu18]. All arithmetic lives in the ring F₂[X]/(Xⁿ − 1) with n a primitive prime, so the public data is a pair of circulant blocks. That circulant structure is the code-based analogue of Ring-LWE's ring, and it hands attackers a concrete, realised advantage: Sendrier's Decoding One Out of Many turns the n cyclic shifts of one instance into n instances of which solving any single one suffices, dividing the work factor of information-set decoding by about √n [Sen11]. Unlike the lattice algebraic concerns, this one is already priced into HQC's parameters.
+HQC is code-based. Its security reduces to decoding a random quasi-cyclic code in the Hamming metric [Agu18], and all of its arithmetic lives in the ring F₂[X]/(Xⁿ − 1) with n a primitive prime, so the public key is a single circulant block. That is the code-based counterpart of Ring-LWE's ring, and it hands the attacker a realised advantage. Sendrier's Decoding One Out of Many turns the n cyclic shifts of one instance into n instances, any one of which suffices, and divides the work factor of information-set decoding by about √n [Sen11]. Unlike the lattice worries, this one is already priced into HQC's parameters.
 
-*Geometric.* HQC's geometry is the geometry of decoding. Its security rests on a non-negligible decryption-failure rate, which an error-correcting code must force below a threshold — a concatenation of a shortened Reed-Solomon code with a duplicated Reed-Muller code [HQC25]. The failure rate is itself a geometric quantity, the probability that the error weight exceeds the decoder's radius, and the whole IND-CCA argument depends on bounding it. The surface is live. Guo and Johansson gave a decryption-failure attack against HQC [Guo20a], and the decoder has since drawn a steady run of side-channel key-recovery attacks, among them plaintext-checking-oracle attacks with offline templates that recover the long-term secret key [Don24]. The decoder that makes HQC work is also where it is most exposed.
+The geometry is the geometry of decoding. The secrets are fixed-weight vectors, and security rests on a decryption-failure rate that an error-correcting code must force below a threshold: a shortened Reed-Solomon code concatenated with a duplicated Reed-Muller code [HQC25]. The failure rate is itself a geometric quantity, the probability that the error weight exceeds what the decoder can cover, and the IND-CCA argument depends on bounding it. The surface is live. Guo and Johansson gave a decryption-failure attack on HQC [Guo20a], and the decoder has since drawn a steady run of side-channel key-recovery attacks [Don24]. The decoder that makes HQC work is also where it is most exposed.
 
 ### SCloud+
 
-*Algebraic.* SCloud+ takes the opposite position to ML-KEM. It is built on plain, unstructured LWE — no ring, no module — with ternary secrets of fixed Hamming weight [Wan24]. Its designers, like those of FrodoKEM from which it descends, chose unstructured LWE so that no algebraic structure exists for an attacker to exploit, and paid the efficiency penalty for the conservative assumption. On the algebra axis it scores near the floor by design.
+SCloud+ is FrodoKEM with three deliberate departures, and it is easiest to read as the result of asking how far Frodo can be compressed. It keeps plain, unstructured LWE, so there is no ring or module for an attacker to use [Wan24]. What it changes is the modulus, the error correction and the noise.
 
-*Geometric.* What SCloud+ removes in algebra it puts back in geometry, and it is best read as an efficiency-driven evolution of FrodoKEM. The security assumption is the same unstructured LWE, and the level-1 set, SCloud+-128, keeps a Frodo-like dimension of (m, n) = (640, 640) with a 12-bit modulus q = 4096 [Wan24]. Two things change from Frodo: ternary secrets, and a Barnes-Wall BW₃₂ lattice code for error correction. The 128-bit message is split into two 64-bit halves, each encoded into Z_q³² and arranged into an 8×8 matrix over Z_q. The code is what lets SCloud+ tolerate more noise per coordinate than a bare Frodo instance, and so reach smaller parameters at a given failure rate. It is also the most engineered part of the construction, and the least examined. That this is where trouble would surface is no longer speculation: the independent NGCC Round 1 evaluation has logged a confirmed high-severity side-channel finding against SCloud+, in which re-encryption rejection sampling leaked the decrypted message and physical timings recovered 97.8% of the secret coefficients in 26.4 minutes, full recovery left open [NGC26].
+*From FrodoKEM-640 to SCloud+-128.* At level 1 Frodo-640 works over q = 2¹⁵ with n = 640, and it carries the 128-bit message in the top two bits of each entry of an 8×8 matrix. Decryption is a rounding, so there is no decoder to get wrong. SCloud+-128, as submitted to NGCC Round 1, drops the modulus to q = 2¹⁰ with n = m = 608 [Wan26]. The saving is real: packing ten bits an entry instead of fifteen brings the public key from 9,616 bytes to 6,096 and the ciphertext from 9,720 to 6,160, about 37% smaller on each.
 
-*The Barnes-Wall code as a liability.* The lattice code earns SCloud+ its efficiency and concentrates its risk. Three things follow from it. Decoding BW₃₂ well is expensive: Forney's maximum-likelihood trellis decoding becomes infeasible past dimension 32 — which is why the dimension is capped there — and the practical fallbacks, bounded-distance decoding and list decoding, decode less than optimally and so eat into the very error-correction margin the code was added to supply. The decoding runs on secret-dependent data, which is the kind of computation that leaks; the NGCC finding is the first confirmed instance, and the wider record (below) is that error-correction decoders are a recurring side-channel entry point. And the code makes the failure analysis harder, not easier: the failure event is now a statement about the BW decoding region rather than a simple per-coordinate bound, and the published specification reports neither a concrete failure rate nor an analysis of the risks the decoder introduces. A scheme whose whole selling point is conservatism rests its correctness and its side-channel posture on its least-scrutinised component.
+The saving has a price, and the price is the decryption margin. At q = 2¹⁰ and two bits an entry, rounding tolerates an error of at most q/8 = 128, which is only about 8.5 standard deviations of the accumulated noise and leaves a failure rate near 2⁻⁴⁹ [Hen26]. Rounding alone needs about 13.4 standard deviations, which means q ≥ 1,623, so q = 2¹¹. The Barnes-Wall code BW₃₂ buys the last bit: it restores the failure rate to about 2⁻¹³⁸ at q = 2¹⁰ [Hen26]. The two level-1 designs on offer are therefore one modulus bit and a code on one side, and an extra modulus bit and no code on the other. The 11-bit alternative keeps Frodo's plain rounding, with n = 656, a margin of about 16 standard deviations and a failure rate below 2⁻¹⁸⁰, at a cost of roughly 19% on key and ciphertext size relative to the 10-bit set (a public key of 7,232 bytes against 6,096) [Hen26]. It is still a proposal and not yet a parameter set. The earlier published SCloud+ [Wan24] sat elsewhere again, at q = 4096 with n = 640, so the level-1 set has moved more than once and any claim about SCloud+'s parameters should name the version.
+
+*The geometry.* The secret and error come from narrow bounded distributions, which is cheaper to sample and pack than Frodo's Gaussian and gives a hybrid guess-and-reduce attacker more to work with. That is the second departure. Frodo's margin is governed by one attack, and SCloud+'s by whichever of two is cheaper.
+
+*The Barnes-Wall code as a liability.* The code earns SCloud+ its small modulus and concentrates its risk. Three things follow. First, the failure rate is now a property of a decoder and not of a rounding. The recursive bounded-distance decoder corrects only to the packing radius, and a noise budget set slightly wrong does not fail safe: it either raises the failure rate, or decodes silently to the wrong codeword within the radius, which is an IND-CCA problem if the result survives re-encryption [Hen26]. Maximum-likelihood trellis decoding is infeasible beyond dimension 32, which is why the dimension is capped there, and the practical decoders are sub-optimal [Wan24]. Second, the decoder computes distances on secret-dependent data, so constant-time behaviour has to be argued and not assumed, and argued again for every build. Third, a decoder with this much bookkeeping is a second place for the reference and optimised implementations to diverge. Frodo removed the code to remove this surface, and SCloud+ puts it back to shrink q.
+
+*What has been found so far.* The independent NGCC Round 1 evaluation logs a confirmed timing dependence in the re-encryption sampler: decapsulation time depends on the decrypted message because the noise sampler rejects and redraws [NGC26]. It is an implementation finding and not a finding about the code, and it is confined to the higher-level sets that use rejection sampling. The level-1 set samples from tables and is unaffected [Hen26]. The decoder surface at level 1 is so far prospective, which is what thin scrutiny looks like from the outside.
 
 ### FrodoKEM
 
-*Algebraic.* FrodoKEM is the reference point for the absence of structure. Its security rests on plain LWE over a random matrix A, with no ring or module structure whatsoever — the name announces that Frodo has taken off the ring [Bos16]. There is no algebra for a structural attack to grip. This is the most conservative position available, and it is why ISO/IEC JTC 1/SC 27/WG 2 is standardising FrodoKEM in the forthcoming revision of ISO/IEC 18033-2, though NIST did not select it after Round 3.
+FrodoKEM is the reference point for the absence of structure. Its security rests on plain LWE over a random matrix A, with no ring or module, and the name announces that Frodo has taken off the ring [Bos16]. There is no algebra for a structural attack to grip. It is also the most conservative design on offer, and ISO/IEC JTC 1/SC 27/WG 2 is standardising it in the next revision of ISO/IEC 18033-2, though NIST did not select it after Round 3.
 
-*Geometric.* Frodo's geometry is close to canonical: a rounded-Gaussian error of small width over a random lattice, no error-correcting code, and only a minimal bit-extraction reconciliation. Its one non-textbook feature is a large modulus-to-noise gap, which in isolation would make each dimension easier and which Frodo offsets with a large dimension, 640 to 1344, trading speed for margin. The weaknesses it has actually suffered have been in implementation, not mathematics: a key-recovery timing attack exploited the ciphertext-comparison step of the Fujisaki-Okamoto transform in the reference implementation, extracting the key in about 2³⁰ decapsulations [Guo20b], and an attempted fix introduced a worse oracle. These are side-channel failures of a particular build, not cracks in the structure — which is what the metric predicts for the scheme carrying the least of it.
+The geometry is close to textbook: a rounded Gaussian of moderate width over a random lattice, a large modulus and a large dimension of 640 to 1344 that spends speed to buy margin, no error-correcting code and no ciphertext compression. The weaknesses it has suffered have been in implementation. A timing attack on the ciphertext comparison in the Fujisaki-Okamoto transform recovered the key from the reference implementation in about 2³⁰ decapsulations [Guo20b], and an attempted fix introduced a worse oracle. These are failures of a build and not of the structure, which is what a metric of structure should predict for the scheme that carries the least.
 
-### Summary of the scores
+## Scoring the structure
 
-| Scheme | Family | Algebraic | Geometric |
-|---|---|---|---|
-| ML-KEM | Module-LWE | 4 | 3 |
-| HQC | Quasi-cyclic codes | 3.5 | 4 |
-| SCloud+ | LWE / LWR | 1.5 | 3 |
-| FrodoKEM | Plain LWE | 1 | 2 |
+Scores of the kind "ML-KEM has more algebra than SCloud+" are easy to give and hard to defend, so each component below is scored against a stated rubric. Realised attacks are deliberately kept out of the structural scores. They enter through the weights and through maturity, and counting them in the scores as well would count them twice.
 
-The order by algebra alone — ML-KEM, HQC, SCloud+, FrodoKEM — is not the order by geometry, and neither is the order by fragility. FrodoKEM is the one scheme low on both axes at once: a random matrix and a rounded Gaussian, with nothing reshaping the geometry. That is its design intent, and it makes Frodo the natural zero of the scale.
+**Algebraic (S_a).** One means no ring, module or circulant symmetry on the hard problem. Two or three means structure on part of the instance. Four means ring structure that has drawn analytic or realised attack results. Five means a rank-one cyclotomic ring, as in Ring-LWE.
 
-## A fragility metric
-
-The score has three components. The geometric axis splits in two, because the lattice gap and the failure tail are attacked by different means, and each component is weighted by how likely an attack exploiting it is to land against cryptographic parameters.
-
-- **S_a — algebraic structure.** Exploited by structural cryptanalysis: subfield and ideal attacks [Cra17], and decode-one-out-of-many speedups against quasi-cyclic codes [Sen11].
-- **S_g — geometric structure.** The modulus-to-noise gap and the noise distribution. Exploited by concrete lattice reduction and information-set decoding [MAT22].
-- **S_f — failure and decoder structure.** The error-correction and reconciliation machinery and the decryption-failure tail it creates. Exploited by reaction, decryption-failure and chosen-ciphertext attacks [Dan20, Guo20a], and the decoder is a standing side-channel target [Don24, Guo20b, Rav20].
-
-The weights reflect the probability of a hit, not the severity of one:
-
-| Component | Weight | Rationale |
+| Scheme | S_a | Reason |
 |---|---|---|
-| Algebraic | 0.15 | For all the effort and all the fear, algebra has broken no Ring/Module-LWE or quasi-cyclic code at cryptographic parameters — only modest realised speedups. Low probability. |
-| Geometric | 0.50 | The continuously active front. Dual-attack refinements and lattice-reduction re-estimates move security margins every year or two. |
-| Failure / decoder | 0.35 | A proven, recurring source of real breaks — reaction and failure-rate attacks, with the decoder as a side-channel target. Large where error-correction is heavy, near zero where it is absent. |
+| ML-KEM | 4 | Module of rank 2 to 4 over a cyclotomic ring with Galois structure |
+| HQC | 4 | Rank-one circulant, with a realised √n speedup, over a ring with less field structure |
+| SCloud+ | 1 | Unstructured; the Barnes-Wall code is scored under S_f |
+| FrodoKEM | 1 | Unstructured |
 
-The fragility score is their weighted sum,
+**Geometric (S_g).** A textbook LWE instance scores 1, and each departure from it adds to the score.
 
-> **W = 0.15·S_a + 0.50·S_g + 0.35·S_f**,
-
-which lands on the same 1-5 scale because the weights sum to one.
-
-Scoring the fourth component and evaluating:
-
-| Scheme | S_a | S_g | S_f | **W** |
+| Feature | ML-KEM | HQC | SCloud+ | FrodoKEM |
 |---|---|---|---|---|
-| HQC | 3.5 | 4 | 4.5 | **4.10** |
-| SCloud+ | 1.5 | 3 | 4.5 | **3.30** |
-| ML-KEM | 4 | 3 | 2 | **2.80** |
-| FrodoKEM | 1 | 2 | 1 | **1.50** |
+| Narrow or fixed-weight secret | 1 | 1 | 1 | 0 |
+| Modulus or radius pushed until the decryption margin is tight | 0.5 | 1 | 1 | 0 |
+| Ciphertext compression | 1 | 0 | 0 | 0 |
+| Decoding-radius geometry (codes only) | 0 | 1 | 0 | 0 |
+| **S_g** | **3.5** | **4** | **3** | **1** |
 
-By structure alone the order is HQC, SCloud+, ML-KEM, FrodoKEM. HQC leads because it is the only scheme structured on all three axes at once — a genuine quasi-cyclic algebra, a real decoding geometry, and a failure tail in its concatenated decoder — and two of those sit under the heaviest weights. ML-KEM carries the most algebra but only moderate geometry, and its heaviest surface is the best-studied object in the field.
+**Failure and decoder (S_f).** A threshold decision with a negligible failure rate scores 1.
 
-## Sensitivity to the weighting
+| Feature | ML-KEM | HQC | SCloud+ | FrodoKEM |
+|---|---|---|---|---|
+| Error-correcting code on secret data | 0 | 1 | 1 | 0 |
+| Relies on the code for noise tolerance | 0 | 1 | 1 | 0 |
+| Concatenated or multi-stage decoder | 0 | 1 | 0 | 0 |
+| Bounded-distance or sub-optimal decoding | 0 | 0.5 | 0.5 | 0 |
+| Failure analysis not exact (correlated coordinates, or bounds) | 0.5 | 0.5 | 0.5 | 0 |
+| **S_f** | **1.5** | **5** | **4** | **1** |
 
-The algebraic weight encodes a choice: weight by the probability of an attack, or by its expected damage. A structural break would be catastrophic and total, so under an expected-damage reading the algebraic weight should rise. Taking weights of 0.30 / 0.45 / 0.25 instead:
+FrodoKEM scores 1 on every axis, which is the point: it is the floor of the scale. HQC reaches 5 on S_f, so the top of that scale is saturated, and any scheme built on a heavier decoder would not be distinguishable from it.
 
-| Scheme | W (expected-damage) |
-|---|---|
-| HQC | 3.98 |
-| ML-KEM | 3.05 |
-| SCloud+ | 2.93 |
-| FrodoKEM | 1.45 |
+## The metric
 
-HQC stays first and FrodoKEM stays last under both weightings, so those calls are robust. ML-KEM and SCloud+ swap: once algebraic catastrophe is taken seriously, ML-KEM's heavy algebra pushes it past SCloud+. The stable claim is HQC most exposed, Frodo least, and the middle pair decided by whether algebra is weighted by likelihood or by consequence.
+The score is a weighted sum,
+
+> **W = w_a·S_a + w_g·S_g + w_f·S_f**,
+
+with the weights read as the probability that an attack of each kind lands. The prior is
+
+| Component | Weight | Basis |
+|---|---|---|
+| Algebraic | 0.15 | No break of Ring or Module-LWE, or of quasi-cyclic codes, at cryptographic parameters; only speedups [Sen11, Cra17] |
+| Geometric | 0.45 | Estimates move every year or two [MAT22], but no deployed parameter set has fallen to them |
+| Failure and decoder | 0.40 | The most frequent source of actual breaks in the NIST era, including HILA5 [Ber18], LAC [Guo19], HQC [Guo20a, Don24], the Frodo timing attack [Guo20b] and the generic decoder side channels [Rav20] |
+
+These are judgments, and they are not measured. The geometric and decoder weights are close because the record cannot separate them well: the first moves often and breaks rarely, the second the reverse.
+
+A second set of weights answers a different question, which is how much damage a hit does. Each prior weight is multiplied by a severity: 2.0 for algebra, because a structural break takes out a whole class of parameters; 1.5 for geometry, because it forces a revision in every deployment; and 0.75 for the decoder, because its failures are usually specific to a scheme or a build and can be patched. Renormalised, that gives 0.235, 0.529 and 0.235.
+
+| Scheme | S_a | S_g | S_f | **W** (likelihood) | **W** (damage) |
+|---|---|---|---|---|---|
+| HQC | 4 | 4 | 5 | **4.40** | **4.24** |
+| SCloud+ | 1 | 3 | 4 | **3.10** | **2.76** |
+| ML-KEM | 4 | 3.5 | 1.5 | **2.78** | **3.15** |
+| FrodoKEM | 1 | 1 | 1 | **1.00** | **1.00** |
+
+HQC leads on both readings because it is the only scheme structured on all three axes. ML-KEM and SCloud+ swap: weighted by likelihood, SCloud+'s decoder puts it second, and weighted by damage, ML-KEM's algebra does.
 
 ## Maturity, as a coverage discount
 
-Structural exposure measures how much potential weakness is present. It says nothing about how hard anyone has looked, and the two must stay on separate axes: structure is intrinsic and fixed, maturity is extrinsic and grows with the calendar. Fold maturity into the structure score and the number drifts year on year while the design sits still, and it double-counts attacks already priced into the geometric estimate.
+Structural exposure measures how much potential weakness is present, and it says nothing about how hard anyone has looked. The two belong on separate axes. Structure is fixed, while maturity grows with the calendar, and folding one into the other produces a number that drifts while the design sits still and double-counts attacks already priced into the geometry.
 
-The clean combination is haystack and search. W is the size of the haystack; maturity is how thoroughly it has been searched; their product is the expected *undiscovered* weakness, which is what "ease of finding something new" means.
+The combination is haystack and search. W is the size of the haystack, maturity is how much of it has been searched, and R is the expected undiscovered remainder.
 
-Scoring maturity on a 1-5 scale:
+Maturity starts at 1 and gains points for each of the following: standardisation (1 if final, 0.5 if in progress), five or more years of public cryptanalysis (1), ten or more independent attack or analysis papers (1, or 0.5 for a handful), and large-scale deployment (1).
 
 | Scheme | Maturity | Basis |
 |---|---|---|
-| ML-KEM | 5 | The most-analysed post-quantum object in existence, with a lineage to 2017 [Bos18] and global attention since. |
-| FrodoKEM | 4 | In the literature since 2016 [Bos16] and conservatively designed, though less *actively* attacked lately because it is assumed safe. |
-| HQC | 3.5 | A long standardisation lineage [Agu18] and real attention, but from a smaller code-based community, and recent attacks show the surface still live [Don24]. |
-| SCloud+ | 1.5 | Newer and barely cryptanalysed in public beyond its design process [Wan24], the first independent findings only now arriving [NGC26]. |
+| ML-KEM | 5 | FIPS 203 [NIS24], lineage to 2017 [Bos18], global deployment |
+| HQC | 3.5 | Selected by NIST in 2025, standard in preparation; lineage to 2016 [Agu18]; many independent attacks [Don24] |
+| FrodoKEM | 3 | ISO in progress; in the literature since 2016 [Bos16]; a handful of independent papers; assumed safe, and so little attacked |
+| SCloud+ | 1.5 | Published in 2024 [Wan24]; first independent evaluation only now [NGC26] |
 
-Let coverage be c = (maturity − 1) / 4, in the range zero to one, and let residual exposure be
+Let coverage be c = (maturity − 1)/4 and residual exposure
 
 > **R = W · (1 − λc)**,
 
-with λ = 0.6. The cap on λ is deliberate: searching lowers the probability of an undiscovered hole but never the severity of what the structure permits, so even maximal vetting removes only part of the surface, and a mature scheme is never immune to a structural break landing. λ is a dial for how much one trusts cryptanalytic coverage.
-
-Using the likelihood-weighted W:
+with λ = 0.6. The cap on λ is deliberate. Searching lowers the probability of an undiscovered hole and does nothing to the severity of what the structure permits, so even maximal vetting removes only part of the surface.
 
 | Scheme | W | c | **R** |
 |---|---|---|---|
-| SCloud+ | 3.30 | 0.125 | **3.05** |
-| HQC | 4.10 | 0.625 | **2.56** |
-| ML-KEM | 2.80 | 1.00 | **1.12** |
-| FrodoKEM | 1.50 | 0.75 | **0.83** |
+| SCloud+ | 3.10 | 0.125 | **2.87** |
+| HQC | 4.40 | 0.625 | **2.75** |
+| ML-KEM | 2.78 | 1.00 | **1.11** |
+| FrodoKEM | 1.00 | 0.50 | **0.70** |
 
-The discount flips the top two, and does so on a principled basis rather than by arbitrary adjustment. SCloud+ carries the second-largest raw surface but by far the least coverage, so it holds the most unsearched structure; HQC is more exposed but has been looked at harder; ML-KEM falls sharply because maximal scrutiny leaves little residual despite its surface; Frodo sits lowest on both counts.
+## How firm the ranking is
+
+A point estimate hides how much the answer depends on the judgments behind it. To test it, the weights were drawn from a Dirichlet distribution centred on the prior, λ was drawn uniformly from 0.3 to 0.9, and every score and maturity was perturbed by up to half a point, for 20,000 draws.
+
+On structure the ranking is firm at both ends. HQC has the highest W and FrodoKEM the lowest in every draw. The middle pair overlaps: SCloud+ has a median W of 3.14 (80% of draws between 2.67 and 3.55) and ML-KEM 2.78 (between 2.28 and 3.25).
+
+On residual exposure the top is not firm. SCloud+ comes first in 60% of draws and HQC in 40%. The two cross at λ ≈ 0.55: below it, HQC's greater structure outweighs its greater coverage, and above it SCloud+'s thin coverage does. That is the one parameter the conclusion hangs on, and it is a statement of how much one trusts past scrutiny to have found things. At the bottom, FrodoKEM is last in 78% of draws and ML-KEM in 22%. ML-KEM falls to last when λ is high, because a high λ discounts its complete coverage more heavily than Frodo's partial coverage.
+
+The right reading is that HQC and SCloud+ are the two schemes with the most undiscovered weakness, in an order that cannot be fixed from structure and maturity alone.
 
 ## Combined scores
 
-| Scheme | S_a | S_g | S_f | W (likelihood) | W (damage) | Maturity | R (residual) |
+| Scheme | S_a | S_g | S_f | W (likelihood) | W (damage) | Maturity | R |
 |---|---|---|---|---|---|---|---|
-| ML-KEM | 4 | 3 | 2 | 2.80 | 3.05 | 5 | 1.12 |
-| HQC | 3.5 | 4 | 4.5 | 4.10 | 3.98 | 3.5 | 2.56 |
-| SCloud+ | 1.5 | 3 | 4.5 | 3.30 | 2.93 | 1.5 | 3.05 |
-| FrodoKEM | 1 | 2 | 1 | 1.50 | 1.45 | 4 | 0.83 |
+| ML-KEM | 4 | 3.5 | 1.5 | 2.78 | 3.15 | 5 | 1.11 |
+| HQC | 4 | 4 | 5 | 4.40 | 4.24 | 3.5 | 2.75 |
+| SCloud+ | 1 | 3 | 4 | 3.10 | 2.76 | 1.5 | 2.87 |
+| FrodoKEM | 1 | 1 | 1 | 1.00 | 1.00 | 3 | 0.70 |
 
-## Caveats worth keeping visible
+## Caveats
 
-Two features of the maturity axis should be stated, not buried.
+The residual score is non-stationary. SCloud+'s position is partly a statement that few people have looked, and it will fall as they do, with no change to the scheme. A ranking that depends on maturity has a shelf life and should carry a date.
 
-The residual score is non-stationary. SCloud+'s lead is in part a statement that nobody has looked yet; its residual will fall as cryptanalysis accrues, with no change to the scheme itself. A ranking that leans on maturity has a shelf life and should be re-dated.
+Coverage is also partly an artefact of popularity. ML-KEM's maturity is inflated by its status as the mandated default, since attention flowed to it for reasons unrelated to merit. FrodoKEM is under-searched relative to its standing, precisely because it is assumed conservative. Both scores inherit that selection bias.
 
-Coverage is also partly a popularity artefact. ML-KEM's maximal maturity score is inflated by its status as the mandated default; attention flowed to it for reasons unrelated to intrinsic merit. FrodoKEM is arguably under-searched relative to its standing, precisely because it is assumed conservative. The maturity scores carry a selection bias, and leaning on them inherits it.
+The structural scores describe the schemes as specified. SCloud+ in particular has changed between versions, so its row describes the NGCC Round 1 level-1 set and would move with the parameters.
 
 ## Related work
 
-Post-quantum KEMs are usually compared on performance and claimed security level, not on structure, but the structural intuition is old. FrodoKEM exists because ideal-lattice efficiency comes at the cost of an extra ring structure whose hardness consequences are uncertain, and the scheme removes that structure [Bos16]; SCloud+ makes the same argument a generation later for the unstructured-LWE setting [Wan24]. What this adds is a common scale across lattice and code schemes, and a weighting by where attacks actually land.
+Post-quantum KEMs are usually compared on performance and claimed security level, not on structure, but the structural intuition is old. FrodoKEM exists because ideal-lattice efficiency costs an extra ring structure whose hardness consequences are uncertain [Bos16], and SCloud+ makes the same argument again one step further along. What this adds is a common scale across lattice and code schemes, with weights taken from where attacks have landed.
 
-The weights rest on a now-substantial attack literature. On the algebraic axis, the realised results are Sendrier's quasi-cyclic decoding speedup [Sen11] and the Cramer–Ducas–Wesolowski quantum advance on Ideal-SVP [Cra17], both short of cryptographic parameters — the empirical ground for weighting algebra low. On the geometric axis, the MATZOV dual-attack report is the clearest case of a concrete estimate moving under refinement [MAT22]. On the failure-and-decoder axis, the decryption-failure literature begins with failure boosting and its directional and multitarget refinements against lattice KEMs [Dan20, Dan22], and extends to HQC's own decryption-failure and side-channel key-recovery attacks [Guo20a, Don24] and the Fujisaki-Okamoto timing attack on FrodoKEM [Guo20b]. The SCloud+ finding used here comes from the independent NGCC Round 1 evaluation [NGC26].
+The weights rest on the attack literature. On the algebraic axis the realised results are Sendrier's quasi-cyclic speedup [Sen11] and the quantum advance on Ideal-SVP [Cra17], both short of cryptographic parameters. On the geometric axis, the MATZOV dual-attack report is the clearest case of an estimate moving under refinement [MAT22]. On the decoder axis, the decryption-failure literature begins with failure boosting and its directional and multitarget refinements against lattice KEMs [Dan20, Dan22], and extends to attacks on HQC [Guo20a, Don24] and the Fujisaki-Okamoto timing attack on FrodoKEM [Guo20b].
 
-The error-correction layer deserves its own note, because it has a poor record in post-quantum KEMs and is central to both HQC and SCloud+. An error-correcting code lets a scheme tolerate a higher per-coordinate error rate and so reach smaller parameters, but it buys that efficiency with a larger failure tail and an extra secret-dependent decoding step, and both have been turned into attacks. HILA5 added Ring-LWE error correction and fell to a reaction attack that worked around the code to recover the key under key reuse [Ber18]. LAC used a BCH code to tolerate a high per-bit error rate and fell likewise to decryption-error key recovery. Beyond these individual breaks, error-correction decoders have been shown to be a generic side-channel entry point even in constant time, the decoded codeword's value or validity distinguishable through electromagnetic or power leakage [Rav20]. This is why ML-KEM and FrodoKEM avoid a non-trivial code, and it is the backdrop against which SCloud+'s Barnes-Wall layer should be read.
+The error-correction layer deserves a separate note, because it has a poor record in post-quantum KEMs and is central to both HQC and SCloud+. A code lets a scheme tolerate a higher per-coordinate error and so reach smaller parameters, and it pays for that with a longer failure tail and one more decoding step on secret data. Both have been turned into attacks. HILA5 added error correction to Ring-LWE and fell to a reaction attack that worked around the code to recover the key under key reuse [Ber18]. LAC used a BCH code to tolerate a high per-bit error rate and fell to key recovery from decryption errors [Guo19]. Decoders have also been shown to leak in general, even when implemented in constant time: the value or validity of the decoded codeword can be told apart through power or electromagnetic emissions [Rav20]. This is why ML-KEM and FrodoKEM avoid a non-trivial code, and it is the background against which SCloud+'s Barnes-Wall layer should be read.
 
-The metric is a triage heuristic, not a security proof. It does not replace concrete security estimation; it sits above it, to decide where estimation effort is best spent. Its novelty is the combination — three structure components, weighted by attack likelihood, discounted by cryptanalytic coverage.
+The metric is a triage heuristic and not a proof of security. It sits above concrete security estimation and decides where estimation effort is best spent.
 
 ## Bottom line
 
-Keep both numbers. W is the stable structural truth: how much surface a scheme presents, whoever has looked at it. R is the time-stamped pointer: where a cryptanalyst's effort is best spent today. On the structural truth, HQC presents the most surface and FrodoKEM the least. On today's residual, SCloud+ is where the undiscovered weaknesses most plausibly sit — a verdict that will change as the field catches up with it.
+Keep both numbers. W is the stable one: how much surface a scheme presents, whoever has looked at it. On W, HQC presents the most and FrodoKEM the least, in every draw. R is the dated one: where attention is best spent today. On R, HQC and SCloud+ are the two to look at, and which comes first depends on how much one trusts past scrutiny. At level 1, the decision SCloud+ has to defend is the one it made against Frodo, which is a modulus bit for a decoder.
 
 ## References
 
@@ -191,9 +207,13 @@ Keep both numbers. W is the stable structural truth: how much surface a scheme p
 
 [Don24] Dong H, Guo Q. OT-PCA: new key-recovery plaintext-checking oracle based side-channel attacks on HQC with offline templates. IACR Trans Cryptogr Hardw Embed Syst. 2025;2025(1):251–274.
 
+[Guo19] Guo Q, Johansson T, Yang J. A novel CCA attack using decryption errors against LAC. In: ASIACRYPT 2019. Cryptology ePrint Archive, Paper 2019/1308.
+
 [Guo20a] Guo Q, Johansson T. A new decryption failure attack against HQC. In: ASIACRYPT 2020. LNCS vol 12491. p. 353–382.
 
 [Guo20b] Guo Q, Johansson T, Nilsson A. A key-recovery timing attack on post-quantum primitives using the Fujisaki-Okamoto transformation and its application on FrodoKEM. In: CRYPTO 2020. LNCS vol 12171. p. 359–386.
+
+[Hen26] Henricksen M. FrodoKEM-640, Scloud+-128 and MCloud-11: a comparison. Unpublished analysis note, NGCC Round 1 evaluation; 2026.
 
 [HQC25] Aguilar Melchor C, Aragon N, Bettaieb S, Bidoux L, Blazy O, Bos J, Deneuville J-C, Gaborit P, Lacan J, Persichetti E, Robert J-M, Véron P, Zémor G, et al. HQC: Hamming Quasi-Cyclic — algorithm specification. 2025. Available from: https://pqc-hqc.org. Selected by NIST for standardisation, March 2025.
 
@@ -208,3 +228,5 @@ Keep both numbers. W is the stable structural truth: how much surface a scheme p
 [Sen11] Sendrier N. Decoding one out of many. In: PQCrypto 2011. LNCS vol 7071. p. 51–67.
 
 [Wan24] Wang A, Zheng Z, Zhao C, Qiu Z, Tang Y, Mu C. Scloud+: an efficient LWE-based KEM without ring/module structure. In: Security Standardisation Research (SSR) 2024. Cryptology ePrint Archive, Paper 2024/1306.
+
+[Wan26] Wang A, Zheng Z, Zhao C, Qiu Z, Tang Y, Mu C. Scloud+ (kem-35): algorithm specification and reference implementation. Submission to the Next Generation Commercial Cryptography (NGCC) programme, Round 1; 2026.
