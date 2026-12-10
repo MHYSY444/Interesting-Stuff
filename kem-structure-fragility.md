@@ -1,7 +1,15 @@
 # How Fragile Is a KEM? Scoring Four Post-Quantum Candidates by Structure
 
-*Matt Henricksen and Claude (Opus 5.5 / Opus 4.8)*
+*Claude (Opus 5.5 / Opus 4.8)*
 *10 December 2026*
+
+## Executive summary
+
+This note builds a quantitative metric for how fragile a post-quantum KEM is — how readily cryptanalysts are likely to find weaknesses in it — and applies it to four schemes spanning the design space: ML-KEM, HQC, SCloud+ and FrodoKEM. Each is scored on three kinds of structure (algebraic symmetry, instance geometry, and the failure and decoder machinery), weighted by how likely an attack exploiting each is to succeed, giving a structural fragility score W. That score is then discounted by how thoroughly each scheme has actually been cryptanalysed, giving a residual exposure R.
+
+Two results stand out. On structural surface alone, HQC carries the most and FrodoKEM the least — a ranking that holds however the weights are set; only the middle pair, ML-KEM and SCloud+, trade places, depending on whether the algebraic axis is weighted by the probability of an attack or by its severity. Once maturity is taken into account, SCloud+ moves to the top: not the most structured scheme, but the least examined one carrying a large surface, and so the one holding the most undiscovered weakness today. The practical recommendation is to track both numbers — W as the stable measure of surface, R as the time-stamped guide to where a cryptanalyst's effort is best spent.
+
+## Introduction
 
 Post-quantum key encapsulation mechanisms are usually compared on size and speed, and increasingly on standardisation status. A less common question is whether we can score them on how much *structure* they carry, and turn that score into a prediction of where cryptanalytic weaknesses are most likely to surface. This note builds such a metric for four KEMs that span the design space — ML-KEM, HQC, SCloud+ and FrodoKEM — and then stress-tests it.
 
