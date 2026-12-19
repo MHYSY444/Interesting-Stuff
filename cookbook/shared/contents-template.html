@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Contents</title>
+<link rel="stylesheet" href="../shared/book.css">
+<style>
+  .toc { padding: 19.7mm 20mm 0; }
+  .toc .kicker { color: #a8322a; font-size: 7.5pt; }
+  .toc h1 { font: 400 30pt/1.15 "Lora", serif; margin: 1.6mm 0 0; }
+  .part { font: 600 7.5pt/1 "Inter", sans-serif; letter-spacing: .24em; text-transform: uppercase; color: #6b625b;
+          border-bottom: 0.6pt solid #d9cfc2; padding-bottom: 2.6mm; margin-top: 6.5mm; }
+  .part .zh { font-weight: 400; letter-spacing: .3em; }
+  .row { display: flex; align-items: baseline; border-bottom: 0.6pt dotted #cfc5b8; padding: 1.7mm 0 1.5mm; }
+  .row .g { width: 13mm; font-size: 13pt; color: #a8322a; }
+  .row .nm { font-size: 12.5pt; }
+  .row .st { font: italic 10pt/1 "Crimson Text", serif; color: #6b625b; margin-left: 3mm; }
+  .row .pg { margin-left: auto; }
+  .row .tc { font-style: italic; color: #6b625b; }
+  .row.on .nm { font-weight: 600; }
+  .row.on .st { font-weight: 600; }
+  .row.off .g, .row.off .nm, .row.off .st { opacity: .55; }
+  .subs { padding: .8mm 0 1mm; }
+  .sub { display: flex; justify-content: space-between; padding-left: 13mm; line-height: 6.5mm; font-size: 11pt; }
+  .note { font: italic 11pt/15.5pt "Crimson Text", serif; color: #6b625b; margin-top: 4mm; width: 130mm; }
+</style></head><body>
+<section class="page toc">
+  <div class="kicker">Contents</div>
+  <h1>What’s cooking</h1>
+{{rows}}
+  <p class="note">{{note}}</p>
+  <div class="footer"><span class="label">Matt’s Cookbook</span><span class="folio">{{folio}}</span></div>
+</section>
+</body></html>

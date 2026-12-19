@@ -1,0 +1,14 @@
+{
+  "glyph": "墨",
+  "name": "Tex-Mex",
+  "style": "Cocina fronteriza",
+  "pages": [
+    {
+      "file": "00-opener.html"
+    },
+    {
+      "file": "01-chicken-nachos.html",
+      "toc": "Chicken nachos with guacamole"
+    }
+  ]
+}

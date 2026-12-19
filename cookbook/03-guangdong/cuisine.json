@@ -1,0 +1,22 @@
+{
+  "glyph": "粤",
+  "name": "Guangdong",
+  "style": "Yue cuisine",
+  "pages": [
+    {
+      "file": "00-opener.html"
+    },
+    {
+      "file": "01-the-tea-restaurant.html",
+      "toc": "The tea restaurant",
+      "zh": "茶餐廳",
+      "zh_lang": "hk"
+    },
+    {
+      "file": "02-tomato-egg-beef-rice.html",
+      "toc": "Tomato, egg and beef on rice",
+      "zh": "番茄炒蛋牛肉飯",
+      "zh_lang": "hk"
+    }
+  ]
+}

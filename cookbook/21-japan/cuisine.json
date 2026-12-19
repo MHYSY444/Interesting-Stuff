@@ -1,0 +1,20 @@
+{
+  "glyph": "和",
+  "name": "Japan",
+  "style": "Washoku",
+  "pages": [
+    {
+      "file": "00-opener.pdf"
+    },
+    {
+      "file": "01-golden-ratio.pdf",
+      "toc": "The golden ratio",
+      "zh": "黄金比"
+    },
+    {
+      "file": "02-negi-buta.pdf",
+      "toc": "Negi buta",
+      "zh": "ねぎ豚"
+    }
+  ]
+}

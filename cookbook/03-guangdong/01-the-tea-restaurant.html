@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>The Tea Restaurant</title>
+<link rel="stylesheet" href="../shared/book.css">
+<style>
+  .feat { padding: 19.8mm 20mm 0; }
+  .feat .kicker { color: #3e7672; }
+  .feat h1 { font: 400 28pt/1.15 "Lora", serif; margin: 1.2mm 0 0; }
+  .feat .tag { font: italic 10.5pt/1.3 "Crimson Text", serif; color: #6b625b; margin-top: .4mm; }
+  .feat .tag .zh-hk { font-style: normal; color: #a8322a; }
+  .two { column-count: 2; column-gap: 9mm; margin-top: 5mm; text-align: justify; hyphens: auto; }
+  .two p { margin: 0; }
+  .two p + p { margin-top: 0; }
+  .hero { display: block; width: 170mm; height: 96mm; object-fit: cover; object-position: center 55%; margin-top: 5.6mm; border-radius: .8mm; }
+  .cap { font: italic 8.5pt/1.3 "Crimson Text", serif; color: #6b625b; margin-top: 1.6mm; }
+  .cards { display: grid; grid-template-columns: repeat(4, 1fr); column-gap: 5mm; margin-top: 2.4mm; }
+  .cards div { border-top: 1.6pt solid; padding-top: 2.2mm; }
+  .cards h4 { font: 600 6.8pt/1 "Inter", sans-serif; letter-spacing: .24em; text-transform: uppercase; margin: 0 0 1.4mm; color: #2a2522; }
+  .cards p { font-size: 9.5pt; line-height: 12.6pt; margin: 0; }
+  .menu { display: grid; grid-template-columns: repeat(4, 1fr); column-gap: 5mm; margin-top: 2.6mm; }
+  .menu .d { font-size: 12pt; color: #a8322a; line-height: 1.3; }
+  .menu .e { font: italic 9.5pt/12.4pt "Crimson Text", serif; margin-top: .6mm; }
+  .blk { margin-top: 6mm; }
+  .srcs { font: 8pt/1.4 "Crimson Text", serif; color: #6b625b; position: absolute; left: 20mm; right: 20mm; top: 268mm; }
+  .srcs i { font-style: italic; }
+</style></head><body>
+<section class="page feat">
+  <div class="kicker">Guangdong · Hong Kong</div>
+  <h1>The Tea Restaurant</h1>
+  <div class="tag">Cha chaan teng and its tomato gravy <span class="zh-hk">茶餐廳</span></div>
+
+  <div class="two">
+    <p>The cha chaan teng, or tea restaurant, grew out of the bing sutt, the “ice rooms” that came to Hong Kong from Guangzhou selling cold drinks and snacks. In the 1950s and 60s, as wages rose, these cafés began to cook on the premises and to serve Western-style food at prices working people could afford. Hong Kong calls the result <span class="zh-hk">豉油西餐</span>, “soy-sauce Western food”: steak, macaroni and sandwiches, cooked and seasoned by Cantonese hands.</p>
+    <p>Ketchup sits at the heart of it. Let down with water, sweetened and thickened with starch, it becomes <span class="zh-hk">茄汁</span>, the glossy tomato gravy that a tea restaurant ladles over rice, spaghetti and pork chops. Cooked with fresh tomatoes and soft-scrambled egg, it makes one of the most loved plates on the menu, a family supper dish that tea restaurants all over the city serve with beef.</p>
+  </div>
+
+  <img class="hero" src="img/tomato-egg-beef-rice.jpg" alt="">
+  <div class="cap">Tomato, egg and beef on rice in a Hong Kong tea restaurant.</div>
+
+  <div class="blk">
+    <div class="sect">What goes into the gravy</div>
+    <div class="cards">
+      <div style="border-color:#a8322a"><h4>Ketchup</h4><p>Depth, sweetness and the deep red gloss</p></div>
+      <div style="border-color:#d9573f"><h4>Fresh tomato</h4><p>Body and a clean, bright acidity</p></div>
+      <div style="border-color:#d9c7a4"><h4>Sugar</h4><p>Rounds off the sharpness; more for tart tomatoes</p></div>
+      <div style="border-color:#3e7672"><h4>Cornflour</h4><p>A slurry, <span class="zh">打芡</span>, so the gravy clings</p></div>
+    </div>
+  </div>
+
+  <div class="blk">
+    <div class="sect">Tomato gravy on the menu</div>
+    <div class="menu">
+      <div><div class="d zh-hk">焗豬扒飯</div><div class="e">Baked pork chop rice, under tomato sauce and cheese</div></div>
+      <div><div class="d zh-hk">茄汁豬扒飯</div><div class="e">Fried pork chop in ketchup gravy on rice</div></div>
+      <div><div class="d zh-hk">番茄炒蛋飯</div><div class="e">Scrambled egg and tomato on rice</div></div>
+      <div><div class="d zh-hk">茄汁意粉</div><div class="e">Spaghetti in tomato gravy</div></div>
+    </div>
+  </div>
+
+  <div class="srcs">Sources: Wikipedia, “Cha chaan teng” and “Bing sutt”; China Daily, “Tea breaks with tradition”, 2021; Michelin Guide, “Evolution of cha chaan teng”, 2025. Photograph by the author.</div>
+  <div class="footer"><span class="label">Guangdong</span><span class="folio">{{folio}}</span></div>
+</section>
+</body></html>

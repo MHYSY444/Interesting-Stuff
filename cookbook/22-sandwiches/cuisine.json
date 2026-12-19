@@ -1,0 +1,14 @@
+{
+  "glyph": "三",
+  "name": "Sandwiches",
+  "style": "Sānmíngzhì",
+  "pages": [
+    {
+      "file": "00-opener.pdf"
+    },
+    {
+      "file": "01-tuna-melt.pdf",
+      "toc": "Tuna melt"
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "glyph": "苏",
+  "name": "Jiangsu",
+  "style": "Su cuisine",
+  "pages": [
+    {
+      "file": "00-opener.pdf"
+    },
+    {
+      "file": "01-red-braised-chicken.pdf",
+      "toc": "Red-braised chicken",
+      "zh": "红烧鸡"
+    },
+    {
+      "file": "02-yangzhou-standard.pdf",
+      "toc": "The Yangzhou standard"
+    },
+    {
+      "file": "03-yangzhou-fried-rice.pdf",
+      "toc": "Yangzhou fried rice",
+      "zh": "扬州炒饭"
+    }
+  ]
+}
