@@ -23,6 +23,7 @@ body { font-family: "Inter", sans-serif; color: var(--ink); font-size: 10.2pt; l
 .foot { position: absolute; bottom: 9mm; left: 18mm; right: 18mm; display: flex; justify-content: space-between;
         font-size: 7pt; color: var(--muted); border-top: 0.5pt solid var(--rule); padding-top: 2.5mm; }
 .foot .pn { font-family: "Inter Display"; font-weight: 700; color: var(--ink); font-size: 8.5pt; }
+body { counter-reset: pg; } .page { counter-increment: pg; } .foot .pn::after { content: counter(pg); }
 .kicker { font-size: 7.5pt; letter-spacing: .18em; text-transform: uppercase; font-weight: 600; color: var(--teal); margin: 0 0 2mm; }
 h1, h2, h3 { font-family: "Inter Display", "Inter", sans-serif; margin: 0; color: var(--ink); }
 h2 { font-size: 25pt; line-height: 1.08; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 4mm; }
@@ -47,6 +48,7 @@ p { margin: 0 0 2.6mm; }
 .rules .card .num { font-size: 22pt; margin: 0; grid-row: span 2; }
 .rules .card h3 { margin: 0 0 1.2mm; font-size: 11.5pt; }
 .rules .card p.small { font-size: 8.9pt; line-height: 1.47; }
+.pits .card { padding: 3mm 4mm; grid-template-columns: 6mm 1fr; } .pits .card h3 { font-size: 11pt; } .pits .card p.small { font-size: 8.6pt; line-height: 1.42; }
 .small { font-size: 8.8pt; line-height: 1.47; }
 .tiny { font-size: 7.4pt; line-height: 1.4; color: var(--muted); }
 .mono, code { font-family: "DejaVu Sans Mono", monospace; font-size: 8pt; }
@@ -162,31 +164,29 @@ svg text { font-family: "Inter", sans-serif; }
   <h2>Every algorithm<br>has an expiry date</h2>
   <p class="lede">Cryptographic algorithms do not wear out; they are broken, outgrown or outlawed. The question is never whether you will replace an algorithm, but how much it will hurt when you do.</p>
 
-  <svg viewBox="0 0 640 210" style="width:100%;margin:1mm 0 4mm" xmlns="http://www.w3.org/2000/svg">
-    <line x1="20" y1="105" x2="620" y2="105" stroke="#0B1F3A" stroke-width="1.5"/>
-    <g font-size="10" fill="#5B6577" text-anchor="middle">
-      <text x="40" y="200">1995</text><text x="160" y="200">2000</text><text x="280" y="200">2005</text>
-      <text x="400" y="200">2010</text><text x="520" y="200">2015</text><text x="616" y="200">2020+</text>
-    </g>
-    <g stroke="#D9DDE3"><line x1="40" y1="100" x2="40" y2="110"/><line x1="160" y1="100" x2="160" y2="110"/><line x1="280" y1="100" x2="280" y2="110"/>
-      <line x1="400" y1="100" x2="400" y2="110"/><line x1="520" y1="100" x2="520" y2="110"/></g>
-    <!-- events: x = 40 + (year-1995)*24 -->
-    <g font-size="10.5">
-      <circle cx="112" cy="105" r="5" fill="#D9573F"/><line x1="112" y1="100" x2="112" y2="62" stroke="#D9573F"/>
-      <text x="112" y="40" text-anchor="middle" font-weight="700" fill="#0B1F3A">DES</text><text x="112" y="54" text-anchor="middle" fill="#5B6577">brute-forced, 1998</text>
-      <circle cx="136" cy="105" r="5" fill="#D9573F"/><line x1="136" y1="110" x2="136" y2="140" stroke="#D9573F"/>
-      <text x="136" y="155" text-anchor="middle" font-weight="700" fill="#0B1F3A">RSA-512</text><text x="136" y="169" text-anchor="middle" fill="#5B6577">factored, 1999</text>
-      <circle cx="256" cy="105" r="5" fill="#D9573F"/><line x1="256" y1="100" x2="256" y2="62" stroke="#D9573F"/>
-      <text x="256" y="40" text-anchor="middle" font-weight="700" fill="#0B1F3A">MD5</text><text x="256" y="54" text-anchor="middle" fill="#5B6577">collisions, 2004</text>
-      <circle cx="496" cy="105" r="5" fill="#E39B2D"/><line x1="496" y1="110" x2="496" y2="140" stroke="#E39B2D"/>
-      <text x="470" y="155" text-anchor="middle" font-weight="700" fill="#0B1F3A">Dual_EC_DRBG</text><text x="470" y="169" text-anchor="middle" fill="#5B6577">withdrawn, 2014</text>
-      <circle cx="520" cy="105" r="5" fill="#E39B2D"/><line x1="520" y1="100" x2="520" y2="62" stroke="#E39B2D"/>
-      <text x="486" y="40" text-anchor="middle" font-weight="700" fill="#0B1F3A">RC4</text><text x="486" y="54" text-anchor="middle" fill="#5B6577">banned in TLS, 2015</text>
-      <circle cx="568" cy="105" r="5" fill="#D9573F"/><line x1="568" y1="110" x2="568" y2="140" stroke="#D9573F"/>
-      <text x="574" y="155" text-anchor="middle" font-weight="700" fill="#0B1F3A">SHA-1</text><text x="574" y="169" text-anchor="middle" fill="#5B6577">collision, 2017</text>
-      <circle cx="608" cy="105" r="5" fill="#0E8C8C"/><line x1="608" y1="100" x2="608" y2="20" stroke="#0E8C8C"/>
-      <text x="602" y="0" text-anchor="end" font-weight="700" fill="#0B1F3A" dy="10">SIKE, Rainbow</text><text x="602" y="24" text-anchor="end" fill="#5B6577">PQC candidates broken, 2022</text>
-    </g>
+  <svg viewBox="0 0 640 200" style="width:100%;margin:1mm 0 4mm" xmlns="http://www.w3.org/2000/svg">
+    <line x1="20" y1="100" x2="625" y2="100" stroke="#0B1F3A" stroke-width="1.5"/>
+    <line x1="30.0" y1="95" x2="30.0" y2="105" stroke="#9AA3B2"/><text x="30.0" y="195" font-size="10" fill="#5B6577" text-anchor="middle">1995</text>
+    <line x1="127.5" y1="95" x2="127.5" y2="105" stroke="#9AA3B2"/><text x="127.5" y="195" font-size="10" fill="#5B6577" text-anchor="middle">2000</text>
+    <line x1="225.0" y1="95" x2="225.0" y2="105" stroke="#9AA3B2"/><text x="225.0" y="195" font-size="10" fill="#5B6577" text-anchor="middle">2005</text>
+    <line x1="322.5" y1="95" x2="322.5" y2="105" stroke="#9AA3B2"/><text x="322.5" y="195" font-size="10" fill="#5B6577" text-anchor="middle">2010</text>
+    <line x1="420.0" y1="95" x2="420.0" y2="105" stroke="#9AA3B2"/><text x="420.0" y="195" font-size="10" fill="#5B6577" text-anchor="middle">2015</text>
+    <line x1="517.5" y1="95" x2="517.5" y2="105" stroke="#9AA3B2"/><text x="517.5" y="195" font-size="10" fill="#5B6577" text-anchor="middle">2020</text>
+    <line x1="615.0" y1="95" x2="615.0" y2="105" stroke="#9AA3B2"/><text x="615.0" y="195" font-size="10" fill="#5B6577" text-anchor="middle">2025</text>
+    <circle cx="88.5" cy="100" r="5" fill="#D9573F"/><line x1="88.5" y1="95" x2="88.5" y2="60" stroke="#D9573F"/>
+    <text x="88.5" y="38" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0B1F3A">DES</text><text x="88.5" y="52" text-anchor="middle" font-size="10.5" fill="#5B6577">brute-forced, 1998</text>
+    <circle cx="108.0" cy="100" r="5" fill="#D9573F"/><line x1="108.0" y1="105" x2="108.0" y2="135" stroke="#D9573F"/>
+    <text x="108.0" y="150" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0B1F3A">RSA-512</text><text x="108.0" y="164" text-anchor="middle" font-size="10.5" fill="#5B6577">factored, 1999</text>
+    <circle cx="205.5" cy="100" r="5" fill="#D9573F"/><line x1="205.5" y1="95" x2="205.5" y2="60" stroke="#D9573F"/>
+    <text x="205.5" y="38" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0B1F3A">MD5</text><text x="205.5" y="52" text-anchor="middle" font-size="10.5" fill="#5B6577">collisions, 2004</text>
+    <circle cx="400.5" cy="100" r="5" fill="#E39B2D"/><line x1="400.5" y1="105" x2="400.5" y2="135" stroke="#E39B2D"/>
+    <text x="406.5" y="150" text-anchor="end" font-size="10.5" font-weight="700" fill="#0B1F3A">Dual_EC_DRBG</text><text x="406.5" y="164" text-anchor="end" font-size="10.5" fill="#5B6577">withdrawn, 2014</text>
+    <circle cx="420.0" cy="100" r="5" fill="#E39B2D"/><line x1="420.0" y1="95" x2="420.0" y2="60" stroke="#E39B2D"/>
+    <text x="426.0" y="38" text-anchor="end" font-size="10.5" font-weight="700" fill="#0B1F3A">RC4</text><text x="426.0" y="52" text-anchor="end" font-size="10.5" fill="#5B6577">banned in TLS, 2015</text>
+    <circle cx="459.0" cy="100" r="5" fill="#D9573F"/><line x1="459.0" y1="105" x2="459.0" y2="135" stroke="#D9573F"/>
+    <text x="453.0" y="150" text-anchor="start" font-size="10.5" font-weight="700" fill="#0B1F3A">SHA-1</text><text x="453.0" y="164" text-anchor="start" font-size="10.5" fill="#5B6577">collision, 2017</text>
+    <circle cx="556.5" cy="100" r="5" fill="#0E8C8C"/><line x1="556.5" y1="95" x2="556.5" y2="60" stroke="#0E8C8C"/>
+    <text x="556.5" y="38" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0B1F3A">SIKE, Rainbow</text><text x="556.5" y="52" text-anchor="middle" font-size="10.5" fill="#5B6577">PQC candidates broken, 2022</text>
   </svg>
 
   <div class="cols">
@@ -200,7 +200,7 @@ svg text { font-family: "Inter", sans-serif; }
     <p>A cryptographically relevant quantum computer would break RSA, finite-field Diffie&ndash;Hellman and elliptic-curve cryptography all at once. Data recorded today can be decrypted later (&ldquo;harvest now, decrypt later&rdquo;), so long-lived secrets are already at risk. This is the largest cryptographic migration ever attempted, and it will not be the last.</p>
     <div class="quote avoid">Crypto-agility is the capacity to make the next migration routine rather than heroic.</div>
   </div>
-  <div class="foot"><span>Crypto-agility &middot; Matt Henricksen and Claude Opus 5.0</span><span class="pn">2</span></div>
+  <div class="foot"><span>Crypto-agility &middot; Matt Henricksen and Claude Opus 5.0</span><span class="pn"></span></div>
 </section>
 
 <!-- ======================================================= 3. WHAT IT IS -->
@@ -237,7 +237,7 @@ svg text { font-family: "Inter", sans-serif; }
       <p class="small" style="margin:0">If a widely used algorithm were broken tomorrow, how long would it take to stop using it everywhere &mdash; and how would you know you had? An agile organisation can answer both in days or weeks, and the answer is written down.</p>
     </div>
   </div>
-  <div class="foot"><span>Crypto-agility &middot; Matt Henricksen and Claude Opus 5.0</span><span class="pn">3</span></div>
+  <div class="foot"><span>Crypto-agility &middot; Matt Henricksen and Claude Opus 5.0</span><span class="pn"></span></div>
 </section>
 
 <!-- ======================================================= 4. DEADLINES -->
@@ -279,7 +279,7 @@ svg text { font-family: "Inter", sans-serif; }
     <div class="card" style="padding:6mm 5mm"><div class="bignum" style="color:var(--coral)">2035</div><p style="margin:2.5mm 0 0">Classical public-key algorithms disallowed. Anything that cannot change by then must be replaced.</p></div>
   </div>
   <p class="tiny" style="margin-top:4mm">Sources: NIST IR 8547 (final, 27 October 2026); NSA CNSA 2.0 FAQ; EU NIS Cooperation Group, <i>A Coordinated Implementation Roadmap for the Transition to Post-Quantum Cryptography</i> (23 June 2025); NCSC, <i>Timelines for migration to post-quantum cryptography</i> (March 2025).</p>
-  <div class="foot"><span>Crypto-agility &middot; Matt Henricksen and Claude Opus 5.0</span><span class="pn">4</span></div>
+  <div class="foot"><span>Crypto-agility &middot; Matt Henricksen and Claude Opus 5.0</span><span class="pn"></span></div>
 </section>
 
 <!-- ======================================================= 5. TOOLBOX -->
@@ -302,80 +302,81 @@ svg text { font-family: "Inter", sans-serif; }
   <div class="legend"><span style="--c:#9AA3B2">classical</span><span style="--c:#0E8C8C">lattice</span><span style="--c:#E39B2D">code-based</span><span style="--c:#D9573F">hash-based</span></div>
   <div class="charts" style="margin-bottom:2mm"><svg viewBox="0 0 640 167" xmlns="http://www.w3.org/2000/svg" class="chart" role="img" aria-label="Key exchange: public key + ciphertext, bytes (log scale)">
 <text x="0" y="14" class="ct">Key exchange: public key + ciphertext, bytes (log scale)</text>
-<line x1="118.0" y1="22" x2="118.0" y2="149" stroke="#D9DDE3" stroke-width="1"/>
-<text x="118.0" y="163" class="ax" text-anchor="middle">10</text>
-<line x1="224.5" y1="22" x2="224.5" y2="149" stroke="#D9DDE3" stroke-width="1"/>
-<text x="224.5" y="163" class="ax" text-anchor="middle">100</text>
-<line x1="331.0" y1="22" x2="331.0" y2="149" stroke="#D9DDE3" stroke-width="1"/>
-<text x="331.0" y="163" class="ax" text-anchor="middle">1,000</text>
-<line x1="437.5" y1="22" x2="437.5" y2="149" stroke="#D9DDE3" stroke-width="1"/>
-<text x="437.5" y="163" class="ax" text-anchor="middle">10,000</text>
+<line x1="150.0" y1="22" x2="150.0" y2="149" stroke="#D9DDE3" stroke-width="1"/>
+<text x="150.0" y="163" class="ax" text-anchor="middle">10</text>
+<line x1="248.5" y1="22" x2="248.5" y2="149" stroke="#D9DDE3" stroke-width="1"/>
+<text x="248.5" y="163" class="ax" text-anchor="middle">100</text>
+<line x1="347.0" y1="22" x2="347.0" y2="149" stroke="#D9DDE3" stroke-width="1"/>
+<text x="347.0" y="163" class="ax" text-anchor="middle">1,000</text>
+<line x1="445.5" y1="22" x2="445.5" y2="149" stroke="#D9DDE3" stroke-width="1"/>
+<text x="445.5" y="163" class="ax" text-anchor="middle">10,000</text>
 <line x1="544.0" y1="22" x2="544.0" y2="149" stroke="#D9DDE3" stroke-width="1"/>
 <text x="544.0" y="163" class="ax" text-anchor="middle">100,000</text>
-<text x="108" y="43" class="lb" text-anchor="end">X25519</text>
-<rect x="118" y="32" width="85.9" height="15" rx="3" fill="#9AA3B2"/>
-<text x="209.9" y="43" class="vl">64 B</text>
-<text x="209.9" y="53" class="dt">32 + 32</text>
-<text x="108" y="66" class="lb" text-anchor="end">ML-KEM-768</text>
-<rect x="118" y="55" width="251.0" height="15" rx="3" fill="#0E8C8C"/>
-<text x="375.0" y="66" class="vl">2,272 B</text>
-<text x="375.0" y="76" class="dt">1,184 + 1,088</text>
-<text x="108" y="89" class="lb" text-anchor="end">ML-KEM-1024</text>
-<rect x="118" y="78" width="265.9" height="15" rx="3" fill="#0E8C8C"/>
-<text x="389.9" y="89" class="vl">3,136 B</text>
-<text x="389.9" y="99" class="dt">1,568 + 1,568</text>
-<text x="108" y="112" class="lb" text-anchor="end">HQC-1</text>
-<rect x="118" y="101" width="300.8" height="15" rx="3" fill="#E39B2D"/>
-<text x="424.8" y="112" class="vl">6,674 B</text>
-<text x="424.8" y="122" class="dt">2,241 + 4,433</text>
-<text x="108" y="135" class="lb" text-anchor="end">HQC-5</text>
-<rect x="118" y="124" width="355.2" height="15" rx="3" fill="#E39B2D"/>
-<text x="479.2" y="135" class="vl">21,658 B</text>
-<text x="479.2" y="145" class="dt">7,237 + 14,421</text>
+<text x="140" y="43" class="lb" text-anchor="end">X25519 · ~L1</text>
+<rect x="150" y="32" width="79.4" height="15" rx="3" fill="#9AA3B2"/>
+<text x="235.4" y="43" class="vl">64 B</text>
+<text x="235.4" y="53" class="dt">32 + 32</text>
+<text x="140" y="66" class="lb" text-anchor="end">ML-KEM-768 · L3</text>
+<rect x="150" y="55" width="232.1" height="15" rx="3" fill="#0E8C8C"/>
+<text x="388.1" y="66" class="vl">2,272 B</text>
+<text x="388.1" y="76" class="dt">1,184 + 1,088</text>
+<text x="140" y="89" class="lb" text-anchor="end">ML-KEM-1024 · L5</text>
+<rect x="150" y="78" width="245.9" height="15" rx="3" fill="#0E8C8C"/>
+<text x="401.9" y="89" class="vl">3,136 B</text>
+<text x="401.9" y="99" class="dt">1,568 + 1,568</text>
+<text x="140" y="112" class="lb" text-anchor="end">HQC-1 · L1</text>
+<rect x="150" y="101" width="278.2" height="15" rx="3" fill="#E39B2D"/>
+<text x="434.2" y="112" class="vl">6,674 B</text>
+<text x="434.2" y="122" class="dt">2,241 + 4,433</text>
+<text x="140" y="135" class="lb" text-anchor="end">HQC-5 · L5</text>
+<rect x="150" y="124" width="328.6" height="15" rx="3" fill="#E39B2D"/>
+<text x="484.6" y="135" class="vl">21,658 B</text>
+<text x="484.6" y="145" class="dt">7,237 + 14,421</text>
 </svg></div>
   <div class="charts"><svg viewBox="0 0 640 213" xmlns="http://www.w3.org/2000/svg" class="chart" role="img" aria-label="Signatures: public key + signature, bytes (log scale)">
 <text x="0" y="14" class="ct">Signatures: public key + signature, bytes (log scale)</text>
-<line x1="118.0" y1="22" x2="118.0" y2="195" stroke="#D9DDE3" stroke-width="1"/>
-<text x="118.0" y="209" class="ax" text-anchor="middle">10</text>
-<line x1="224.5" y1="22" x2="224.5" y2="195" stroke="#D9DDE3" stroke-width="1"/>
-<text x="224.5" y="209" class="ax" text-anchor="middle">100</text>
-<line x1="331.0" y1="22" x2="331.0" y2="195" stroke="#D9DDE3" stroke-width="1"/>
-<text x="331.0" y="209" class="ax" text-anchor="middle">1,000</text>
-<line x1="437.5" y1="22" x2="437.5" y2="195" stroke="#D9DDE3" stroke-width="1"/>
-<text x="437.5" y="209" class="ax" text-anchor="middle">10,000</text>
+<line x1="150.0" y1="22" x2="150.0" y2="195" stroke="#D9DDE3" stroke-width="1"/>
+<text x="150.0" y="209" class="ax" text-anchor="middle">10</text>
+<line x1="248.5" y1="22" x2="248.5" y2="195" stroke="#D9DDE3" stroke-width="1"/>
+<text x="248.5" y="209" class="ax" text-anchor="middle">100</text>
+<line x1="347.0" y1="22" x2="347.0" y2="195" stroke="#D9DDE3" stroke-width="1"/>
+<text x="347.0" y="209" class="ax" text-anchor="middle">1,000</text>
+<line x1="445.5" y1="22" x2="445.5" y2="195" stroke="#D9DDE3" stroke-width="1"/>
+<text x="445.5" y="209" class="ax" text-anchor="middle">10,000</text>
 <line x1="544.0" y1="22" x2="544.0" y2="195" stroke="#D9DDE3" stroke-width="1"/>
 <text x="544.0" y="209" class="ax" text-anchor="middle">100,000</text>
-<text x="108" y="43" class="lb" text-anchor="end">ECDSA P-256</text>
-<rect x="118" y="32" width="117.9" height="15" rx="3" fill="#9AA3B2"/>
-<text x="241.9" y="43" class="vl">128 B</text>
-<text x="241.9" y="53" class="dt">64 + 64</text>
-<text x="108" y="66" class="lb" text-anchor="end">RSA-3072</text>
-<rect x="118" y="55" width="200.8" height="15" rx="3" fill="#9AA3B2"/>
-<text x="324.8" y="66" class="vl">768 B</text>
-<text x="324.8" y="76" class="dt">384 + 384</text>
-<text x="108" y="89" class="lb" text-anchor="end">FN-DSA-512</text>
-<rect x="118" y="78" width="233.7" height="15" rx="3" fill="#0E8C8C"/>
-<text x="357.7" y="89" class="vl">1,563 B</text>
-<text x="357.7" y="99" class="dt">897 + 666</text>
-<text x="108" y="112" class="lb" text-anchor="end">ML-DSA-65</text>
-<rect x="118" y="101" width="289.8" height="15" rx="3" fill="#0E8C8C"/>
-<text x="413.8" y="112" class="vl">5,261 B</text>
-<text x="413.8" y="122" class="dt">1,952 + 3,309</text>
-<text x="108" y="135" class="lb" text-anchor="end">ML-DSA-87</text>
-<rect x="118" y="124" width="304.4" height="15" rx="3" fill="#0E8C8C"/>
-<text x="428.4" y="135" class="vl">7,219 B</text>
-<text x="428.4" y="145" class="dt">2,592 + 4,627</text>
-<text x="108" y="158" class="lb" text-anchor="end">SLH-DSA-128s</text>
-<rect x="118" y="147" width="308.5" height="15" rx="3" fill="#D9573F"/>
-<text x="432.5" y="158" class="vl">7,888 B</text>
-<text x="432.5" y="168" class="dt">32 + 7,856</text>
-<text x="108" y="181" class="lb" text-anchor="end">SLH-DSA-256f</text>
-<rect x="118" y="170" width="393.9" height="15" rx="3" fill="#D9573F"/>
-<text x="517.9" y="181" class="vl">49,920 B</text>
-<text x="517.9" y="191" class="dt">64 + 49,856</text>
+<text x="140" y="43" class="lb" text-anchor="end">ECDSA P-256 · ~L1</text>
+<rect x="150" y="32" width="109.1" height="15" rx="3" fill="#9AA3B2"/>
+<text x="265.1" y="43" class="vl">128 B</text>
+<text x="265.1" y="53" class="dt">64 + 64</text>
+<text x="140" y="66" class="lb" text-anchor="end">RSA-3072 · ~L1</text>
+<rect x="150" y="55" width="185.7" height="15" rx="3" fill="#9AA3B2"/>
+<text x="341.7" y="66" class="vl">768 B</text>
+<text x="341.7" y="76" class="dt">384 + 384</text>
+<text x="140" y="89" class="lb" text-anchor="end">FN-DSA-512 · L1</text>
+<rect x="150" y="78" width="216.1" height="15" rx="3" fill="#0E8C8C"/>
+<text x="372.1" y="89" class="vl">1,563 B</text>
+<text x="372.1" y="99" class="dt">897 + 666</text>
+<text x="140" y="112" class="lb" text-anchor="end">ML-DSA-65 · L3</text>
+<rect x="150" y="101" width="268.0" height="15" rx="3" fill="#0E8C8C"/>
+<text x="424.0" y="112" class="vl">5,261 B</text>
+<text x="424.0" y="122" class="dt">1,952 + 3,309</text>
+<text x="140" y="135" class="lb" text-anchor="end">ML-DSA-87 · L5</text>
+<rect x="150" y="124" width="281.6" height="15" rx="3" fill="#0E8C8C"/>
+<text x="437.6" y="135" class="vl">7,219 B</text>
+<text x="437.6" y="145" class="dt">2,592 + 4,627</text>
+<text x="140" y="158" class="lb" text-anchor="end">SLH-DSA-128s · L1</text>
+<rect x="150" y="147" width="285.4" height="15" rx="3" fill="#D9573F"/>
+<text x="441.4" y="158" class="vl">7,888 B</text>
+<text x="441.4" y="168" class="dt">32 + 7,856</text>
+<text x="140" y="181" class="lb" text-anchor="end">SLH-DSA-256f · L5</text>
+<rect x="150" y="170" width="364.3" height="15" rx="3" fill="#D9573F"/>
+<text x="520.3" y="181" class="vl">49,920 B</text>
+<text x="520.3" y="191" class="dt">64 + 49,856</text>
 </svg></div>
-  <p class="small" style="margin-top:3mm"><b>Why this matters for agility.</b> A system sized for a 32-byte key share or a 64-byte signature will break &mdash; often silently, in a fixed-size buffer or a length field &mdash; when the replacement is 50 to 700 times bigger. Designing for the largest plausible candidate, not today&rsquo;s choice, is the cheapest agility there is.</p>
-  <div class="foot"><span>Crypto-agility &middot; Matt Henricksen and Claude Opus 5.0</span><span class="pn">5</span></div>
+  <p class="tiny" style="margin:1mm 0 0">L1, L3, L5: NIST security category of each parameter set. Classical algorithms give about 128-bit security, and none against a quantum computer: compare like with like.</p>
+  <p class="small" style="margin-top:2mm"><b>Why this matters.</b> A system sized for a 32-byte key share or a 64-byte signature breaks, often silently, when its replacement is 50 to 700 times bigger. Sizing for the largest plausible candidate is the cheapest agility there is.</p>
+  <div class="foot"><span>Crypto-agility &middot; Matt Henricksen and Claude Opus 5.0</span><span class="pn"></span></div>
 </section>
 
 <!-- ======================================================= 6. PRINCIPLES -->
@@ -397,7 +398,7 @@ svg text { font-family: "Inter", sans-serif; }
     <div class="card"><div class="num">9</div><h3 style="margin-top:0">Know where your crypto is</h3><p class="small" style="margin:0">A living inventory of algorithms, keys, libraries and devices is the precondition for everything else.</p></div>
     <div class="card"><div class="num">10</div><h3 style="margin-top:0">Rehearse the switch</h3><p class="small" style="margin:0">Exercise the alternative paths in testing and, periodically, in production. An untested fallback is a hope, not a capability.</p></div>
   </div>
-  <div class="foot"><span>Crypto-agility &middot; Matt Henricksen and Claude Opus 5.0</span><span class="pn">6</span></div>
+  <div class="foot"><span>Crypto-agility &middot; Matt Henricksen and Claude Opus 5.0</span><span class="pn"></span></div>
 </section>
 
 <!-- ======================================================= 7. INVENTORY & GOVERNANCE -->
@@ -443,7 +444,7 @@ svg text { font-family: "Inter", sans-serif; }
       <p class="small" style="margin:0">The cheapest time to buy agility is before you buy the product. Require algorithm agility, PQC roadmaps, field-updatable cryptography and CBOMs in every tender: equipment bought today will still be running in 2035.</p>
     </div>
   </div>
-  <div class="foot"><span>Crypto-agility &middot; Matt Henricksen and Claude Opus 5.0</span><span class="pn">7</span></div>
+  <div class="foot"><span>Crypto-agility &middot; Matt Henricksen and Claude Opus 5.0</span><span class="pn"></span></div>
 </section>
 
 <!-- ======================================================= 8. SOFTWARE ARCHITECTURE -->
@@ -496,7 +497,7 @@ svg text { font-family: "Inter", sans-serif; }
       <li>&ldquo;Temporary&rdquo; fallbacks to old algorithms that nobody switches off.</li>
     </ul>
   </div>
-  <div class="foot"><span>Crypto-agility &middot; Matt Henricksen and Claude Opus 5.0</span><span class="pn">8</span></div>
+  <div class="foot"><span>Crypto-agility &middot; Matt Henricksen and Claude Opus 5.0</span><span class="pn"></span></div>
 </section>
 
 <!-- ======================================================= 9. SOFTWARE CODE -->
@@ -530,8 +531,9 @@ uint8_t *ct = alloc(k-&gt;ct_len);
 
 k-&gt;keygen(ek, dk, seed);
 send_tlv(sock, k-&gt;id, ek, k-&gt;ek_len);
-ct_len = recv_tlv(sock, &amp;id, ct);
-if (id != k-&gt;id) fail(DOWNGRADE);
+n = recv_tlv(sock, &amp;id, ct, k-&gt;ct_len);
+if (id != k-&gt;id) fail(UNEXPECTED_ALG);
+if (n != k-&gt;ct_len) fail(BAD_LENGTH);
 k-&gt;decaps(ss, ct, dk);</pre>
     </div>
   </div>
@@ -540,14 +542,14 @@ k-&gt;decaps(ss, ct, dk);</pre>
     <h3>What changed</h3>
     <ul class="tick small">
       <li><b>The algorithm is looked up</b> from an identifier chosen by policy, not compiled in.</li>
-      <li><b>Sizes come from the algorithm.</b> Buffers are allocated to fit, and lengths travel on the wire.</li>
+      <li><b>Sizes come from the algorithm.</b> Buffers are allocated to fit, lengths travel on the wire, and every received length is checked against what the algorithm expects &mdash; a variable size must never become an unbounded one.</li>
       <li><b>The wire format names the algorithm</b>, so a peer can refuse what it does not accept.</li>
       <li><b>The KEM interface</b> &mdash; keygen, encapsulate, decapsulate &mdash; fits Diffie&ndash;Hellman, ML-KEM, HQC and hybrids alike. Choosing the most general interface is itself an agility decision.</li>
     </ul>
     <h3>Testing agility</h3>
-    <p>Every algorithm you support is a code path that must work. Build a test matrix that runs each supported algorithm, and each pair for interoperability, in continuous integration. Check known-answer vectors for every implementation. Test the <i>removal</i> path too: with an algorithm disabled by policy, does the system refuse it cleanly, or fail open?</p>
+    <p>Every supported algorithm is a code path that must work. Run each one, and each interoperating pair, in continuous integration, with known-answer vectors for every implementation. Test <i>removal</i> too: with an algorithm disabled by policy, does the system refuse it cleanly?</p>
     <h3>Performance budgets</h3>
-    <p>Post-quantum algorithms change the cost model. ML-KEM is faster than elliptic-curve Diffie&ndash;Hellman on most CPUs, but keys and ciphertexts are larger; ML-DSA signatures run to kilobytes; SLH-DSA signing can take milliseconds. Measure on target hardware early, and keep headroom in latency, bandwidth and memory budgets for the next change.</p>
+    <p>Post-quantum algorithms change the cost model: ML-KEM is fast but its messages are larger; ML-DSA signatures run to kilobytes; SLH-DSA signing can take milliseconds. Measure on target hardware early, and keep headroom in latency, bandwidth and memory budgets for the next change.</p>
     <h3>Stateful keys need special care</h3>
     <p>LMS and XMSS sign with one-time keys from a fixed supply. Reusing a state breaks security, so backups, cloning, virtual-machine snapshots and failover must never roll the state back. Keep them in an HSM that enforces this, and use them only where signing is rare and controlled, such as firmware releases.</p>
     <div class="card teal avoid">
@@ -555,7 +557,7 @@ k-&gt;decaps(ss, ct, dk);</pre>
       <p class="small" style="margin:0">Interfaces that take their random inputs as parameters, as the NIST <code>_internal</code> functions do, can be tested against known-answer vectors and against each other byte for byte. That makes every alternative implementation &mdash; software, assembly, hardware &mdash; cheap to verify, which is what keeps a second algorithm from rotting unused.</p>
     </div>
   </div>
-  <div class="foot"><span>Crypto-agility &middot; Matt Henricksen and Claude Opus 5.0</span><span class="pn">9</span></div>
+  <div class="foot"><span>Crypto-agility &middot; Matt Henricksen and Claude Opus 5.0</span><span class="pn"></span></div>
 </section>
 
 <!-- ======================================================= 10. PROTOCOLS -->
@@ -585,19 +587,15 @@ k-&gt;decaps(ss, ct, dk);</pre>
 
   <div class="cols">
     <h3>Hybrids: belt and braces</h3>
-    <p>A hybrid key exchange runs a classical and a post-quantum algorithm together and combines both secrets, so the session is safe if either holds. <b>X25519MLKEM768</b>, now standardised for TLS 1.3 in RFC 10024, is already the most widely deployed post-quantum mechanism on the Internet. For signatures, <b>composite ML-DSA</b> (RFC 10073) pairs ML-DSA with RSA, ECDSA or EdDSA in one X.509 key. Hybrids are a bridge, not a destination: plan when you will drop the classical half.</p>
+    <p>A hybrid key exchange runs a classical and a post-quantum algorithm together and combines both secrets, so the session is safe if either holds. <b>X25519MLKEM768</b>, now standardised for TLS 1.3 in RFC 10024, is already the most widely deployed post-quantum mechanism on the Internet. For signatures, <b>composite ML-DSA</b> (RFC 10073) pairs ML-DSA with RSA, ECDSA or EdDSA in one X.509 key. Agencies disagree on how long the bridge should stand. Germany&rsquo;s BSI and France&rsquo;s ANSSI recommend hybrids; the NSA does not require them and wants national security systems on ML-KEM-1024 alone; the UK&rsquo;s NCSC sees them as transitional. An agile system makes hybrid-or-pure a policy setting, not a code path.</p>
     <h3>Downgrade is the enemy of agility</h3>
     <p>The more algorithms a protocol accepts, the more an attacker can try to force the weakest. TLS 1.3 defends against this by signing and MACing the full handshake transcript, and by marking its random values when a server is pushed to an older version. Design your own protocols the same way: authenticate the negotiation, and remove options rather than merely disfavouring them.</p>
     <h3>Mind the size budgets</h3>
     <p>A post-quantum ClientHello no longer fits in one TCP segment or QUIC packet, which has broken middleboxes that assumed it would. A chain of ML-DSA certificates adds 10&ndash;20 KB to a handshake. Constrained links &mdash; DTLS over IoT radios, satellite, smart cards &mdash; may need different algorithm choices, or caching and compression of certificates.</p>
     <h3>Other protocols</h3>
-    <ul class="tick small">
-      <li><b>SSH:</b> hybrid key exchange (sntrup761x25519, mlkem768x25519) is deployed and on by default in OpenSSH.</li>
-      <li><b>IKEv2 / IPsec:</b> multiple key exchanges (RFC 9370) add ML-KEM alongside Diffie&ndash;Hellman.</li>
-      <li><b>Stored formats:</b> CMS, JOSE and COSE carry algorithm identifiers, so archives can be re-protected without changing readers.</li>
-    </ul>
+    <p class="small"><b>SSH:</b> OpenSSH has defaulted to a hybrid key exchange since 2022, and to mlkem768x25519 since 2025. <b>IKEv2:</b> RFC 9370 adds ML-KEM beside Diffie&ndash;Hellman. <b>CMS, JOSE, COSE:</b> algorithm identifiers let archives be re-protected without changing readers.</p>
   </div>
-  <div class="foot"><span>Crypto-agility &middot; Matt Henricksen and Claude Opus 5.0</span><span class="pn">10</span></div>
+  <div class="foot"><span>Crypto-agility &middot; Matt Henricksen and Claude Opus 5.0</span><span class="pn"></span></div>
 </section>
 
 <!-- ======================================================= 11. PKI -->
@@ -642,7 +640,7 @@ k-&gt;decaps(ss, ct, dk);</pre>
     <p><b>Composite certificates</b> put a classical and a post-quantum key in one certificate, and both signatures must verify. They hedge against a flaw in either algorithm, at the cost of size and of software that understands them.</p>
     <p><b>Short-lived certificates</b> make agility routine. The CA/Browser Forum is cutting public TLS certificate lifetimes to 47 days by 2029; with renewal fully automated, moving leaves to a new algorithm is just another reissue.</p>
     <h3>Plan the roots first</h3>
-    <p>Leaf certificates can change in weeks; roots take years, because they must reach every trust store first. Generate post-quantum roots now, even if you will not issue from them yet, and get them distributed. For signatures, only the trust anchor needs to be quantum-safe before a quantum computer exists &mdash; but distributing it takes longer than anything else.</p>
+    <p>Leaf certificates can change in weeks; roots take years, because they must reach every trust store first. Generate post-quantum roots now, even if you will not issue from them yet, and get them distributed. Signatures cannot be harvested and forged later, so most of them need to be quantum-safe only once a quantum computer exists &mdash; but by that day every verifier must already hold a quantum-safe root, and signatures that must stay valid for years, such as firmware and contracts, need it from the start.</p>
     <h3>Revocation and lifetimes</h3>
     <p>When an algorithm fails suddenly, certificates using it must be withdrawn. Revocation infrastructure is famously unreliable; short lifetimes are the more dependable defence. Keep issuing and validation software able to enforce algorithm policy by date, so certificates signed with a deprecated algorithm stop being accepted on schedule.</p>
     <div class="card sky avoid">
@@ -650,13 +648,58 @@ k-&gt;decaps(ss, ct, dk);</pre>
       <p class="small" style="margin:0">Private PKIs &mdash; VPNs, device identity, internal TLS, code signing &mdash; are under your own control, which makes them the best place to pilot post-quantum chains, measure the size and performance impact, and rehearse a root rollover.</p>
     </div>
   </div>
-  <div class="foot"><span>Crypto-agility &middot; Matt Henricksen and Claude Opus 5.0</span><span class="pn">11</span></div>
+  <div class="foot"><span>Crypto-agility &middot; Matt Henricksen and Claude Opus 5.0</span><span class="pn"></span></div>
+</section>
+
+
+<!-- ======================================================= SYMMETRIC & DATA AT REST -->
+<section class="page">
+  <div class="run"><span><b>Crypto-agility</b></span><span>Symmetric cryptography and stored data</span></div>
+  <p class="kicker">11 &middot; Symmetric cryptography and stored data</p>
+  <h2>The quiet half<br>of the migration</h2>
+  <p class="lede">Most bytes are protected by symmetric cryptography: AES, hashes and MACs, behind keys that public-key algorithms only deliver. Quantum computers barely touch them &mdash; but stored data has its own agility problems.</p>
+
+  <div class="grid2" style="grid-template-columns:1fr 1fr;gap:6mm;margin-bottom:4mm">
+    <div class="card teal">
+      <h3>Grover is not Shor</h3>
+      <p class="small" style="margin:0">Shor&rsquo;s algorithm breaks RSA and elliptic curves outright. Grover&rsquo;s search only speeds up brute force, and in theory halves the bits of security. In practice it parallelises badly, so NIST and the UK&rsquo;s NCSC still regard AES-128 as adequate. CNSA 2.0 nonetheless mandates AES-256 and SHA-384 or SHA-512 &mdash; a cheap, conservative choice.</p>
+    </div>
+    <div class="card amber">
+      <h3>Symmetric agility still matters</h3>
+      <p class="small" style="margin:0">Symmetric primitives retire too: DES, 3DES, RC4, MD5 and SHA-1 all had to go. NIST&rsquo;s draft SP 800-131A revision would raise the minimum strength to 128 bits at the end of 2030 and retire SHA-1, 224-bit hashes and ECB. AES-GCM&rsquo;s nonce and data limits force key rotation in busy systems.</p>
+    </div>
+  </div>
+
+  <svg viewBox="0 0 640 150" style="width:100%;margin-bottom:3mm" xmlns="http://www.w3.org/2000/svg">
+    <defs><marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#5B6577"/></marker></defs>
+    <g font-size="11" text-anchor="middle">
+      <rect x="10" y="40" width="130" height="60" rx="8" fill="#0B1F3A"/><text x="75" y="64" fill="#fff" font-weight="700">Master key</text><text x="75" y="82" fill="#BFD3E6" font-size="9.5">in HSM or KMS</text>
+      <rect x="185" y="40" width="130" height="60" rx="8" fill="#3D7DD8"/><text x="250" y="64" fill="#fff" font-weight="700">Key-encryption keys</text><text x="250" y="82" fill="#fff" font-size="9.5">re-wrap: fast</text>
+      <rect x="360" y="40" width="130" height="60" rx="8" fill="#0E8C8C"/><text x="425" y="64" fill="#fff" font-weight="700">Data keys</text><text x="425" y="82" fill="#fff" font-size="9.5">one per object</text>
+      <rect x="535" y="30" width="95" height="80" rx="8" fill="#fff" stroke="#D9DDE3"/><text x="582" y="62" fill="#0B1F3A" font-weight="700">Data</text><text x="582" y="80" fill="#5B6577" font-size="9.5">re-encrypt: slow</text>
+      <g stroke="#5B6577" stroke-width="1.4" marker-end="url(#a5)"><line x1="142" y1="70" x2="181" y2="70"/><line x1="317" y1="70" x2="356" y2="70"/><line x1="492" y1="70" x2="531" y2="70"/></g>
+      <text x="162" y="60" fill="#5B6577" font-size="9">wraps</text><text x="337" y="60" fill="#5B6577" font-size="9">wraps</text><text x="512" y="60" fill="#5B6577" font-size="9">encrypts</text>
+      <text x="320" y="135" fill="#5B6577" font-size="10">Envelope encryption: changing a wrapping algorithm touches only keys, never the bulk data.</text>
+    </g>
+  </svg>
+
+  <div class="cols">
+    <h3>Envelope encryption buys agility</h3>
+    <p>When each object is encrypted under its own data key, and data keys are wrapped by key-encryption keys, a weak wrapping algorithm can be replaced by re-wrapping kilobytes of keys rather than re-encrypting petabytes of data. Store the wrapping algorithm with every wrapped key.</p>
+    <h3>Archives and backups</h3>
+    <p>Data at rest is exposed to &ldquo;harvest now, decrypt later&rdquo; too, whenever it was ever encrypted to a public key or copied off-site. Record algorithms and parameters in archive formats, keep old decryption code in a controlled place, and re-protect records that must outlive their algorithm.</p>
+    <h3>Long-lived signatures</h3>
+    <p>A signed contract or land title may need verifying long after its signature algorithm retires. Archive timestamps, as in RFC 4998&rsquo;s Evidence Record Syntax, renew the evidence under current algorithms so the chain of proof never breaks.</p>
+    <h3>Passwords and key derivation</h3>
+    <p>Password hashes are a model of agility done right: formats such as the PHC string store the algorithm and its parameters with each hash, so a system can move from PBKDF2 to Argon2, or raise the cost, and upgrade each record when its user next logs in.</p>
+  </div>
+  <div class="foot"><span>Crypto-agility &middot; Matt Henricksen and Claude Opus 5.0</span><span class="pn"></span></div>
 </section>
 
 <!-- ======================================================= 12. HARDWARE 1 -->
 <section class="page">
   <div class="run"><span><b>Crypto-agility</b></span><span>Hardware &middot; architecture</span></div>
-  <p class="kicker">11 &middot; Hardware: architecture</p>
+  <p class="kicker">12 &middot; Hardware: architecture</p>
   <h2>Harden primitives,<br>not algorithms</h2>
   <p class="lede">Silicon cannot be patched. Fix in hardware only what is stable &mdash; the arithmetic and hashing that many algorithms share &mdash; and leave the choice of algorithm to firmware that can be updated.</p>
 
@@ -680,16 +723,16 @@ k-&gt;decaps(ss, ct, dk);</pre>
     <p>Instruction-set support travels with the CPU, not with one algorithm: AES, carry-less multiply and SHA instructions, wide vectors and RISC-V&rsquo;s cryptography extensions speed up whatever the firmware runs.</p>
     <h3>Reconfigurable logic</h3>
     <p>Where volumes are small or lifetimes long &mdash; satellites, defence, infrastructure &mdash; an FPGA or embedded FPGA region lets the datapath itself be replaced in the field, at a cost in area and power.</p>
-    <h3>Masking is algorithm-independent too</h3>
-    <p>Engines that will process secrets for algorithms not yet chosen must protect themselves: constant-time operation and masking against power and electromagnetic analysis, built into each engine.</p>
+    <h3>Protect the glue as well as the engines</h3>
+    <p>Engines can be made constant-time and masked once for every algorithm they serve. The firmware around them cannot: the re-encryption check in ML-KEM decapsulation, rejection sampling and decoding all handle secrets and need protection specific to each algorithm. Leaks hide in small places &mdash; the KyberSlash attacks recovered keys from a single secret-dependent division in widely used code.</p>
   </div>
-  <div class="foot"><span>Crypto-agility &middot; Matt Henricksen and Claude Opus 5.0</span><span class="pn">12</span></div>
+  <div class="foot"><span>Crypto-agility &middot; Matt Henricksen and Claude Opus 5.0</span><span class="pn"></span></div>
 </section>
 
 <!-- ======================================================= 13. HARDWARE 2 -->
 <section class="page">
   <div class="run"><span><b>Crypto-agility</b></span><span>Hardware &middot; roots of trust</span></div>
-  <p class="kicker">12 &middot; Hardware: roots of trust</p>
+  <p class="kicker">13 &middot; Hardware: roots of trust</p>
   <h2>The boot ROM<br>must outlive its algorithms</h2>
   <p class="lede">Every device has one piece of cryptography that can never be updated: the code in ROM that verifies the first firmware. If its algorithm falls, the device cannot be trusted &mdash; or updated &mdash; again.</p>
 
@@ -738,23 +781,108 @@ k-&gt;decaps(ss, ct, dk);</pre>
     <h3>Secure elements, TPMs and HSMs</h3>
     <p>These are the hardware that most organisations buy rather than build. Ask vendors three questions: can the algorithms be updated in the field, and how is the update authenticated? Is the update signature itself quantum-safe? And do the key-storage and interface formats have room for post-quantum key sizes?</p>
   </div>
-  <div class="foot"><span>Crypto-agility &middot; Matt Henricksen and Claude Opus 5.0</span><span class="pn">13</span></div>
+  <div class="foot"><span>Crypto-agility &middot; Matt Henricksen and Claude Opus 5.0</span><span class="pn"></span></div>
+</section>
+
+
+<!-- ======================================================= CONSTRAINED & LONG-LIVED DEVICES -->
+<section class="page">
+  <div class="run"><span><b>Crypto-agility</b></span><span>Special cases &middot; constrained and long-lived devices</span></div>
+  <p class="kicker">14 &middot; Special cases: constrained and long-lived devices</p>
+  <h2>Where every byte<br>and every decade counts</h2>
+  <p class="lede">A web server can change its cryptography next week. A smart card, a car or a satellite may have to live with the choices made at its design review for twenty years or more.</p>
+
+  <table class="compact" style="margin-bottom:5mm">
+    <tr><th style="width:24%">Device class</th><th style="width:16%">Typical life</th><th style="width:30%">Binding constraint</th><th>Agile strategy</th></tr>
+    <tr><td><b>Smart cards, secure elements</b></td><td class="small">5&ndash;10 years</td><td class="small">Little RAM, often tens of KB; shared co-processors</td><td class="small">Streamed and memory-lean implementations; updatable applets; verify-only where possible</td></tr>
+    <tr><td><b>IoT sensors and radios</b></td><td class="small">10&ndash;15 years</td><td class="small">Payloads of tens to hundreds of bytes; battery</td><td class="small">Symmetric keys on the radio link; post-quantum at the gateway; remote rekeying</td></tr>
+    <tr><td><b>Vehicles</b></td><td class="small">15&ndash;20 years</td><td class="small">Many ECUs, bus bandwidth, safety certification</td><td class="small">Hardware security modules in central ECUs; hash-based firmware signatures; agile update servers</td></tr>
+    <tr><td><b>Industrial control</b></td><td class="small">20&ndash;30 years</td><td class="small">Downtime is unacceptable; vendors disappear</td><td class="small">Bump-in-the-wire encryptors and gateways that can be replaced without touching the plant</td></tr>
+    <tr><td><b>Satellites</b></td><td class="small">10&ndash;20 years</td><td class="small">No physical access; radiation; uplink bandwidth</td><td class="small">Reconfigurable logic; several roots of trust; conservative algorithms chosen at launch</td></tr>
+  </table>
+
+  <div class="cols">
+    <h3>Push the heavy work outwards</h3>
+    <p>A sensor that sends forty bytes at a time cannot carry a 2 KB certificate. Let it use symmetric keys, which are already quantum-resistant, and let a gateway or server &mdash; which can be upgraded easily &mdash; do the public-key work. Agility then lives in the part of the system that can change.</p>
+    <h3>Choose algorithms for the verifier</h3>
+    <p>Devices verify far more than they sign. Hash-based signatures need only a hash engine to verify, which suits firmware updates; FN-DSA&rsquo;s small signatures suit tight links, with its floating-point signing kept on servers.</p>
+    <h3>Budget for the unknown algorithm</h3>
+    <p>For a twenty-year device, ask how much room it has for the algorithm after next: flash for a second implementation, RAM for larger keys, protocol fields for longer messages, and an update path, authenticated by more than one root, that can change keys and policy remotely. A recall to replace a key is the most expensive agility there is.</p>
+    <div class="card coral avoid">
+      <h3>When change is impossible</h3>
+      <p class="small" style="margin:0">Some devices will never be upgradable. Find them early, isolate them behind replaceable gateways, shorten the lifetime of the secrets they hold, and plan their replacement before 2035 rather than at it.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Crypto-agility &middot; Matt Henricksen and Claude Opus 5.0</span><span class="pn"></span></div>
+</section>
+
+<!-- ======================================================= CERTIFICATION, CLOUD, SUPPLY CHAIN -->
+<section class="page">
+  <div class="run"><span><b>Crypto-agility</b></span><span>Special cases &middot; certification and suppliers</span></div>
+  <p class="kicker">15 &middot; Special cases: certification, cloud and suppliers</p>
+  <h2>When the crypto<br>is not yours to change</h2>
+  <p class="lede">In regulated industries, cloud services and bought-in products, the cryptography is certified, hosted or owned by someone else. Agility then becomes a matter of process, contracts and timing.</p>
+
+  <div class="grid3" style="margin-bottom:6mm">
+    <div class="card"><div class="bignum" style="font-size:30pt;color:var(--sky)">18&ndash;30</div><p class="small" style="margin:2mm 0 0">months from start to certificate for a typical FIPS 140-3 validation, according to industry estimates.</p></div>
+    <div class="card"><div class="bignum" style="font-size:30pt;color:var(--teal)">348</div><p class="small" style="margin:2mm 0 0">days on average for a module to clear NIST&rsquo;s validation programme as of January 2026, with about 200 modules in the queue.</p></div>
+    <div class="card"><div class="bignum" style="font-size:30pt;color:var(--coral)">Sep 2026</div><p class="small" style="margin:2mm 0 0">when the last FIPS 140-2 certificates moved to the Historical list, competing for the same queue as post-quantum modules.</p></div>
+  </div>
+
+  <div class="cols">
+    <h3>Certification moves slowly</h3>
+    <p>A validated or certified cryptographic module is frozen: any change to its algorithms means re-testing and re-certification. In the US, FIPS 140-3 validation takes a year or more; Common Criteria and the EU&rsquo;s EUCC scheme have similar cycles. European certification guidance adds its own requirements, such as combining ML-KEM with classical cryptography.</p>
+    <p>The agile response is to certify ahead of need. Include post-quantum algorithms, hybrids and spare algorithm slots in a module before customers ask; keep the certified boundary small, so that protocol and application code can change without touching it; and track the validation status of every module you depend on.</p>
+    <h3>Cloud and managed services</h3>
+    <p>With a cloud key-management service or a managed HSM, the provider decides which algorithms exist. Prefer services that expose algorithm choice through their APIs, support bring-your-own-key and key export for migration, and publish post-quantum roadmaps. </p>
+    <h3>Software as a service and appliances</h3>
+    <p>For products you only use, agility is a contractual property. Ask for a cryptographic bill of materials, a published algorithm-retirement policy, a commitment to support post-quantum algorithms by named dates, and notice before cryptographic changes. Make these conditions of renewal, not afterthoughts.</p>
+    <h3>Open-source dependencies</h3>
+    <p>Most cryptography arrives through libraries. Pin and monitor them, follow their post-quantum releases, and avoid forks that cannot take upstream fixes &mdash; a fork is a decision to own every future migration yourself.</p>
+    <div class="card sky avoid">
+      <h3>Divergent rules</h3>
+      <p class="small" style="margin:0">Products sold worldwide meet different answers to the same question &mdash; hybrid or pure, which parameters, which national algorithms. Treat jurisdiction as one more policy input.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Crypto-agility &middot; Matt Henricksen and Claude Opus 5.0</span><span class="pn"></span></div>
+</section>
+
+<!-- ======================================================= PITFALLS -->
+<section class="page">
+  <div class="run"><span><b>Crypto-agility</b></span><span>Pitfalls</span></div>
+  <p class="kicker">16 &middot; Pitfalls</p>
+  <h2>How agility<br>goes wrong</h2>
+  <p class="lede">Flexibility is itself an attack surface. Each of these failures has happened in real systems; each is cheaper to design out than to patch.</p>
+
+  <div class="grid2 rules pits" style="gap:3mm">
+    <div class="card"><div class="num" style="color:var(--coral)">!</div><h3>Silent fallback</h3><p class="small" style="margin:0">A client that retries with weaker settings after a failed handshake hands an attacker a downgrade: block the first attempt, get the second. Fail closed, and never retry with less security without telling the user.</p></div>
+    <div class="card"><div class="num" style="color:var(--coral)">!</div><h3>Unauthenticated choices</h3><p class="small" style="margin:0">An algorithm identifier that is not covered by a signature or MAC can be rewritten in transit. Bind every negotiated choice and every algorithm label into what is authenticated.</p></div>
+    <div class="card"><div class="num" style="color:var(--coral)">!</div><h3>Naive hybrid combiners</h3><p class="small" style="margin:0">XORing two shared secrets, or hashing them without the ciphertexts and context, can lose the &ldquo;secure if either holds&rdquo; property. Use a standardised combiner, such as TLS&rsquo;s or the KDF constructions of SP 800-56C and SP 800-227.</p></div>
+    <div class="card"><div class="num" style="color:var(--coral)">!</div><h3>Stripped signatures</h3><p class="small" style="margin:0">If a verifier accepts either half of a dual signature, an attacker removes the half they cannot forge. Composite signatures must verify both components, and the format must make removal detectable.</p></div>
+    <div class="card"><div class="num" style="color:var(--coral)">!</div><h3>Key reuse across algorithms</h3><p class="small" style="margin:0">Using one key with two algorithms or two parameter sets invites cross-protocol attacks. Tie every key to exactly one algorithm, recorded with the key.</p></div>
+    <div class="card"><div class="num" style="color:var(--coral)">!</div><h3>Lost signing state</h3><p class="small" style="margin:0">A restored backup, a cloned virtual machine or an HSM failover that rolls back LMS or XMSS state reuses one-time keys, which lets an attacker forge signatures. Manage state in hardware that forbids rollback.</p></div>
+    <div class="card"><div class="num" style="color:var(--coral)">!</div><h3>Variable-time code</h3><p class="small" style="margin:0">New algorithms bring new implementations, and new places to leak. KyberSlash recovered ML-KEM keys from secret-dependent division in reference code. Test every implementation for constant time.</p></div>
+    <div class="card"><div class="num" style="color:var(--coral)">!</div><h3>Unchecked inputs</h3><p class="small" style="margin:0">Each algorithm has its own validity rules for keys and ciphertexts &mdash; ML-KEM&rsquo;s key check, bit lengths in HQC. A generic interface must still apply the specific checks, or a malformed key slips through.</p></div>
+    <div class="card"><div class="num" style="color:var(--coral)">!</div><h3>Inconsistent policy</h3><p class="small" style="margin:0">When every service keeps its own list of allowed algorithms, one forgotten list keeps a weak algorithm alive. One policy source, read everywhere, and a scan that proves compliance.</p></div>
+    <div class="card"><div class="num" style="color:var(--coral)">!</div><h3>Zombie algorithms</h3><p class="small" style="margin:0">An algorithm &ldquo;removed&rdquo; from the default but still accepted is still an attack surface. Deprecation is complete only when the code path refuses it &mdash; and a test proves that it does.</p></div>
+  </div>
+  <div class="foot"><span>Crypto-agility &middot; Matt Henricksen and Claude Opus 5.0</span><span class="pn"></span></div>
 </section>
 
 <!-- ======================================================= 14. CASE STUDY -->
 <section class="page">
   <div class="run"><span><b>Crypto-agility</b></span><span>A worked example</span></div>
-  <p class="kicker">13 &middot; A worked example</p>
+  <p class="kicker">17 &middot; A worked example</p>
   <h2>Swapping the KEM<br>in a TLS 1.3 stack</h2>
   <p class="lede">What does a real algorithm swap involve? We replaced ML-KEM-1024 with HQC-5 &mdash; a lattice KEM with a code-based one &mdash; in a minimal TLS 1.3 implementation whose cryptography sits behind a table of function hooks.</p>
 
   <div class="grid3" style="margin-bottom:5mm">
-    <div class="card teal"><div class="bignum" style="font-size:30pt;color:var(--teal)">0</div><p class="small" style="margin:1.5mm 0 0">lines of handshake logic rewritten: the protocol called a generic KEM hook, so only sizes, a buffer and a code point changed.</p></div>
+    <div class="card teal"><div class="bignum" style="font-size:30pt;color:var(--teal)">0</div><p class="small" style="margin:1.5mm 0 0">lines of handshake logic rewritten: the protocol called a generic KEM hook; only sizes, a buffer and a code point changed.</p></div>
     <div class="card amber"><div class="bignum" style="font-size:30pt;color:var(--amber)">+18.5 KB</div><p class="small" style="margin:1.5mm 0 0">more data per handshake: the key share grew from 1,568 to 7,237 bytes and the ciphertext from 1,568 to 14,421.</p></div>
-    <div class="card coral"><div class="bignum" style="font-size:30pt;color:var(--coral)">168 KB</div><p class="small" style="margin:1.5mm 0 0">of stack needed by the first HQC-5 build &mdash; more than the 128 KB thread stacks the library promised to fit.</p></div>
+    <div class="card coral"><div class="bignum" style="font-size:30pt;color:var(--coral)">168 KB</div><p class="small" style="margin:1.5mm 0 0">of stack for HQC-5 decapsulation with its temporaries on the stack &mdash; more than the 128 KB thread stacks the library promises to fit.</p></div>
   </div>
 
-  <table style="margin-bottom:5mm">
+  <table class="compact" style="margin-bottom:4mm">
     <tr><th>What had to change</th><th>Why</th><th>Agility lesson</th></tr>
     <tr><td><b>Sizes in one header</b></td><td class="small">Key, ciphertext and seed lengths were constants in one place.</td><td class="small">Centralised sizes made the change mechanical.</td></tr>
     <tr><td><b>Group code point</b></td><td class="small">HQC has no IANA-assigned TLS group yet; a private-use value had to serve.</td><td class="small">Standards lag algorithms. Plan for interim identifiers.</td></tr>
@@ -770,13 +898,13 @@ k-&gt;decaps(ss, ct, dk);</pre>
     <h3>What made it easy</h3>
     <p>The protocol never named an algorithm. Randomness was passed into the hooks, so every implementation could be tested deterministically against known-answer vectors. Size constants lived in one header. And a test suite that ran each side of the handshake in a small, fixed stack caught the memory problem immediately, rather than in the field.</p>
   </div>
-  <div class="foot"><span>Crypto-agility &middot; Matt Henricksen and Claude Opus 5.0</span><span class="pn">14</span></div>
+  <div class="foot"><span>Crypto-agility &middot; Matt Henricksen and Claude Opus 5.0</span><span class="pn"></span></div>
 </section>
 
 <!-- ======================================================= 15. MATURITY & CHECKLIST -->
 <section class="page">
   <div class="run"><span><b>Crypto-agility</b></span><span>Where are you?</span></div>
-  <p class="kicker">14 &middot; Maturity and checklist</p>
+  <p class="kicker">18 &middot; Maturity and checklist</p>
   <h2>From hard-wired<br>to routine</h2>
 
   <svg viewBox="0 0 640 150" style="width:100%;margin:1mm 0 5mm" xmlns="http://www.w3.org/2000/svg">
@@ -837,13 +965,13 @@ k-&gt;decaps(ss, ct, dk);</pre>
       </div>
     </div>
   </div>
-  <div class="foot"><span>Crypto-agility &middot; Matt Henricksen and Claude Opus 5.0</span><span class="pn">15</span></div>
+  <div class="foot"><span>Crypto-agility &middot; Matt Henricksen and Claude Opus 5.0</span><span class="pn"></span></div>
 </section>
 
 <!-- ======================================================= 16. GLOSSARY & SOURCES -->
 <section class="page">
   <div class="run"><span><b>Crypto-agility</b></span><span>Glossary and sources</span></div>
-  <p class="kicker">15 &middot; Reference</p>
+  <p class="kicker">19 &middot; Reference</p>
   <h2 style="font-size:21pt">Glossary and sources</h2>
   <div class="grid2" style="gap:8mm">
     <dl class="gloss" style="margin:0">
@@ -874,6 +1002,8 @@ k-&gt;decaps(ss, ct, dk);</pre>
         <li>RFC 10073, <i>Composite ML-DSA for use in X.509 Public Key Infrastructure</i>, 2026.</li>
         <li>HQC team, <i>Hamming Quasi-Cyclic (HQC)</i>, specification v5.1, Nov 2026. <span class="u">pqc-hqc.org</span></li>
         <li>M. Mosca, <i>Cybersecurity in an era with quantum computers: will we be ready?</i>, IEEE Security &amp; Privacy, 2018.</li>
+        <li>NIST SP 800-227, <i>Recommendations for Key-Encapsulation Mechanisms</i>, 2025; RFC 4998, <i>Evidence Record Syntax</i>, 2007.</li>
+        <li>D. J. Bernstein et al., <i>KyberSlash: exploiting secret-dependent division timings in Kyber implementations</i>, TCHES 2025.</li>
       </ol>
       <div class="card teal" style="margin-top:5mm">
         <p class="small" style="margin:0"><b>About this leaflet.</b> Written by Matt Henricksen and Claude Opus 5.0 in December 2026. Dates, sizes and standards are as published at that time; the post-quantum landscape moves quickly, so check the sources for updates.</p>
@@ -883,7 +1013,7 @@ k-&gt;decaps(ss, ct, dk);</pre>
       </div>
     </div>
   </div>
-  <div class="foot"><span>Crypto-agility &middot; Matt Henricksen and Claude Opus 5.0</span><span class="pn">16</span></div>
+  <div class="foot"><span>Crypto-agility &middot; Matt Henricksen and Claude Opus 5.0</span><span class="pn"></span></div>
 </section>
 
 </body>
