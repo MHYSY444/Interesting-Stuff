@@ -52,5 +52,11 @@ python3 build.py
 The build numbers every page, regenerates the contents page, renders the HTML pages with
 headless Chrome, restamps the page numbers on the PDF pages, and writes
 `Matts_Cookbook.pdf`. It stops if any HTML page runs to more than one sheet.
+To render one cuisine on its own, numbered as its pages are in the book:
+
+```
+python3 build.py --section 23-tex-mex     # writes 23-tex-mex/Tex-Mex.pdf
+```
+
 It needs `google-chrome` (or `chromium`), `poppler-utils`, and the Python packages
 `pypdf`, `reportlab` and `Pillow`, with the Crimson Text, Lora, Inter and Noto Serif CJK fonts installed.

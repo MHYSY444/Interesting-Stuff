@@ -3,6 +3,9 @@
 
     python3 build.py            # writes Matts_Cookbook.pdf
     python3 build.py --keep     # also keeps build/ with each rendered page
+    python3 build.py --section 23-tex-mex
+                                # one cuisine only: writes 23-tex-mex/Tex-Mex.pdf,
+                                # numbered as its pages are in the book
 
 Layout
   book.json                 order of the parts and cuisine folders, contents note
@@ -140,10 +143,34 @@ def write_contents(book):
     (ROOT / "00-front" / "contents.html").write_text(html, encoding="utf-8")
 
 
+def build_section(book, folder):
+    """Render one cuisine's pages, with their book page numbers, into <folder>/<Name>.pdf."""
+    cuisine = next((c for part in book["parts"] for c in part["cuisines"] if c["folder"] == folder), None)
+    if cuisine is None:
+        sys.exit(f"{folder} is not listed in book.json")
+    if not cuisine["pages"]:
+        sys.exit(f"{folder} has no pages yet")
+    with tempfile.TemporaryDirectory() as d:
+        w = PdfWriter()
+        for p in cuisine["pages"]:
+            src = ROOT / folder / p["file"]
+            out = Path(d) / f'{p["folio"]:03d}.pdf'
+            (render_html if src.suffix == ".html" else stamp_folio)(src, p["folio"], out)
+            w.add_page(PdfReader(out).pages[0])
+            print(f'{p["folio"]:>3}  {folder}/{p["file"]}')
+        w.add_metadata({"/Title": f'{book["title"]}: {cuisine["name"]}', "/Author": book["author"]})
+        dest = ROOT / folder / f'{cuisine["name"]}.pdf'
+        w.write(dest)
+    print(f'{dest.relative_to(ROOT)}: {len(cuisine["pages"])} pages')
+
+
 def main():
     keep = "--keep" in sys.argv
     book = load_book()
     total = number_pages(book)
+    if "--section" in sys.argv:
+        build_section(book, sys.argv[sys.argv.index("--section") + 1].rstrip("/"))
+        return
     write_contents(book)
     if BUILD.exists():
         shutil.rmtree(BUILD)
