@@ -91,12 +91,15 @@ SPECIES = [
             "third most venomous snake of any kind.",
         adjust=("down", "Rank 2 falls to roughly 14"),
         reason=[
-            "This is the largest single correction on the list. The lethal fraction of "
-            "Aipysurus venom is dominated by short-chain alpha-neurotoxins, and the human "
-            "muscle nicotinic receptor binds that subclass far more weakly than the rodent "
-            "receptor does. The difference is structural: at the two loop C positions that "
-            "shape the toxin binding pocket, the rodent alpha-1 subunit carries tryptophan "
-            "and phenylalanine where the human carries serine and threonine [Sil18].",
+            "This is the largest single correction on the list, and it rests on the toxin "
+            "class the venom actually uses. Proteomic work on the congeneric olive sea snake "
+            "found three-finger toxins at 25.3% of the venom, essentially all short-chain "
+            "neurotoxin isoforms &mdash; 22.89% short against 3.44% long &mdash; and scored the "
+            "short neurotoxins as the most lethal components present [Cal15]. The human muscle "
+            "nicotinic receptor binds that subclass far more weakly than the rodent receptor "
+            "does. The difference is structural: at the two loop C positions shaping the toxin "
+            "binding pocket, the rodent alpha-1 subunit carries tryptophan and phenylalanine "
+            "where the human carries serine and threonine [Sil18].",
             "The functional consequence has been measured. In oocytes expressing rat or "
             "human muscle-type receptors, short-chain neurotoxin inhibition showed marked "
             "species dependence, with substantially higher IC50 values at the human receptor; "
@@ -108,15 +111,14 @@ SPECIES = [
             "coagulopathy; the syndrome was myotoxicity and non-specific systemic illness "
             "[Joh22]. The species keeps a place in the twenty on the strength of that "
             "myotoxicity, which is severe and does translate. It loses twelve places on the "
-            "neurotoxic fraction, which does not.",
+            "neurotoxic fraction, which does not. The discount is earned here by proteome and "
+            "diet, not by the animal being marine.",
         ],
         points=[
-            "Lethality in the mouse assay rests on short-chain alpha-neurotoxins, the "
-            "subclass the human receptor binds poorly.",
+            "In the congeneric olive sea snake, short-chain neurotoxins outweigh long-chain "
+            "by roughly seven to one and score as the most lethal components [Cal15].",
             "Carries myotoxic phospholipases that produce rhabdomyolysis in humans, with peak "
             "creatine kinase measured in the tens of thousands of units per litre [Joh22].",
-            "Fangs are short and the bite is often painless, so envenoming can go unnoticed "
-            "until myalgia begins.",
             "Prey is eels and small reef fish, not mammals, so nothing in the venom was "
             "selected against a primate neuromuscular junction.",
         ],
@@ -198,14 +200,20 @@ SPECIES = [
             "venomous snakes in the world.",
         adjust=("down", "Rank 4 falls to roughly 17"),
         reason=[
-            "Everything said of Dubois' sea snake applies here with more force, because this "
-            "animal's prey is smaller, its strike is faster and its venom is more narrowly "
-            "specialised. The lethal fraction is short-chain alpha-neurotoxin, scored against "
-            "a rodent receptor that binds it well and a human receptor that does not [Sil18].",
-            "Venom apparatus sets a second ceiling. The fangs are a few millimetres long, the "
-            "gland is small, and the quantity available for a defensive bite on a large mammal "
-            "is correspondingly limited. The assay removes this consideration entirely by "
-            "expressing everything per kilogram of recipient.",
+            "The correction here is real but it is not the receptor argument, and this is "
+            "where the genus has to be taken apart rather than treated as a block. No "
+            "quantitative proteome of Hydrophis platurus is cited here, and the congeners that "
+            "have been sequenced disagree: H. cyanocinctus is long-chain dominated [Cal12], "
+            "and H. curtus has been reported both ways, varying with season, age and "
+            "population [Tan19, Nea17]. A blanket claim that sea snake "
+            "lethality rests on short-chain neurotoxins is not supportable, and is not made "
+            "here.",
+            "What does carry the demotion is delivery and ecology. The fangs are a few "
+            "millimetres long, the gland is small, and the quantity available for a defensive "
+            "bite on a large mammal is correspondingly limited &mdash; a consideration the assay "
+            "removes entirely by expressing everything per kilogram of recipient. The prey is "
+            "30 g surface fish taken by a lateral snap, so nothing in the venom was selected "
+            "against a primate neuromuscular junction, whichever neurotoxin class predominates.",
             "A potency ranking that places an animal almost no human will ever touch, whose "
             "venom is tuned to 30 g reef fish, above the cobras and kraits that account for "
             "tens of thousands of deaths a year, is not reporting a fact about danger. It is "
@@ -214,6 +222,8 @@ SPECIES = [
         points=[
             "Prey is small surface fish taken by a lateral snap, so the venom was selected for "
             "speed against a gram-scale ectotherm.",
+            "No quantitative venom proteome is cited for this species; the demotion rests on "
+            "delivery and diet rather than on toxin class.",
             "Short fangs and a small gland cap the deliverable dose, which the per-kilogram "
             "figure conceals.",
             "No confirmed human fatality is well documented despite the species' enormous "
@@ -286,28 +296,31 @@ SPECIES = [
         rep="Sixth on the murine ranking and a fixture of the published top ten.",
         adjust=("down", "Rank 6 falls to roughly 18"),
         reason=[
-            "A third sea snake, a third application of the same correction, and the "
-            "repetition is the point. Four of the top ten positions on the standard ranking "
-            "are held by marine elapids whose venoms are optimised for immobilising small "
-            "ectothermic prey in water, where a struggle of even a few seconds loses the meal.",
-            "That selection pressure produces exactly the pharmacology the mouse assay "
-            "rewards: fast, high-affinity blockade of the muscle nicotinic receptor. It also "
-            "produces the one toxin subclass whose affinity for the human receptor is known "
-            "to be markedly lower [Sil18]. The group is therefore systematically overranked, "
-            "not by chance but by construction.",
-            "Fry and colleagues have shown the same logic from the other direction: when "
-            "venoms are screened for binding across nicotinic receptor subtypes, the pattern "
-            "tracks diet, with fish-eating Aipysurus selective for fish receptors and the "
-            "snake-eating king cobra selective for snake [Zde19]. The receptor the assay "
-            "happens to use decides the answer.",
+            "A third sea snake, and the place to state the limit of the argument. Four of the "
+            "top ten positions on the standard ranking are held by marine elapids whose venoms "
+            "are optimised for immobilising small ectothermic prey in water, where a struggle "
+            "of even a few seconds loses the meal. That shared selection pressure is real. What "
+            "does not follow, and what an earlier draft of these pages wrongly asserted, is "
+            "that it produces a shared toxin profile.",
+            "The proteomes say otherwise. Short-chain neurotoxins dominate in Aipysurus laevis "
+            "and in the sea krait Laticauda semifasciata; long-chain neurotoxins dominate in "
+            "Laticauda colubrina and Hydrophis cyanocinctus, and the ratio in Hydrophis curtus "
+            "shifts with season and age [Cal15, Tam72, Tan17, Cal12, Nea17]. Only the "
+            "short-chain-dominated venoms take the human-receptor discount [Sil18]. The group "
+            "is overranked, but species by species and for more than one reason, not as a block.",
+            "What is common to all of them is the prey. When venoms are screened for binding "
+            "across nicotinic receptor subtypes, the pattern tracks diet: fish-eating Aipysurus "
+            "is selective for fish receptors, the snake-eating king cobra for snake [Zde19]. "
+            "The receptor the assay happens to use decides the answer, and the assay uses a "
+            "rodent.",
         ],
         points=[
             "Diet is dominated by gobies and other small benthic fish.",
             "The supraocular spines are a genuine morphological oddity with no accepted "
             "function.",
             "Most contact with humans comes through trawl nets rather than in the water.",
-            "The clinical literature is too thin to establish an untreated case fatality rate "
-            "either way.",
+            "No quantitative proteome is cited for this species, and the clinical literature "
+            "is too thin to establish an untreated case fatality rate either way.",
         ],
     ),
     dict(
@@ -434,31 +447,39 @@ SPECIES = [
         adjust=("down", "Rank 9 falls to 20, the largest drop on the list"),
         reason=[
             "This species is where the receptor-orthology argument was first visible, and it "
-            "remains the cleanest case. Its venom is dominated by erabutoxins a, b and c, "
-            "short-chain alpha-neurotoxins which are among the most intensively studied "
-            "three-finger toxins in structural biology precisely because they bind the Torpedo "
-            "and rodent muscle receptor with such exceptional affinity.",
+            "remains the cleanest case &mdash; for this species, and emphatically not for its "
+            "genus. Its lethality is carried by the erabutoxins: short-chain alpha-neurotoxins "
+            "which account for more than ninety per cent of the venom's lethal activity "
+            "[Tam72], and which are among the most intensively studied three-finger toxins in "
+            "structural biology precisely because they bind the Torpedo and rodent muscle "
+            "receptor with such exceptional affinity.",
             "That affinity does not carry across. Human skeletal muscle acetylcholine receptors "
-            "were shown in the 1980s to have unusually low affinity for erabutoxin b and other "
-            "short-chain neurotoxins, a property shared with chimpanzee and not with the other "
-            "animals tested; and the modern receptor-expression work has confirmed the general "
-            "finding that the human receptor binds this subclass far more weakly than the "
-            "rodent one [Sil18]. The LD50 is close to a best case for the toxin rather than a "
-            "prediction about people.",
-            "The behavioural and anatomical facts point the same way, and the human record "
-            "matches: people who handle these animals bare-handed as a matter of routine are "
+            "were shown in the 1980s to have unusually low affinity for erabutoxin b, a "
+            "property shared with chimpanzee and not with the other animals tested; modern "
+            "receptor-expression work confirms that the human receptor binds this subclass far "
+            "more weakly than the rodent one [Sil18]. The LD50 is close to a best case for the "
+            "toxin rather than a prediction about people.",
+            "The genus will not generalise, and that is the more interesting finding. The "
+            "yellow-lipped sea krait, the commonest and most widely distributed Laticauda, runs "
+            "the other way: its Balinese venom proteome is 48.87% long-chain neurotoxin against "
+            "16.94% short-chain [Tan17]. Long-chain toxins show no comparable human-rodent "
+            "affinity gap [Sil18], so that species takes no discount at all. The demotion on "
+            "this page belongs to erabu alone.",
+            "The behavioural and anatomical facts point the same way for this animal, and the "
+            "human record matches: people who handle it bare-handed as a matter of routine are "
             "not dying in numbers. Serious envenoming does occur and historic deaths are "
             "recorded. Fulminant paralysis of the kind the ranking implies is not what the "
             "clinical literature describes.",
         ],
         points=[
-            "Erabutoxins are short-chain alpha-neurotoxins, the subclass for which the "
-            "human-rodent affinity gap is best documented.",
+            "The erabutoxins are short-chain alpha-neurotoxins and carry over ninety per cent "
+            "of the venom's lethal activity [Tam72].",
+            "The congeneric yellow-lipped sea krait is long-chain dominated (48.87% to 16.94%) "
+            "and takes no human-receptor discount [Tan17], so this argument is species-level, "
+            "not generic.",
             "The animal is amphibious, egg-laying, and retains broad ventral scales, unlike the "
             "true sea snakes.",
-            "It is handled by hand and eaten in Okinawa and the Philippines, which is difficult "
-            "to reconcile with the popular ranking.",
-            "Reported bites more often produce muscle pain than neuromuscular weakness.",
+
         ],
     ),
     dict(
@@ -547,10 +568,13 @@ SPECIES = [
             "delayed, multi-day processes that a 24-hour murine endpoint in a 20 g animal "
             "cannot capture. For this one mechanism, the mouse assay arguably understates the "
             "human hazard.",
-            "The neurotoxic fraction still takes the standard discount, and that is what pulls "
-            "the species down a place. But it keeps a legitimate position in the twenty on its "
-            "myotoxicity, and it is the only sea snake here with a substantial human clinical "
-            "literature behind it.",
+            "Whether its neurotoxic fraction takes the standard discount is less certain than "
+            "this page would once have claimed: Hydrophis proteomes are mixed, with "
+            "H. cyanocinctus long-chain dominated [Cal12] and H. curtus reported both ways "
+            "across seasons and age classes [Tan19, Nea17]. The modest demotion therefore rests "
+            "on the clinical record rather than on toxin class. The species keeps a legitimate "
+            "position in the twenty on its myotoxicity, and it is the only sea snake here with "
+            "a substantial human clinical literature behind it.",
         ],
         points=[
             "Systemic myotoxicity, not paralysis, is the dominant clinical syndrome in "
@@ -1005,6 +1029,30 @@ REFERENCES = [
      "Barber CM, Isbister GK, Hodgson WC. Solving the 'brown snake paradox': in vitro "
      "characterisation of Australasian snake presynaptic neurotoxin activity. Toxicol Lett. "
      "2012;210(3):318-23."),
+    ("Cal12",
+     "Calvete JJ, et al. Snake venomics of two poorly known Hydrophiinae: comparative "
+     "proteomics of the venoms of terrestrial Toxicocalamus longissimus and marine Hydrophis "
+     "cyanocinctus. J Proteomics. 2012;75(13):4091-101. PMID 22643073."),
+    ("Cal15",
+     "Laustsen AH, et al. Danger in the reef: proteome, toxicity, and neutralization of the "
+     "venom of the olive sea snake, Aipysurus laevis. Toxicon. 2015;107(Pt B):187-96. "
+     "PMID 26169672."),
+    ("Nea17",
+     "Neale V, Sotillo J, Seymour JE, Wilson D. The venom of the spine-bellied sea snake "
+     "(Hydrophis curtus): proteome, toxin diversity and intraspecific variation. Int J Mol "
+     "Sci. 2017;18(12):2695."),
+    ("Tam72",
+     "Tamiya N, et al. The isolation, properties and amino acid sequence of erabutoxin c, a "
+     "minor neurotoxic component of the venom of a sea snake Laticauda semifasciata. Biochem "
+     "J. 1972;130(2):547-55."),
+    ("Tan17",
+     "Tan CH, Wong KY, Tan KY, Tan NH. Venom proteome of the yellow-lipped sea krait, "
+     "Laticauda colubrina from Bali: insights into subvenomic diversity, venom antigenicity "
+     "and cross-neutralization by antivenom. J Proteomics. 2017;166:48-58."),
+    ("Tan19",
+     "Tan CH, et al. Venom proteome of spine-bellied sea snake (Hydrophis curtus) from Penang, "
+     "Malaysia: toxicity correlation, immunoprofiling and cross-neutralization by sea snake "
+     "antivenom. Toxins. 2019;11(1):3."),
     ("Bar13",
      "Barber CM, Isbister GK, Hodgson WC. Alpha neurotoxins. Toxicon. 2013;66:47-58."),
     ("Bro79",

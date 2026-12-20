@@ -10,6 +10,10 @@ Four corrections are applied throughout: receptor orthology (the human muscle ni
 
 Thirteen of the twenty move. They sort almost perfectly by toxin class.
 
+Every page carries a diagonal **Speculative** watermark. No human LD₅₀ exists for any snake, the direction of each correction is argued rather than measured, and the pages should not be read as if they reported data.
+
+One substantive correction since the first draft: an earlier version claimed that sea snake and sea krait lethality rests on short-chain α-neurotoxins as a group. The venom proteomes refute it — short-chain dominates in *Aipysurus laevis* and *Laticauda semifasciata*, long-chain dominates in *L. colubrina* and *Hydrophis cyanocinctus*, and the ratio in *H. curtus* shifts with season and age class. The affected pages now argue species by species, and two of them rest on ecology rather than toxin class and are weaker for it. The final page says so.
+
 **[Read the PDF](venom-ld50.pdf)** · source: [build.py](build.py) and [species.py](species.py), rendered with Chromium (`page.pdf`, A4)
 
 References are Vancouver, cited inline by author-year key. Unresolved points are listed on the final page rather than smoothed over.

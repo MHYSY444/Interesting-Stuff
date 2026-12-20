@@ -35,6 +35,11 @@ body { font-family: "Inter", "DejaVu Sans", sans-serif; color: var(--ink); font-
 .page { width: 210mm; height: 297mm; position: relative; overflow: hidden; background: var(--paper);
         padding: 20mm 18mm 18mm 18mm; page-break-after: always; break-after: page; }
 .page:last-child { page-break-after: auto; break-after: auto; }
+.page::after { content: "SPECULATIVE"; position: absolute; left: 50%; top: 50%;
+               transform: translate(-50%, -50%) rotate(-32deg); white-space: nowrap;
+               font-family: "Inter", "DejaVu Sans", sans-serif; font-weight: 800;
+               font-size: 62pt; letter-spacing: .12em; color: #C62828; opacity: .13;
+               mix-blend-mode: multiply; pointer-events: none; z-index: 5; }
 .run { position: absolute; top: 8mm; left: 18mm; right: 18mm; display: flex;
        justify-content: space-between; font-size: 6.8pt; letter-spacing: .14em;
        text-transform: uppercase; color: var(--muted); }
@@ -86,8 +91,8 @@ ul.pts li { position: relative; padding-left: 5.4mm; margin-bottom: 2.1mm; font-
             line-height: 1.47; break-inside: avoid; }
 ul.pts li::before { content: "\\2192"; position: absolute; left: 0; top: 0; color: var(--moss);
                     font-weight: 700; }
-.refs { font-size: 8.6pt; line-height: 1.42; }
-.refs div { display: grid; grid-template-columns: 14mm 1fr; gap: 1.6mm; margin-bottom: 2.5mm;
+.refs { font-size: 7.7pt; line-height: 1.34; }
+.refs div { display: grid; grid-template-columns: 12.5mm 1fr; gap: 1.4mm; margin-bottom: 1.9mm;
             break-inside: avoid; }
 .refs .key { font-weight: 700; color: var(--moss); }
 table.rank { border-collapse: collapse; width: 100%; font-size: 8.8pt; }
@@ -265,24 +270,27 @@ something real rather than reshuffling to taste.</p>
 </table>
 
 <h3>The pattern</h3>
-<p class="small">Every species that rises carries either a group C prothrombin activator
-(the three brown snakes, both taipans) or a toxin class the human receptor binds well &mdash;
+<p class="small">Every species that rises carries either a group C prothrombin activator (the
+three brown snakes, both taipans) or a toxin class the human receptor binds well &mdash;
 long-chain alpha-neurotoxins in the cobra and mamba, presynaptic phospholipases in the krait
 [Isb10, Sil18, Pra05].</p>
-<p class="small">Every species that falls sharply is a marine elapid whose lethality in mice
-rests on short-chain alpha-neurotoxins [Sil18, Joh22]. Four of them occupy top-ten positions on
-the published list. On the clinical record of Australian sea snake envenoming &mdash; myotoxicity,
-no neurotoxicity, no coagulopathy [Joh22] &mdash; none of those positions is defensible.</p>
+<p class="small">Every species that falls sharply is a marine elapid, but not for one reason.
+Where the venom is short-chain dominated the human-receptor discount applies directly, as in
+Aipysurus and in the erabu sea krait [Cal15, Tam72]. Where it is long-chain dominated &mdash;
+Laticauda colubrina, Hydrophis cyanocinctus &mdash; it does not [Tan17, Cal12], and the demotion
+rests on diet, fang length and deliverable dose. On the clinical record of Australian sea snake
+envenoming &mdash; myotoxicity, no neurotoxicity, no coagulopathy [Joh22] &mdash; none of their
+top-ten positions is defensible either way.</p>
 
 <h3>The absences</h3>
 <p class="small">The murine ranking omits, entirely, the species responsible for most of the
-world's snakebite mortality. Russell's viper causes coagulopathy, acute kidney injury and &mdash;
-in the Sri Lankan and South Indian populations &mdash; a neuromuscular paralysis seen in no other
-Russell's viper [Sil16b, Isb15]. The saw-scaled viper kills more people than any snake alive.
-Neither appears, because neither performs remarkably in a mouse.</p>
-<p class="small">That is the strongest form of the argument. The list's errors of rank can be
-corrected a page at a time. Its errors of omission cannot, because a ranking built on murine
-potency has no mechanism for noticing a snake that is merely very good at killing humans.</p>
+world's snakebite mortality. Russell's viper causes coagulopathy, acute kidney injury and, in the
+Sri Lankan and South Indian populations, a paralysis seen in no other Russell's viper [Sil16b,
+Isb15]. The saw-scaled viper kills more people than any snake alive. Neither appears, because
+neither performs remarkably in a mouse.</p>
+<p class="small">That is the strongest form of the argument. Errors of rank can be corrected a
+page at a time. Errors of omission cannot, because a ranking built on murine potency has no
+mechanism for noticing a snake that is merely very good at killing humans.</p>
 </div>
 {foot('Summary')}
 </section>"""
@@ -322,12 +330,25 @@ def open_questions():
          "one."),
         ("Quantifying the procoagulant discount",
          "The claim that rodents under-report consumption coagulopathy rests on [Sil22], which "
-         "states it qualitatively. If a fold-difference has been estimated anywhere, it would "
-         "let the brown snake and taipan adjustments be stated as magnitudes rather than "
-         "directions, which was the original intent before the numbers proved unsupportable."),
-        ("Central Ranges taipan",
-         "Page 7 holds a rank on congenerity alone. If venom composition work on "
-         "Oxyuranus temporalis has appeared since 2007 it should replace the inference."),
+         "states it qualitatively. A fold-difference, if one has been estimated, would let the "
+         "brown snake and taipan adjustments be stated as magnitudes rather than directions."),
+        ("The short-chain premise does not generalise",
+         "An earlier draft asserted that sea snake and sea krait lethality rests on short-chain "
+         "alpha-neurotoxins as a group. The proteomes refute it: short-chain dominates in "
+         "Aipysurus laevis and Laticauda semifasciata, long-chain dominates in L. colubrina and "
+         "Hydrophis cyanocinctus, and the ratio in H. curtus shifts with season and age class "
+         "[Cal15, Tan17, Cal12, Tan19, Nea17]. The pages are rewritten accordingly, but no "
+         "proteome is cited for H. platurus or H. peronii, whose demotions now rest on ecology "
+         "rather than toxin class and are weaker for it. If a ratio that varies seasonally "
+         "within one species can swing the adjusted rank, a single LD50 per species was never "
+         "measuring a fixed property."),
+        ("Author lists shortened to et al.",
+         "Cal12, Cal15, Tam72 and Tan19 are given with the first author and an identifier "
+         "because their full author lists were not confirmed from primary sources. A reported "
+         "Laticauda semifasciata proteome giving 55.8% short-chain against 14.7% long-chain "
+         "was encountered but could not be traced to a citable paper, so those figures are "
+         "deliberately absent from page 11. Page 7 likewise holds its rank on congenerity "
+         "alone; any venom work on Oxyuranus temporalis since 2007 should replace it."),
         ("Venom yield is excluded throughout",
          "Every page here ranks potency per milligram, because that is what the source data "
          "measures. Yield is mentioned in the prose but never applied. A second ordering "
