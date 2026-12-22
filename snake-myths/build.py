@@ -14,6 +14,7 @@ from human import HUMAN
 from ledger import LEDGER
 from jars import JARS_NOTE
 from annot import ANNOT
+from fry import FRY, BOOKS
 from derive import DERIVED, K, CLASSES, SP, BODY_KG, DELIVERY_FRACTION
 
 # The four Notechis forms the 1979 series resolved separately are merged into one
@@ -144,6 +145,16 @@ ul.pts li { position: relative; padding-left: 5.4mm; margin-bottom: 1.9mm; font-
             line-height: 1.45; break-inside: avoid; }
 ul.pts li::before { content: "\\2192"; position: absolute; left: 0; top: 0; color: var(--moss);
                     font-weight: 700; }
+.fry { break-inside: avoid; margin-bottom: 3.1mm; }
+.fryhead { display: flex; justify-content: space-between; align-items: baseline;
+           border-bottom: 0.3pt solid #c9c2b4; padding-bottom: 0.5mm; margin-bottom: 0.9mm; }
+.pips { letter-spacing: 0.3pt; font-size: 7.4pt; line-height: 1; }
+.pip { color: #cfc8ba; }
+.pip.on { color: #8a6a2f; }
+.fryyear { font-size: 7pt; color: #7a7466; font-variant-numeric: tabular-nums; }
+.frycite { font-size: 7.1pt; line-height: 1.26; margin: 0 0 0.9mm 0; color: #2b2b2b; }
+.rubric { display: block; font-weight: 400; font-style: italic; font-size: 7pt;
+          color: #6f6a5e;}
 .refs { font-size: 9.2pt; line-height: 1.45; }
 .pagerefs { position: absolute; left: 18mm; right: 18mm; bottom: 13.5mm;
             border-top: 0.5pt solid var(--rule); padding-top: 1.6mm;
@@ -1563,6 +1574,107 @@ before more weight is put on it.</p>
 </section>""")
 
 
+# ---------------------------------------------------------------- Fry appendix
+STARS_PER_PAGE_BUDGET = 3900   # calibrated against rendered page fill by tune_fry.py
+
+
+def _fry_entry(e):
+    stars, auth, year, title, journal, summary = e
+    pips = ('<span class="pip on">&#9733;</span>' * stars
+            + '<span class="pip">&#9734;</span>' * (5 - stars))
+    yr = f'{year}' if year else '&mdash;'
+    jr = f' <i>{journal}</i>.' if journal != "various" else ''
+    return (f'<div class="fry">'
+            f'<div class="fryhead"><span class="pips">{pips}</span>'
+            f'<span class="fryyear">{yr}</span></div>'
+            f'<p class="frycite">{auth}. {title}.{jr}</p>'
+            f'<p class="small">{summary}</p></div>')
+
+
+def _fry_groups():
+    """Entries in descending star order, each group with its own rubric line."""
+    LABEL = {
+        5: ("Five stars", "A species in this book, and the paper gives case studies or "
+                          "mechanism."),
+        4: ("Four stars", "A species in this book, but not bearing directly on the argument."),
+        3: ("Three stars", "Not a species in this book, but the method or the principle "
+                           "transfers."),
+        2: ("Two stars", "Venom work on other animals."),
+        1: ("One star", "Outside venom entirely."),
+    }
+    out = []
+    for s in (5, 4, 3, 2, 1):
+        items = [e for e in FRY if e[0] == s]
+        if items:
+            out.append((LABEL[s], items))
+    return out
+
+
+def fry_pages():
+    """Paginate the rated publication list by measured character weight.
+
+    Weights are calibrated against rendered page fill by tune_fry.py; the book's
+    own whitespace check measures the running footer and cannot see slack here.
+    """
+    flat = []   # (html, weight)
+    for (lab, rubric), items in _fry_groups():
+        flat.append((f'<div class="sect" style="margin-top:0;">{lab}'
+                     f'<span class="rubric">{rubric}</span></div>', 240))
+        for e in items:
+            flat.append((_fry_entry(e), len(e[3]) + len(e[5]) + len(e[1]) // 2 + 60))
+
+    star = lambda st: ('<span class="pip on">&#9733;</span>' * st
+                       + '<span class="pip">&#9734;</span>' * (5 - st))
+    books = "".join(
+        f'<div class="fry"><div class="fryhead">'
+        f'<span class="pips">{star(st)}</span>'
+        f'<span class="fryyear">{yr}</span></div>'
+        f'<p class="frycite">{au}. <i>{ti}</i>. {pub}.</p>'
+        f'<p class="small">{note}</p></div>'
+        for au, yr, ti, pub, st, note in BOOKS)
+    flat.append((f'<div class="sect" style="margin-top:0;">Books'
+                 f'<span class="rubric">Two, one of them a reference work this book leans '
+                 f'on.</span></div>', 240))
+    for au, yr, ti, pub, st, note in BOOKS:
+        flat.append((None, len(note) + len(ti) + 60))     # weight placeholder
+    flat[-len(BOOKS):] = [(books, sum(len(n) + 90 for *_, n in BOOKS))]
+
+    pages, cur, w = [], [], 0
+    for html, weight in flat:
+        if w + weight > STARS_PER_PAGE_BUDGET and cur:
+            pages.append(cur); cur, w = [], 0
+        cur.append(html); w += weight
+    if cur:
+        pages.append(cur)
+
+    n = len(pages)
+    out = []
+    for i, body in enumerate(pages, start=1):
+        if i == 1:
+            head = ('<p class="kicker">Appendix &middot; the Venom Evolution Lab</p>\n'
+                    '<h2>Bryan Fry, rated</h2>\n'
+                    '<p class="small" style="margin-bottom:0;">Fry&rsquo;s lab has published '
+                    'about 180 journal articles since 1999, two books and 27 book chapters. '
+                    'More of this book&rsquo;s mechanism rests on that output than on any '
+                    'other single source, so it is listed here and rated for what it is worth '
+                    '<i>to this book</i> rather than for its quality, which is not in '
+                    'question. Papers on animals other than snakes, and on conservation and '
+                    'policy, are grouped rather than listed one by one. The summaries are '
+                    'written from the titles, author lists and journals as the lab publishes '
+                    'them, not from reading every paper; where a summary states a finding, '
+                    'that finding is stated in the title.</p>')
+        else:
+            head = (f'<p class="kicker">Appendix &middot; the Venom Evolution Lab, '
+                    f'{i} of {n}</p>\n<h2>Bryan Fry, rated &mdash; continued</h2>')
+        out.append(attach_refs(f"""<section class="page">
+{run('Appendix', TITLE)}
+{head}
+<div class="cols2" style="margin-top:3mm;">{''.join(x for x in body if x)}</div>
+{foot('Appendix &middot; Fry publications')}
+</section>"""))
+    return out
+
+
 def back_matter():
     items = "".join(
         f'<div><span class="key">[{k}]</span><span>{v}</span></div>'
@@ -1689,7 +1801,7 @@ def build_html():
             for title, render in items:
                 pages.append(render())
     CURRENT_PART[0] = TITLE
-    pages += problem_pages() + [appendix(), back_matter()]
+    pages += problem_pages() + [appendix()] + fry_pages() + [back_matter()]
     doc = f"""<!DOCTYPE html>
 <html lang="en-GB">
 <head>
