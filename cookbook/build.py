@@ -117,10 +117,18 @@ def number_pages(book):
         n += 1
         book["front_pages"].append({"file": f, "folio": n})
     for part in book["parts"]:
+        part["intro_pages"] = []
+        for f in part.get("intro", []):
+            n += 1
+            part["intro_pages"].append({"file": f, "folio": n})
         for c in part["cuisines"]:
             for p in c["pages"]:
                 n += 1
                 p["folio"] = n
+    book["back_pages"] = []
+    for f in book.get("back", []):
+        n += 1
+        book["back_pages"].append({"file": f, "folio": n})
     n += 1
     book["index_folio"] = n
     return n
@@ -129,6 +137,10 @@ def number_pages(book):
 def zh(text, lang):
     cls = "zh-hk" if lang == "hk" else "zh"
     return f' <span class="{cls}">{escape(text)}</span>' if text else ""
+
+
+def page_title(rel):
+    return re.search(r"<title>(.*?)</title>", (ROOT / rel).read_text(encoding="utf-8")).group(1)
 
 
 def contents_pages(book):
@@ -144,6 +156,9 @@ def contents_pages(book):
                 rows.append(f'<div class="row on solo"><span class="g">·</span><span class="nm">{title}</span>'
                             f'<span class="pg">{fp["folio"]}</span></div>')
         rows.append(f'<div class="part">{escape(part["label"])}{zh(part.get("zh"), None)}</div>')
+        for ip in part["intro_pages"]:
+            rows.append(f'<div class="row on solo"><span class="g">·</span><span class="nm">{page_title(ip["file"])}</span>'
+                        f'<span class="pg">{ip["folio"]}</span></div>')
         for c in part["cuisines"]:
             if c["pages"]:
                 rows.append(f'<div class="row on"><span class="g zh">{escape(c["glyph"])}</span>'
@@ -162,7 +177,12 @@ def contents_pages(book):
             rows.append(f'<div class="row off wait"><span class="g">·</span><span class="nm">{" · ".join(waiting)}</span>'
                         f'<span class="pg tc">to come</span></div>')
         if k == last:
-            rows.append(f'<div class="row on solo" style="margin-top:6mm"><span class="g">·</span><span class="nm">Index</span>'
+            for bp in book["back_pages"]:
+                t = page_title(bp["file"])
+                if "continued" not in t:
+                    rows.append(f'<div class="row on solo" style="margin-top:6mm"><span class="g">·</span><span class="nm">{t}</span>'
+                                f'<span class="pg">{bp["folio"]}</span></div>')
+            rows.append(f'<div class="row on solo"><span class="g">·</span><span class="nm">Index</span>'
                         f'<span class="pg">{book["index_folio"]}</span></div>')
         html = tmpl.replace("{{rows}}", "\n".join(rows))
         html = html.replace("{{note}}", escape(book["note"]) if k == last else "")
@@ -256,6 +276,10 @@ def main():
         render_html(ROOT / fp["file"], fp["folio"], out)
         sheets.append(out)
     for part in book["parts"]:
+        for ip in part["intro_pages"]:
+            out = BUILD / f'{ip["folio"]:03d}-intro.pdf'
+            render_html(ROOT / ip["file"], ip["folio"], out)
+            sheets.append(out)
         for c in part["cuisines"]:
             for p in c["pages"]:
                 src = ROOT / c["folder"] / p["file"]
@@ -266,6 +290,10 @@ def main():
                     stamp_folio(src, p["folio"], out)
                 sheets.append(out)
                 print(f'{p["folio"]:>3}  {c["folder"]}/{p["file"]}')
+    for bp in book["back_pages"]:
+        out = BUILD / f'{bp["folio"]:03d}-back.pdf'
+        render_html(ROOT / bp["file"], bp["folio"], out)
+        sheets.append(out)
     out = BUILD / f'{book["index_folio"]:03d}-index.pdf'
     render_html(write_index(book), book["index_folio"], out)
     sheets.append(out)

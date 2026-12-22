@@ -2,11 +2,11 @@
   "title": "Matt's Cookbook",
   "author": "Dr Matt Henricksen",
   "cover": "00-front/cover.pdf",
-  "note": "Each cuisine opens with its own page, followed by its recipes. Quantities are metric, with spoon measures where a cook would naturally reach for a spoon; the kitchen notes explain the spoons, ovens and ingredients.",
+  "note": "Each cuisine opens with its own page, followed by its recipes. Quantities are metric, with spoon measures where a cook would naturally reach for a spoon; the glossary at the back explains ingredients, spoons and oven temperatures.",
   "parts": [
     {
-      "label": "Part one · The cuisines of China",
-      "zh": "八大菜系 · 琼菜",
+      "label": "Part one · The eight great cuisines of China",
+      "zh": "八大菜系",
       "folders": [
         "01-shandong",
         "02-sichuan",
@@ -15,8 +15,10 @@
         "05-fujian",
         "06-zhejiang",
         "07-hunan",
-        "08-anhui",
-        "09-hainan"
+        "08-anhui"
+      ],
+      "intro": [
+        "00-china/00-chinese-cooking.html"
       ]
     },
     {
@@ -30,7 +32,9 @@
       ]
     }
   ],
-  "front": [
-    "00-front/kitchen-notes.html"
+  "front": [],
+  "back": [
+    "99-back/glossary-1.html",
+    "99-back/glossary-2.html"
   ]
 }

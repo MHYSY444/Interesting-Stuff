@@ -8,11 +8,12 @@ Recipes from the eight great cuisines of China, and beyond. The finished book is
 Each cuisine has its own folder, so recipes can be added or revised one at a time:
 
 ```
-book.json                   order of the parts and cuisine folders; front pages; contents note
-00-front/                   cover.pdf, kitchen-notes.html; contents-N.html (generated)
-01-shandong/ … 09-hainan/   the cuisines of China (part one)
+book.json                   order of the parts and folders; part intros; back pages; contents note
+00-front/                   cover.pdf; contents-N.html (generated)
+00-china/                   the introduction to part one
+01-shandong/ … 08-anhui/   the eight great cuisines of China (part one; Hainan is in Guangdong)
 21-southeast-asia/ … 25-sandwiches-salads/   other kitchens (part two)
-99-back/index.html          the index (generated)
+99-back/                    glossary-1.html, glossary-2.html; index.html (generated)
 shared/                     book.css and the contents and index templates
 build.py                    assembles the PDFs
 ```
@@ -42,7 +43,7 @@ later pages appear under it with their `toc` title and optional Chinese name
 ## House style
 
 - Singapore and Australian English: spring onion, coriander, prawns, cornflour, wombok,
-  cling wrap, baking paper, mince, chilli. Metric quantities; the kitchen notes cover the
+  cling wrap, baking paper, mince, chilli. Metric quantities; the glossary covers the
   20 ml Australian tablespoon and fan-forced ovens.
 - Every recipe page has the same parts in the same order: kicker, title and Chinese or
   original name, lede, four facts (serves, prep, cook, serve with), ingredients, method,
