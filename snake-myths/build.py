@@ -460,8 +460,7 @@ def chapter_plan():
                            ("Trading one paralysis for another", traded_paralysis),
                            ("Self-immunisation", self_immunisation)]),
         ("The answer", [
-            ("Which one do you least want it to be", ledger_page),
-            ("Three orderings, one list of snakes", summary)]),
+            ("What the list can and cannot be asked", chapter_close)]),
     ]
     # Chapter 2: Wagler's pit viper alone
     ch2 = [
@@ -1450,23 +1449,27 @@ def contents():
 
 def summary():
     """Why the three orderings disagree. This is the chapter's conclusion."""
+    venom_rank = {n: i + 1 for i, (n, _) in
+                  enumerate(sorted(DERIVED.items(), key=lambda kv: kv[1]["hld"]))}
     rows = ""
-    for sp in sorted(SPECIES, key=lambda x: JARS[x["rank"]]):
-        j, b, m = JARS[sp["rank"]], BURDEN[sp["rank"]], sp["rank"]
-        spread = max(j, b, m) - min(j, b, m)
-        if spread < 9:
+    for sp in sorted(SPECIES, key=lambda x: venom_rank[x["name"]]):
+        v = venom_rank[sp["name"]]
+        j, bu, m = JARS[sp["rank"]], BURDEN[sp["rank"]], sp["rank"]
+        spread = max(v, j, bu, m) - min(v, j, bu, m)
+        if spread < 11:
             continue
         rows += (f'<tr><td class="lnm">{sp["name"]}</td>'
-                 f'<td class="lp">{m}</td><td class="lp">{b}</td><td class="lp">{j}</td>'
+                 f'<td class="lp">{m}</td><td class="lp">{v}</td>'
+                 f'<td class="lp">{j}</td><td class="lp">{bu}</td>'
                  f'<td class="lp"><b>{spread}</b></td></tr>')
     return attach_refs(f"""<section class="page">
 {run('Three orderings', CURRENT_PART[0])}
 <p class="kicker">The conclusion of the chapter</p>
-<h2>Three orderings, one list of snakes</h2>
-<p class="lede">Thirty species have now been ranked three times: by potency in a mouse, by how
-many people they kill, and by what one bite does to one person. The three orderings are not
-variations on a theme. They are answers to three different questions, and the book's original
-complaint was too blunt to see that.</p>
+<h2>Four orderings, one list of snakes</h2>
+<p class="lede">The same thirty species have now been ranked four times: by potency in a
+mouse, by potency against human biochemistry, by what one bite delivers, and by how many
+people they kill. These are not variations on a theme. They are answers to four different
+questions, and the book's original complaint was too blunt to see that.</p>
 
 <div class="cols2">
 <h3>The three questions</h3>
@@ -1476,14 +1479,22 @@ about mice.</p>
 <p class="small"><b>The burden ordering</b> asks how many people a species kills. It is
 dominated by how often the snake and the person are in the same field, which is a fact about
 agriculture and footwear as much as about venom.</p>
-<p class="small"><b>The jars ordering</b> asks what one bite does to one person. It holds
-encounter rate at one by construction, which strips out everything the burden ordering is
-mostly made of.</p>
+<p class="small"><b>The venom ordering</b>, which is the one this book ranks on, asks the
+murine question again with a human on the receiving end. It is the ordering of the ten land
+snakes in this chapter.</p>
+<p class="small"><b>The delivered-dose ordering</b> asks what one bite does to one person,
+folding venom yield in alongside potency. It holds encounter rate at one by construction,
+which strips out everything the burden ordering is mostly made of. It appears once, on the
+page before this one, and it is not the book's ranking.</p>
 
 <h3>What that costs the argument</h3>
-<p class="small">The jars question is the one the murine ranking is least bad at, because
-holding encounter rate constant removes the single largest thing the assay ignores. It would
-be convenient for this book if that were not so, and it is so.</p>
+<p class="small">Correcting the mouse figure for human biochemistry barely reorders anything.
+Seven of the thirty do not move at all and most of the rest move a place or two, because the
+corrections are applied by toxin class and a few classes dominate the list, so a nearly
+constant multiplier rescales every value and reorders none of them. It would be convenient for
+this book if that were not so, and it is so.</p>
+<p class="small">Only two species genuinely move on mechanism: the saw-scaled viper rises
+fourteen places into the ten, and Russell's viper falls nine and out of it.</p>
 <p class="small">What survives, and what the preceding pages are about, is narrower and
 better founded. The assay still cannot see delivered dose, or route, or a fatal period measured
 in weeks, or a mechanism that human physiology meets differently from a rodent's, or any harm
@@ -2129,6 +2140,56 @@ defensible. That the figure is 0.0067 mg/kg is not. The sequence is worth more t
 values, and the chapters that follow are written on that understanding.</p>
 </div>
 {foot('The measurement')}
+</section>""")
+
+
+def chapter_close():
+    """The chapter's conclusion. Deliberately ranks nothing."""
+    return attach_refs(f"""<section class="page">
+{run('The answer', CURRENT_PART[0])}
+<p class="kicker">The conclusion of the chapter</p>
+<h2>What the list can and cannot be asked</h2>
+<p class="lede">Ten land snakes have been put in order of how venomous they are to a human
+being, with five sea snakes shown where they fall in the same sequence. The remaining fifteen
+are in two groups, because below the tenth the evidence stops supporting an order and a
+numbered list would be inventing one.</p>
+
+<div class="cols2">
+<h3>The question the ordering answers</h3>
+<p class="small">How much of this venom, per kilogram of person, would it take to kill. Nothing
+else. Not how likely a bite is, not how much venom arrives, not whether a hospital is
+reachable, not what the survivors are left with.</p>
+
+<h3>The result that was not wanted</h3>
+<p class="small">Rescoring the mouse figure for human biochemistry barely reorders anything.
+Seven of the thirty do not move at all; most of the rest move a place or two. The corrections
+are applied by toxin class, a handful of classes dominate the list, and a nearly constant
+multiplier rescales every value while reordering none of them.</p>
+<p class="small">Two species move for real. The saw-scaled viper rises fourteen places into the
+ten, because its mechanism meets human blood quite differently from a mouse's. Russell's viper
+falls nine and drops out. Everything else is noise around where it already was.</p>
+
+<h3>What that leaves standing</h3>
+<p class="small">Not the claim this book began with. The murine assay turns out to be a
+reasonable proxy for how venomous a snake is to a person, which was not the expected finding
+and is reported here because it is what the numbers say.</p>
+<p class="small">What it is not, and has never been, is a proxy for danger. The inland taipan
+heads the ordering and has killed nobody. The saw-scaled viper is tenth and kills more people
+than anything else alive. Both are consistent with the sequence, because the sequence is about
+venom and dying of a snake is about geography, footwear, and how far the nearest ventilator
+is.</p>
+
+<h3>Why the other fifteen are not numbered</h3>
+<p class="small">Seven of them are venoms the mouse assay flatters: potent by measurement, and
+blunted in a person by a mechanism aimed at tissue, a receptor we evolved against, or a time
+course slow enough to outlive. Eight are simply the bottom of the list, spanning a hundred and
+eighty-six fold less venom than the species at the top while appearing on the same published
+rankings.</p>
+<p class="small">Putting numbers on those fifteen would mean ranking on venom yields that
+nobody has measured, and the differences between consecutive places would be smaller than the
+error in the figures. The grouping is the honest form of the answer.</p>
+</div>
+{foot('The answer')}
 </section>""")
 
 
