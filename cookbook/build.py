@@ -190,6 +190,8 @@ def contents_pages(book):
         entries = html.count('class="sub"') + html.count('class="row')
         if entries < 24:        # a short part spreads out rather than leave half a page empty
             html = html.replace('<section class="page toc">', '<section class="page toc roomy">')
+        elif entries > 30:      # a long part packs tighter so it stays on one page
+            html = html.replace('<section class="page toc">', '<section class="page toc dense">')
         out = ROOT / "00-front" / f"contents-{k + 1}.html"
         out.write_text(html, encoding="utf-8")
         files.append((out, book["contents_folios"][k]))
