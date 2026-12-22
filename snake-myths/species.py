@@ -1338,4 +1338,14 @@ REFERENCES = [
               "Rowley P, Frank N, Fry BG. Differential procoagulant effects of saw-scaled "
               "viper (Serpentes: Viperidae: Echis) snake venoms on human plasma and the "
               "narrow taxonomic ranges of antivenom efficacies. Toxicol Lett. 2017;280:159\u2013170."),
+    ("Har21a", "Harris RJ, Fry BG. Electrostatic resistance to alpha-neurotoxins conferred "
+               "by charge reversal mutations in nicotinic acetylcholine receptors. Proc R Soc "
+               "B. 2021;288(1942):20202703."),
+    ("Har21b", "Harris RJ, Nekaris KAI, Fry BG. Monkeying around with venom: an increased "
+               "resistance to alpha-neurotoxins supports an evolutionary arms race between "
+               "Afro-Asian primates and sympatric cobras. BMC Biol. 2021;19(1):253."),
+    ("Kha20", "Khan MA, Dashevsky D, Kerkkamp H, Kordis D, de Bakker MAG, Wouters R, van "
+              "Thiel J, op den Brouw B, Vonk FJ, Kini RM, Nazir J, Fry BG, Richardson MK. "
+              "Widespread evolution of molecular resistance to snake venom alpha-neurotoxins "
+              "in vertebrates. Toxins. 2020;12(10):638."),
 ]

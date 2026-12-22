@@ -415,6 +415,7 @@ def chapter_plan():
     ch1 = [
         ("The measurement", [
             ("What LD50 measures", method),
+            ("The paper the whole list comes from", the_route),
             ("What the assay does in a rat, and in you", four_bloods),
             ("What a species name is hiding", one_name_two_venoms),
             *_std_pages(),
@@ -429,7 +430,8 @@ def chapter_plan():
         ("Jars eleven to twenty", _species_items(by_adj[10:20])),
         ("Jars twenty-one to thirty", _species_items(by_adj[20:])),
         ("Mechanisms", [(e["title"], epage(e)) for e in MECHANISM_PAGES]
-                        + [("Trading one paralysis for another", traded_paralysis)]),
+                        + [("Ours is not the receptor the assay used", the_receptor),
+                           ("Trading one paralysis for another", traded_paralysis)]),
         ("The answer", [
             ("Which one do you least want it to be", ledger_page),
             ("Three orderings, one list of snakes", summary)]),
@@ -1454,6 +1456,14 @@ PROBLEMS = [
    "The same Australian species returns 88 per cent envenoming on definite bites and 45 per "
    "cent on coded hospitalisations [Asp14, Avi25]. Earlier drafts of this book quoted the "
    "higher figure without its denominator."),
+    ("The receptor correction has a direction but no measured size",
+   "Primate receptors are resistant to cobra alpha-neurotoxins and the resistance is "
+   "strongest in the clade containing humans [Har21b], which supports correcting a murine "
+   "figure downwards for cobras and kraits. Neither that study nor the 148-vertebrate "
+   "sequence screen [Kha20] tested a human receptor against a rodent one head to head, so the "
+   "size of the correction remains a judgement. Six of the twelve mechanism classes already "
+   "borrow their factor; this is the anchored half admitting it is anchored to a direction "
+   "rather than to a number."),
   ("The Thai series was cited for a species it barely covers",
    "The chapter on the blue coral snake set a 52-patient Thai series against the one fatal "
    "case as though all 52 bore on that species. Thirty of the 52 were bitten by "
@@ -1646,6 +1656,115 @@ nobody has measured, and that the list cannot show it.</p>
 </section>""")
 
 
+def the_receptor():
+    """What is actually known about the human end of the alpha-neurotoxin problem."""
+    return attach_refs(f"""<section class="page">
+{run('Mechanisms', TITLE)}
+<p class="kicker">Mechanisms &middot; the receptor at the other end</p>
+<h2>Ours is not the receptor the assay used</h2>
+<p class="small" style="margin-bottom:3.5mm;">The correction this book applies to cobra and
+krait venoms rests on a claim about receptors: that an alpha-neurotoxin shaped to bind a
+rodent's muscle receptor does not bind ours as well. Until now that claim has been an inference
+from potency differences. There is direct evidence for it, and it is more interesting and less
+conclusive than the inference.</p>
+
+<div class="cols2">
+<h3>Four ways to stop binding a neurotoxin</h3>
+<p class="small">Alpha-neurotoxins bind the alpha-1 nicotinic acetylcholine receptor at the
+neuromuscular junction. Resistance to them has evolved repeatedly, by four known routes:
+N-glycosylated asparagines at positions 187 or 189, which get in the way; an arginine at 187;
+proline replacements at 194 or 197, which change the shape of the binding pocket; and a fourth
+route found only in 2021 [Kha20, Har21a].</p>
+
+<p class="small">The fourth is the elegant one. Alpha-neurotoxins carry strongly positive
+surfaces, which is how they find a negatively charged target. Replace a negative residue in the
+receptor with a positive one and the two repel, like magnets held the wrong way round. It has
+evolved at least ten separate times, including in snakes that are eaten by other snakes
+[Har21a].</p>
+
+<h3>Where primates sit</h3>
+<p class="small">Tested by biolayer interferometry against five cobra venoms, including the
+monocled cobra, and two New World coral snakes, primate receptors fall into a clean pattern.
+Lemurs in Madagascar, where there are no venomous snakes, bind the toxins most readily. New
+World monkeys bind them readily too, which fits: the coral snakes they share a continent with
+are small, nocturnal and burrowing. African and Asian primates are resistant. And the
+resistance is amplified further in the last common ancestor of chimpanzees, gorillas and
+humans, the strongest in the study, with substitutions at positions 187 and 189 accounting for
+most of it [Har21b].</p>
+
+<p class="small">Human receptors bind alpha-neurotoxins weakly. The reason appears to be that
+our ancestors came down from the trees, walked upright into Asia, and spent several million
+years being bitten by cobras [Har21b].</p>
+
+<h3>What this does and does not license</h3>
+<p class="small">It gives the correction a mechanism instead of an assumption, and it predicts
+the direction: a murine figure should overstate the danger of a cobra to a person. It does not
+give the size. Neither study tested a human receptor against a rodent one head to head. The
+sequence screen that looked across 148 vertebrates found few resistance mutations among mammals
+at all, and reported none in mouse or rat [Kha20], which is consistent with the rodent being
+susceptible but is not the same as measuring the gap.</p>
+
+<p class="small">So the cobra and krait entries in this book carry a correction whose direction
+is now supported and whose magnitude is still a judgement. That is an improvement on what it
+was, and it is not the same as knowing.</p>
+</div>
+{foot('Mechanisms')}
+</section>""")
+
+
+def the_route():
+    """Broad 1979, and what changes when you change the needle."""
+    return attach_refs(f"""<section class="page">
+{run('The measurement', TITLE)}
+<p class="kicker">The measurement &middot; Broad, Sutherland and Coulter, 1979</p>
+<h2>The paper the whole list comes from</h2>
+<p class="small" style="margin-bottom:3.5mm;">Almost every ranking of the world's most
+venomous snakes traces to four pages in <i>Toxicon</i> in 1979 [Bro79]. Three workers at the
+Commonwealth Serum Laboratories in Melbourne measured the lethality in mice of the venoms they
+had, which is why the list that followed is mostly Australian. Two choices they made have
+governed every list since, and neither was forced on them.</p>
+
+<div class="cols2">
+<h3>The route</h3>
+<p class="small">Venom can be put into a mouse five ways: under the skin, into a vein, into a
+muscle, into the abdominal cavity, or into the brain. Each gives a different number for the
+same venom. Subcutaneous is the one that resembles a bite, and it is the column the famous
+rankings use; intravenous injection is almost unknown in real envenoming, and a truly
+intramuscular bite takes a very large viper.</p>
+
+<p class="small">The size of the route effect is not a constant, so there is no conversion
+between the columns. Some venoms barely move: a krait has been reported at roughly 0.09 to
+0.11 mg/kg subcutaneous, 0.11 intravenous and 0.08 intraperitoneal, which is no difference
+worth the name. Others move severalfold. The route is not a scaling factor applied to a true
+value underneath. It is part of what is being measured.</p>
+
+<h3>The carrier</h3>
+<p class="small">The second choice is what the venom is dissolved in. Saline alone gives one
+answer; saline with a tenth of a per cent of bovine serum albumin gives another, and a more
+reproducible one, because albumin stops the venom sticking to glass. For the inland taipan the
+two carriers differ by a factor of two and a half. For the eastern brown they differ by about
+a third. For the beaked sea snake they differ in the opposite direction, the venom appearing
+more lethal in plain saline than in albumin. A reader comparing two published figures for the
+same snake has no way of knowing whether the difference is biology or a buffer.</p>
+
+<h3>The ranking depends on the column</h3>
+<p class="small">This is the part that should be better known. By subcutaneous LD50 the order
+at the top is inland taipan, eastern brown snake, coastal taipan, and that order is the entire
+basis of the claim that the inland taipan is the most venomous snake in the world.</p>
+
+<p class="small">By the intravenous column the order is not the same. The eastern brown comes
+in at about 0.01 mg/kg, the inland taipan and the coastal taipan at about 0.013. The most
+venomous snake in the world, measured in the same laboratory on the same animals in the same
+paper, is the eastern brown snake &mdash; if you use a different needle.</p>
+
+<p class="small">Both numbers are correct. Neither is a fact about snakes alone. The title has
+been awarded on a methodological preference, defensible but unstated, and the book that follows
+from it inherits the preference without inheriting the caveat. The paired route and carrier figures quoted here are as compiled in the standard listings of this data; the 1979 paper itself has not been read, and verifying the table against it is listed in the open questions.</p>
+</div>
+{foot('The measurement')}
+</section>""")
+
+
 def problems(groups, part, nparts):
     def block(items):
         return "".join(f'<h3>{t}</h3><p class="small">{b}</p>' for t, b in items)
@@ -1671,7 +1790,25 @@ def problems(groups, part, nparts):
 
 
 def problem_pages():
-    return [problems(PROBLEMS[:1], 1, 2), problems(PROBLEMS[1:], 2, 2)]
+    """Flow the problem entries across pages by weight, repeating a group heading
+    when a group is split.  Fixed budget calibrated the same way as the Fry appendix."""
+    BUDGET = 3000
+    pages, cur, w, head = [], [], 0, None
+    for gname, items in PROBLEMS:
+        first = True
+        for t, body in items:
+            weight = len(t) + len(body) + 70 + (200 if first else 0)
+            if w + weight > BUDGET and cur:
+                pages.append(cur); cur, w = [], 0; first = True
+            if first:
+                cur.append((gname, [])); first = False
+            cur[-1][1].append((t, body))
+            w += weight
+        head = gname
+    if cur:
+        pages.append(cur)
+    n = len(pages)
+    return [problems(p, i, n) for i, p in enumerate(pages, start=1)]
 
 
 def appendix():
@@ -1835,10 +1972,21 @@ def back_matter():
     items = "".join(
         f'<div><span class="key">[{k}]</span><span>{v}</span></div>'
         for k, v in REFERENCES if k in GENERIC_REFS)
-    qs = OPEN_QUESTIONS
-    first, rest = qs[:4], qs[4:]
+        # Flow the open questions by weight; a fixed 4/rest split dropped the last
+    # entry once the list grew past twelve.
     def block(items_):
         return "".join(f'<h3>{t}</h3><p class="small">{bd}</p>' for t, bd in items_)
+    FIRST_BUDGET, PAGE_BUDGET = 1500, 4600
+    chunks, cur, w = [], [], 0
+    for t, bd in OPEN_QUESTIONS:
+        wt = len(t) + len(bd) + 70
+        cap = FIRST_BUDGET if not chunks else PAGE_BUDGET
+        if w + wt > cap and cur:
+            chunks.append(cur); cur, w = [], 0
+        cur.append((t, bd)); w += wt
+    if cur:
+        chunks.append(cur)
+    first, rest_pages = chunks[0], chunks[1:]
     p1 = f"""<section class="page">
 {run('References', TITLE)}
 <p class="kicker">Vancouver, cited inline by author-year key</p>
@@ -1851,17 +1999,23 @@ collected here. Every other reference sits in small type at the foot of the page
 <div class="cols2">{block(first)}</div>
 {foot('References and open questions')}
 </section>"""
-    p2 = f"""<section class="page">
+    later = "".join(f"""<section class="page">
 {run('Open questions', TITLE)}
 <p class="kicker">Unresolved at first draft</p>
 <h2>Open questions, continued</h2>
-<div class="cols2" style="margin-top:4mm;">{block(rest)}</div>
+<div class="cols2" style="margin-top:4mm;">{block(ch)}</div>
 {foot('Open questions')}
-</section>"""
-    return p1 + p2
+</section>""" for ch in rest_pages)
+    return p1 + later
 
 
 OPEN_QUESTIONS = [
+    ("Do the paired route and carrier figures match Broad 1979?",
+     "The claim that the eastern brown snake outranks the inland taipan by the intravenous "
+     "route rests on figures taken from standard compilations rather than from the original "
+     "four pages in Toxicon. The paper is short and widely held. Reading it would confirm the "
+     "reversal, the two carrier columns, and which species were tested by which routes."),
+
     ("Can the Institute for Medical Research annual report for 1956 be read?",
      "It is the apparent primary source for the only clinical description of the 1957 blue "
      "coral snake fatality, and it predates Harrison's own note. HathiTrust and Google Books "
