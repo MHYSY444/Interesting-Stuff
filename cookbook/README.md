@@ -54,6 +54,8 @@ A box headed
   original name, lede, four facts (serves, prep, cook, serve with), ingredients, method,
   one box, and a source line: "Adapted from …" for a recipe taken from one source,
   "A traditional recipe in the … style" otherwise.
+- Every recipe serves two as a main dish ("2 as a main"); components such as the wonton
+  broth, wontons and skins make enough for two main-course bowls.
 - Body text 11 pt; nothing on a page smaller than 10 pt except captions, footers and sources.
 - No page leaves more than about a fifth of itself empty.
 
