@@ -165,6 +165,7 @@ ul.pts li::before { content: "\\2192"; position: absolute; left: 0; top: 0; colo
           vertical-align: baseline; }
 .tlrank.on { color: var(--rust); font-weight: 700; }
 .tlname { font-size: 7.6pt; line-height: 1.22; padding: 0.42mm 0; vertical-align: baseline; }
+.tlwas { font-size: 6.2pt; color: #9a9385; margin-left: 2.2mm; }
 .tlsea { color: var(--slate); font-style: italic; }
 .tlsec { font-size: 6.9pt; font-weight: 600; letter-spacing: 0.2pt; color: var(--moss);
          padding: 1.9mm 0 0.7mm 0; border-top: 0.3pt solid var(--rule); }
@@ -1982,43 +1983,64 @@ information is, and the gaps are precisely what a numbered list throws away.</p>
 
 
 def two_lists():
-    """The published murine ordering beside the one this book ends with."""
-    by_rank = sorted(SPECIES, key=lambda s: s["rank"])
+    """The published top ten beside this book's, on the same page."""
+    pub = sorted(SPECIES, key=lambda s: s["rank"])[:10]
     left = "".join(
-        f'<tr><td class="tlrank">{s["rank"]}</td><td class="tlname">{s["name"]}</td></tr>'
-        for s in by_rank)
+        f'<tr><td class="tlrank">{s["rank"]}</td>'
+        f'<td class="tlname{" tlsea" if s["name"] in SEA_SNAKES else ""}">{s["name"]}</td>'
+        f'</tr>' for s in pub)
 
     rows, num = [], 0
     for n in SPINE:
+        sp = next(s for s in SPECIES if s["name"] == n)
         if n in SEA_SNAKES:
             rows.append(f'<tr><td class="tlrank">~</td>'
-                        f'<td class="tlname tlsea">{n}</td></tr>')
+                        f'<td class="tlname tlsea">{n}'
+                        f'<span class="tlwas">was {sp["rank"]}</span></td></tr>')
         else:
             num += 1
             rows.append(f'<tr><td class="tlrank on">{num}</td>'
-                        f'<td class="tlname">{n}</td></tr>')
-    rows.append('<tr><td colspan="2" class="tlsec">Dangerous to mice not to men</td></tr>')
-    rows += [f'<tr><td class="tlrank">&mdash;</td><td class="tlname">{n}</td></tr>'
-             for n in DANGEROUS_TO_MICE]
-    rows.append('<tr><td colspan="2" class="tlsec">Reputations larger than their fangs'
-                '</td></tr>')
-    rows += [f'<tr><td class="tlrank">&mdash;</td><td class="tlname">{n}</td></tr>'
-             for n in BIG_REPUTATIONS]
+                        f'<td class="tlname">{n}'
+                        f'<span class="tlwas">was {sp["rank"]}</span></td></tr>')
     right = "".join(rows)
 
     return attach_refs(f"""<section class="page">
 {run('The measurement', TITLE)}
-<p class="kicker">The measurement &middot; the two lists side by side</p>
+<p class="kicker">The measurement &middot; the two top tens</p>
 <h2>What this book changes</h2>
-<p class="small" style="margin-bottom:3mm;">On the left, the thirty in the order the published
-murine figures put them [Bro79]. On the right, the same thirty rescored against human
-biochemistry: ten land snakes numbered, five sea snakes marked and shown where they fall, and
-the remaining fifteen in two groups. The two columns are more alike than either of us
-expected, and the reason that matters is on the next page but one.</p>
+<p class="small" style="margin-bottom:3mm;">On the left, the ten most venomous snakes in the
+world as the published murine figures have them [Bro79]. On the right, the ten most venomous
+<i>land</i> snakes once the figures are rescored for human biochemistry, with the sea snakes
+that fall in the same range shown unnumbered where they belong.</p>
 
 <div class="twolists">
-  <div><div class="tlhead">The published list</div><table>{left}</table></div>
+  <div><div class="tlhead">The published top ten</div><table>{left}</table></div>
   <div><div class="tlhead">This book</div><table>{right}</table></div>
+</div>
+
+<div class="cols2" style="margin-top:4mm;">
+<h3>They are the same ten species</h3>
+<p class="small">Not similar: identical. The published top ten and the first ten entries on the
+right contain exactly the same animals, reordered slightly. Correcting for human biochemistry
+moved none of them out and brought none in. That is the single most important thing on this
+page, and the chapter spends a good deal of effort explaining why.</p>
+
+<h3>Half of them live in the sea</h3>
+<p class="small">Five of the published ten are sea snakes, including the second, fourth, fifth,
+ninth and tenth. Popular versions of this list almost never say so, because a ranking of the
+world&rsquo;s deadliest snakes that is half marine is harder to sell. Separating them out is
+most of what the right-hand column does.</p>
+
+<h3>And it reaches further down</h3>
+<p class="small">Taking only land snakes pulls in five that the published list puts eleventh,
+thirteenth, fourteenth, fifteenth and twenty-ninth. The last of those is the saw-scaled viper,
+which probably kills more people than any other snake alive and sits in the twenties on
+potency until the mechanism correction is applied.</p>
+
+<h3>What is not here</h3>
+<p class="small">The other fifteen species. They are grouped later in the chapter rather than
+ranked, because below about the tenth the differences between consecutive places are smaller
+than the error in the venom yields and body weights they rest on.</p>
 </div>
 {foot('The measurement')}
 </section>""")
