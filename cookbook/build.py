@@ -22,7 +22,7 @@ The contents page (00-front/contents.html) is regenerated on every build.
 
 Needs: google-chrome (or chromium), poppler-utils, python packages pypdf, reportlab, Pillow.
 """
-import json, os, shutil, subprocess, sys, tempfile
+import json, os, re, shutil, subprocess, sys, tempfile
 from html import escape
 from pathlib import Path
 
@@ -47,6 +47,8 @@ def chrome():
 def render_html(src: Path, folio: int, out: Path):
     """Render one HTML page to a one-page PDF, with its folio filled in."""
     html = src.read_text(encoding="utf-8").replace("{{folio}}", str(folio))
+    # {{folio+N}} names the page N pages later, for cross-references within a section
+    html = re.sub(r"\{\{folio\+(\d+)\}\}", lambda m: str(folio + int(m.group(1))), html)
     tmp = src.with_name(f".render-{src.name}")   # same folder, so relative links work
     tmp.write_text(html, encoding="utf-8")
     try:
@@ -131,14 +133,14 @@ def write_contents(book):
                     rows.append('<div class="subs">' + "".join(
                         f'<div class="sub"><span>{escape(p["toc"])}{zh(p.get("zh"), p.get("zh_lang"))}</span>'
                         f'<span class="pg">{p["folio"]}</span></div>' for p in subs) + "</div>")
-            else:
-                rows.append(f'<div class="row off"><span class="g zh">{escape(c["glyph"])}</span>'
-                            f'<span class="nm">{escape(c["name"])}</span><span class="st">{escape(c["style"])}</span>'
-                            f'<span class="pg tc">to come</span></div>')
+        # cuisines with no pages yet share one line at the end of their part
+        waiting = [f'<span class="zh">{escape(c["glyph"])}</span> {escape(c["name"])}'
+                   for c in part["cuisines"] if not c["pages"]]
         if part.get("further"):
-            f = part["further"]
-            rows.append(f'<div class="row off"><span class="g">·</span><span class="nm">{escape(f["name"])}</span>'
-                        f'<span class="st">{escape(f["style"])}</span><span class="pg tc">to come</span></div>')
+            waiting.append(f'{escape(part["further"]["name"])}: {escape(part["further"]["style"])}')
+        if waiting:
+            rows.append(f'<div class="row off wait"><span class="g">·</span><span class="nm">{" · ".join(waiting)}</span>'
+                        f'<span class="pg tc">to come</span></div>')
     html = (ROOT / "shared" / "contents-template.html").read_text(encoding="utf-8")
     html = html.replace("{{rows}}", "\n".join(rows)).replace("{{note}}", escape(book["note"]))
     (ROOT / "00-front" / "contents.html").write_text(html, encoding="utf-8")

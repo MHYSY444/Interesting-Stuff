@@ -17,6 +17,36 @@
       "toc": "Tomato, egg and beef on rice",
       "zh": "番茄炒蛋牛肉飯",
       "zh_lang": "hk"
+    },
+    {
+      "file": "03-the-wonton-noodle.html",
+      "toc": "The wonton noodle",
+      "zh": "雲吞麵",
+      "zh_lang": "hk"
+    },
+    {
+      "file": "04-wonton-broth.html",
+      "toc": "Pork bone and flounder broth",
+      "zh": "大地魚豬骨湯",
+      "zh_lang": "hk"
+    },
+    {
+      "file": "05-shrimp-wontons.html",
+      "toc": "Shrimp wontons",
+      "zh": "鮮蝦雲吞",
+      "zh_lang": "hk"
+    },
+    {
+      "file": "06-wonton-skins.html",
+      "toc": "Wonton skins",
+      "zh": "雲吞皮",
+      "zh_lang": "hk"
+    },
+    {
+      "file": "07-char-siu.html",
+      "toc": "Char siu",
+      "zh": "叉燒",
+      "zh_lang": "hk"
     }
   ]
 }
