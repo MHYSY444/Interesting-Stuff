@@ -1,0 +1,1467 @@
+#!/usr/bin/env python3
+"""Build the venom LD50 atlas: one A4 page per snake.
+
+    python3 build.py           # writes venom-ld50.html and venom-ld50.pdf
+"""
+import asyncio
+import subprocess
+import sys
+from pathlib import Path
+
+from species import SPECIES as _SPECIES_RAW, REFERENCES
+from species_extra import TIGER_GROUP, NEW_ENTRIES, CASES, STUDIES, EXTENSION
+from human import HUMAN
+from ledger import LEDGER
+from jars import JARS_NOTE
+from annot import ANNOT
+from derive import DERIVED, K, CLASSES, SP, BODY_KG, DELIVERY_FRACTION
+
+# The four Notechis forms the 1979 series resolved separately are merged into one
+# entry (TIGER_GROUP, which carries its own second page), and the three next
+# species on that series fill the list back out to twenty.
+_RETIRED = {"Mainland tiger snake", "Reevesby Island tiger snake",
+            "Western tiger snake", "Chappell Island tiger snake",
+            # the Central Ranges taipan is now carried on the inland taipan's entry
+            "Central Ranges taipan"}
+
+# New murine order, by subcutaneous saline figure across the merged list.
+_MURINE_ORDER = [
+    "Inland taipan", "Dubois' sea snake", "Eastern brown snake",
+    "Yellow-bellied sea snake", "Peron's sea snake", "Many-banded krait",
+    "Coastal taipan", "Malayan krait", "Black-banded sea krait",
+    "Beaked sea snake", "Tiger snakes", "Russell's viper", "Monocled cobra",
+    "Black mamba", "Common krait", "Common death adder", "Cape cobra",
+    "Gwardar", "Lowland copperhead", "Indian cobra", "Dugite",
+    "Rough-scaled snake", "King cobra", "Spotted black snake", "Mulga snake",
+    "Collett's snake", "Banded krait", "Red-bellied black snake",
+    "Saw-scaled viper", "Eastern diamondback rattlesnake",
+]
+
+
+def _compose_species():
+    pool = [s for s in _SPECIES_RAW if s["name"] not in _RETIRED]
+    pool += [TIGER_GROUP] + list(NEW_ENTRIES) + list(EXTENSION)
+    by_name = {s["name"]: s for s in pool}
+    missing = [n for n in _MURINE_ORDER if n not in by_name]
+    if missing:
+        raise SystemExit(f"species missing from pool: {missing}")
+    out = []
+    for i, n in enumerate(_MURINE_ORDER, start=1):
+        s = dict(by_name[n])
+        s["rank"] = i
+        # a species' own further pages, then its case record if one is written
+        extra = list(s.get("extra", []))
+        if n in CASES:
+            extra.append(CASES[n])
+        extra.extend(STUDIES.get(n, []))
+        s["extra"] = extra
+        out.append(s)
+    return out
+
+
+SPECIES = _compose_species()
+from essays import MECHANISM_PAGES, FALSE_FATALITY_PAGES, ESSAY_REFERENCES
+from coralsnakes import CORAL_PAGES, CORAL_REFERENCES
+
+ROOT = Path(__file__).resolve().parent
+HTML = ROOT / "snake-myths-busted.html"
+PDF = ROOT / "snake-myths-busted.pdf"
+
+TITLE = "snake myths - busted"
+SUBTITLE = "Two things everyone knows about venomous snakes, and why neither is true"
+BYLINE = "Matt Henricksen and Claude Opus 5.0"
+DATED = "December 2026"
+
+ARROW = "\u2192"
+
+CSS = """
+@page { size: A4; margin: 0; }
+:root {
+  --ink: #1A1410; --ink2: #3A2E24; --muted: #6B5D50; --rule: #DED6CA; --paper: #FBF9F5;
+  --moss: #4A6B4F; --moss-l: #E8EFE7; --rust: #A6442E; --rust-l: #F6E6E0;
+  --ochre: #B8862F; --ochre-l: #F7EEDA; --slate: #44586B; --slate-l: #E6EDF2;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body { font-family: "Inter", "DejaVu Sans", sans-serif; color: var(--ink); font-size: 11.4pt;
+       line-height: 1.56; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.page { width: 210mm; height: 297mm; position: relative; overflow: hidden; background: var(--paper);
+        padding: 20mm 18mm 18mm 18mm; page-break-after: always; break-after: page; }
+.page:last-child { page-break-after: auto; break-after: auto; }
+.page::after { content: "SPECULATIVE"; position: absolute; left: 50%; top: 50%;
+               transform: translate(-50%, -50%) rotate(-32deg); white-space: nowrap;
+               font-family: "Inter", "DejaVu Sans", sans-serif; font-weight: 800;
+               font-size: 62pt; letter-spacing: .12em; color: #C62828; opacity: .13;
+               mix-blend-mode: multiply; pointer-events: none; z-index: 5; }
+.run { position: absolute; top: 8mm; left: 18mm; right: 18mm; display: flex;
+       justify-content: space-between; font-size: 6.8pt; letter-spacing: .14em;
+       text-transform: uppercase; color: var(--muted); }
+.run b { color: var(--ink); font-weight: 600; }
+.foot { position: absolute; bottom: 8mm; left: 18mm; right: 18mm; display: flex;
+        justify-content: space-between; font-size: 6.8pt; color: var(--muted);
+        border-top: 0.5pt solid var(--rule); padding-top: 2mm; }
+.foot .pn { font-weight: 700; color: var(--ink); font-size: 8.2pt; }
+body { counter-reset: pg; } .page { counter-increment: pg; }
+.foot .pn::after { content: counter(pg); }
+h1, h2, h3, h4 { font-family: "Inter", "DejaVu Sans", sans-serif; margin: 0; color: var(--ink); }
+h1 { font-size: 44pt; line-height: 1.02; font-weight: 800; letter-spacing: -0.025em; }
+h2 { font-size: 26.5pt; line-height: 1.06; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 1mm; }
+h3 { font-size: 10.9pt; font-weight: 700; margin: 4.1mm 0 1.5mm; letter-spacing: .01em; break-after: avoid; }
+h4 { font-size: 10.4pt; font-weight: 700; margin: 0 0 1mm; }
+p { margin: 0 0 2.6mm; }
+.kicker { font-size: 7.8pt; letter-spacing: .18em; text-transform: uppercase; font-weight: 600;
+          color: var(--moss); margin: 0 0 2mm; }
+.binom { font-style: italic; font-size: 12pt; color: var(--ink2); margin: 0 0 1mm; font-weight: 500; }
+.meta { font-size: 8.8pt; color: var(--muted); margin: 0 0 4mm; }
+.small { font-size: 9.5pt; line-height: 1.48; }
+.tiny { font-size: 7.8pt; line-height: 1.38; color: var(--muted); }
+.cap { font-size: 7.6pt; line-height: 1.4; color: var(--muted); }
+.rule { border: 0; border-top: 0.5pt solid var(--rule); margin: 4mm 0; }
+
+.strip { display: grid; grid-template-columns: 1fr auto; gap: 4mm; align-items: start;
+         background: #fff; border: 0.5pt solid var(--rule); border-radius: 2mm;
+         padding: 3.2mm 4mm; margin: 0 0 4mm; }
+.strip table { border-collapse: collapse; width: 100%; }
+.strip td { font-size: 9.6pt; padding: 0.65mm 0; vertical-align: baseline; }
+.strip td.lbl { color: var(--muted); padding-right: 4mm; white-space: nowrap; }
+.strip td.val { font-weight: 700; white-space: nowrap; }
+.strip td.src { color: var(--muted); font-size: 8.2pt; padding-left: 2mm; }
+
+.verdict { border-radius: 2mm; padding: 2.6mm 3.4mm; min-width: 44mm; text-align: center; }
+.verdict .dir { font-size: 13.2pt; font-weight: 800; letter-spacing: -0.01em; line-height: 1.1; }
+.verdict .shift { font-size: 8.4pt; margin-top: 1mm; line-height: 1.3; }
+.v-up { background: var(--rust-l); border: 0.5pt solid #E3BDB1; }
+.v-up .dir { color: var(--rust); }
+.v-down { background: var(--slate-l); border: 0.5pt solid #BFD0DD; }
+.v-down .dir { color: var(--slate); }
+.v-hold { background: var(--moss-l); border: 0.5pt solid #C3D5C1; }
+.v-hold .dir { color: var(--moss); }
+
+.cols2 { column-count: 2; column-gap: 7.5mm; }
+.cols2 h3:first-child { margin-top: 0; }
+ul.pts { list-style: none; padding: 0; margin: 1mm 0 0; }
+ul.pts li { position: relative; padding-left: 5.4mm; margin-bottom: 1.9mm; font-size: 9.5pt;
+            line-height: 1.45; break-inside: avoid; }
+ul.pts li::before { content: "\\2192"; position: absolute; left: 0; top: 0; color: var(--moss);
+                    font-weight: 700; }
+.refs { font-size: 9.2pt; line-height: 1.45; }
+.pagerefs { position: absolute; left: 18mm; right: 18mm; bottom: 13.5mm;
+            border-top: 0.5pt solid var(--rule); padding-top: 1.6mm;
+            font-size: 6.9pt; line-height: 1.32; color: var(--muted);
+            column-count: 2; column-gap: 7.5mm; }
+.pagerefs div { break-inside: avoid; margin-bottom: 1mm; }
+.pagerefs b { color: var(--ink2); font-weight: 700; }
+.chead { break-inside: avoid; margin-bottom: 1.6mm; margin-top: 4mm; }
+.chead:first-child { margin-top: 0; }
+.ci { break-inside: avoid; }
+.csec { font-size: 7.4pt; letter-spacing: .25em; text-transform: uppercase; color: var(--muted);
+        font-weight: 700; margin: 3mm 0 2mm; padding-bottom: 1mm;
+        border-bottom: 0.5pt solid var(--rule); break-inside: avoid; }
+.csec:first-child { margin-top: 0; }
+.cnum { font-size: 7pt; letter-spacing: .18em; text-transform: uppercase; color: var(--moss);
+        font-weight: 600; }
+.cname { font-size: 13pt; font-weight: 800; letter-spacing: -0.01em; margin: 0.5mm 0 2mm; }
+.ci { display: flex; justify-content: space-between; gap: 3mm; font-size: 8.6pt;
+      line-height: 1.5; border-bottom: 0.25pt dotted var(--rule); padding-bottom: 0.4mm;
+      margin-bottom: 0.9mm; }
+.ci .pn { color: var(--muted); font-variant-numeric: tabular-nums; }
+.divider { background: var(--ink); }
+/* multiply blend disappears on the dark dividers; screen it back in instead */
+.divider::after { mix-blend-mode: screen; color: #FF6B5A; opacity: .16; }
+.divider .run, .divider .foot { color: #8899AA; }
+.divider .foot { border-top-color: #2A3A4A; }
+.divider .foot .pn { color: #E8EDF5; }
+.dwrap { display: flex; flex-direction: column; justify-content: center; height: 100%; }
+.dnum { font-size: 8pt; letter-spacing: .22em; text-transform: uppercase; color: var(--ochre);
+        font-weight: 600; margin-bottom: 4mm; }
+.dsec { font-size: 7.4pt; letter-spacing: .25em; text-transform: uppercase; color: #8FA0B0;
+        font-weight: 600; margin-bottom: 7mm; }
+.dtitle { font-size: 40pt; line-height: 1.04; font-weight: 800; letter-spacing: -0.025em;
+          color: #FBF9F5; margin-bottom: 6mm; }
+.dblurb { font-size: 12.4pt; line-height: 1.5; color: #C9D4DE; max-width: 140mm;
+          margin-bottom: 10mm; }
+.dlist { border-top: 0.5pt solid #33465A; padding-top: 4mm; max-width: 150mm; }
+.dlist .ci { border-bottom: 0.25pt dotted #33465A; color: #D8E0E8; font-size: 9.6pt;
+             padding-bottom: 1.2mm; margin-bottom: 1.6mm; }
+.refs div { display: grid; grid-template-columns: 12.5mm 1fr; gap: 1.4mm; margin-bottom: 1.9mm;
+            break-inside: avoid; }
+.refs .key { font-weight: 700; color: var(--moss); }
+table.rank { border-collapse: collapse; width: 100%; font-size: 8.8pt; }
+table.rank th { text-align: left; font-size: 6.8pt; letter-spacing: .12em; text-transform: uppercase;
+                color: var(--muted); border-bottom: 0.5pt solid var(--rule); padding: 0 2mm 1.4mm 0;
+                font-weight: 600; }
+table.rank td { padding: 1.15mm 2mm 1.15mm 0; border-bottom: 0.25pt solid var(--rule);
+                vertical-align: baseline; }
+table.rank td.n { color: var(--muted); width: 8mm; }
+table.rank td.sp { font-weight: 600; }
+table.rank td.mv { white-space: nowrap; font-weight: 700; }
+table.rank.rank2 td { padding: 0.75mm 2mm 0.75mm 0; }
+table.rank .bi { font-style: italic; font-weight: 400; color: var(--muted); font-size: 7.2pt; }
+.mv-up { color: var(--rust); } .mv-down { color: var(--slate); } .mv-hold { color: var(--moss); }
+.note { background: var(--ochre-l); border: 0.5pt solid #E8D5A8; border-radius: 2mm;
+        padding: 3mm 3.6mm; margin: 3mm 0; }
+.note h4 { color: #8A6420; }
+.lede { font-size: 13pt; line-height: 1.46; color: var(--ink2); margin-bottom: 4mm; }
+/* Species pages stack as a flex column so the human block and the footnotes
+   land at the foot of the page instead of colliding with the absolute refs. */
+.sp { display: flex; flex-direction: column; }
+/* species pages carry the most prose; tighten just enough that the arrow points
+   and the human block both fit above the footnotes */
+.sp .small { font-size: 8.55pt; line-height: 1.36; }
+.sp ul.pts li { font-size: 8.55pt; line-height: 1.32; margin-bottom: 0.9mm; }
+.sp ul.pts { margin-top: 0.6mm; }
+.sp .strip { margin-bottom: 2.6mm; padding: 2.4mm 3.2mm; }
+.sp h2 { font-size: 23pt; }
+.sp .binom { font-size: 11pt; margin-bottom: 0.6mm; }
+.sp .meta { font-size: 8.4pt; margin-bottom: 2.8mm; }
+.sp .kicker { margin-bottom: 1.4mm; }
+.sp .strip td { padding: 0.5mm 0; }
+.sp .verdict { padding: 2.2mm 3mm; }
+.sp h3 { margin: 2.5mm 0 0.9mm; }
+.sp p { margin: 0 0 1.75mm; }
+.sp .cols2 { flex: 1 1 auto; min-height: 0; overflow: hidden; }
+.sp .hum { flex: 0 0 auto; }
+.sp .pagerefs { position: static; left: auto; right: auto; bottom: auto;
+                margin-top: 2.2mm; flex: 0 0 auto; }
+table.ledger { width: 100%; border-collapse: collapse; margin-top: 2.2mm; font-size: 6.6pt;
+  line-height: 1.18; }
+table.ledger th { text-align: left; font-size: 6.6pt; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--muted); font-weight: 700;
+  border-bottom: 0.8pt solid var(--ink); padding: 0 1.2mm 1mm 0; }
+table.ledger td { padding: 0.62mm 0.95mm 0.62mm 0; white-space: nowrap; border-bottom: 0.3pt solid var(--rule);
+  vertical-align: baseline; }
+table.ledger .lr { font-weight: 700; color: var(--ink); width: 6mm; }
+table.ledger .lnm { font-weight: 600; white-space: normal; }
+table.ledger .lm { color: var(--muted); white-space: nowrap; }
+table.ledger .lp { font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.ledger .lh { white-space: normal; color: var(--muted); }
+table.ledger .up { color: var(--moss); font-weight: 700; }
+table.ledger .down { color: var(--rust); font-weight: 700; }
+table.ledger .hold { color: var(--muted); }
+.stdentry { border-top: 0.5pt solid var(--rule); padding-top: 2.2mm;
+  margin-bottom: 3.6mm; break-inside: avoid; }
+.stdentry:first-child { border-top: 0.8pt solid var(--ink); }
+.stdhead { display: flex; align-items: baseline; gap: 2.6mm;
+  flex-wrap: wrap; margin-bottom: 1.4mm; }
+.stdrank { font-size: 15pt; font-weight: 800; color: var(--moss);
+  min-width: 8mm; font-variant-numeric: tabular-nums; }
+.stdname { font-size: 12.4pt; font-weight: 800; letter-spacing: -0.01em; }
+.stdfig { font-size: 7.6pt; color: var(--muted); font-variant-numeric: tabular-nums; }
+.stdmove { font-size: 6.6pt; letter-spacing: .1em; text-transform: uppercase;
+  font-weight: 700; padding: 0.5mm 1.8mm; border-radius: 1mm; margin-left: auto; }
+.stdmove.up { background: #E7EFE6; color: var(--moss); }
+.stdmove.down { background: #FBEBE7; color: var(--rust); }
+.stdmove.hold { background: #EFEFEC; color: var(--muted); }
+.stdentry .small { font-size: 9pt; line-height: 1.46; margin: 0; }
+.wip { display: inline-block; margin-left: 2.5mm; padding: 0.5mm 1.8mm;
+  background: var(--rust); color: #fff; border-radius: 1mm; font-size: 6.4pt;
+  letter-spacing: .12em; vertical-align: 1px; }
+.wipnote { border: 0.5pt solid var(--rust); border-left: 1.8pt solid var(--rust);
+  padding: 1.8mm 2.4mm; margin-top: 2.2mm; background: #FDF4F2;
+  font-size: 8.2pt; line-height: 1.34; }
+.sp .jarnote { border-left: 1.6pt solid var(--moss); padding-left: 2.2mm;
+  margin-bottom: 1.8mm; }
+.hum { border: 0.5pt solid var(--rule); border-left: 1.4pt solid var(--ochre);
+       border-radius: 1.4mm; background: #FFFDF8; padding: 1.6mm 2.4mm; margin-top: 2.2mm; }
+.humhead { display: flex; justify-content: space-between; align-items: baseline;
+           margin-bottom: 1.1mm; }
+.humttl { font-size: 6.9pt; letter-spacing: .16em; text-transform: uppercase;
+          font-weight: 700; color: #8A6420; }
+.tier { font-size: 6.2pt; letter-spacing: .1em; text-transform: uppercase; font-weight: 700;
+        padding: 0.4mm 1.5mm; border-radius: 1mm; }
+.t-brk { background: var(--moss-l); color: var(--moss); border: 0.4pt solid #C3D5C1; }
+.t-inf { background: var(--ochre-l); color: #8A6420; border: 0.4pt solid #E8D5A8; }
+.t-non { background: var(--slate-l); color: var(--slate); border: 0.4pt solid #BFD0DD; }
+.hl { font-size: 6.4pt; letter-spacing: .13em; text-transform: uppercase;
+      color: var(--muted); font-weight: 700; }
+.hn { font-size: 6.6pt; color: var(--muted); font-style: italic; }
+.humtxt { font-size: 7.8pt; line-height: 1.32; margin: 0 0 0.8mm; }
+.humtxt:last-child { margin-bottom: 0; }
+.humtxt b { color: var(--ink); }
+.cover { display: flex; flex-direction: column; justify-content: center; height: 100%; }
+.cover .sub { font-size: 13pt; color: var(--ink2); margin-top: 5mm; line-height: 1.4;
+              max-width: 140mm; }
+.cover .by { margin-top: 14mm; font-size: 9.6pt; color: var(--muted); letter-spacing: .04em; }
+.cover .count { font-size: 7.4pt; letter-spacing: .2em; text-transform: uppercase;
+                color: var(--moss); font-weight: 600; margin-bottom: 6mm; }
+"""
+
+# murine rank -> human-adjusted rank. One bijection; every page reads it.
+# murine rank -> human-adjusted rank, on the merged twenty.
+# Burden: how many people the species kills. This was the book's ordering until
+# the question was sharpened, and it is kept because the disagreement between the
+# two is the chapter's point.
+BURDEN = {
+    12:1,  3:2, 15:3, 29:4, 20:5,  6:6, 13:7,  8:8,  7:9, 10:10,
+    11:11, 14:12, 23:13,  1:14, 17:15, 30:16, 22:17, 18:18, 25:19, 21:20,
+    28:21, 16:22, 27:23, 26:24, 24:25, 19:26,  2:27,  9:28,  4:29,  5:30,
+}
+
+# The primary order, and it is now derived rather than judged. Thirty snakes in
+# thirty jars; one of them will bite you, the bite is a wet one, and the question
+# is which is most likely to kill you. That quantity is lethal doses per bite:
+# the dose a wet bite delivers, divided by the human lethal dose derived in
+# derive.py. Toxicity and volume trade off against each other, and the published
+# ranking reports only the first of them. Generated from DERIVED, not written by
+# hand: see derive.py for the calibration.
+JARS = {
+     1: 1,  2:16,  3:17,  4:21,  5:22,  6:18,  7: 2,  8: 6,  9:24, 10: 9,
+    11:11, 12: 8, 13: 4, 14: 3, 15:12, 16:13, 17: 5, 18:25, 19:23, 20: 7,
+    21:26, 22:29, 23:10, 24:28, 25:20, 26:30, 27:19, 28:27, 29:15, 30:14,
+}
+BY_JARS = sorted(JARS.items(), key=lambda kv: kv[1])
+
+# Sources cited across many pages stay in the back matter; the rest sit on their own page.
+GENERIC_REFS = {"Bro79", "Wik26", "Sil18", "Sil22", "Isb10"}
+REFMAP = None  # filled at build time
+
+
+def shift_text(murine):
+    new = JARS[murine]
+    if new == murine:
+        return f"Murine rank {murine} unchanged"
+    return (f"Murine rank {murine} rises to {new}" if new < murine
+            else f"Murine rank {murine} falls to {new}")
+
+
+def attach_refs(html):
+    """Append a footnote-grade reference block for the non-generic keys cited on this page."""
+    import re
+    keys = []
+    for k in re.findall(r"\[([A-Z][a-z]{2}\d{2}[a-z]?)\]", html):
+        if k not in GENERIC_REFS and k not in keys:
+            keys.append(k)
+    if not keys:
+        return html
+    items = "".join(f"<div><b>[{k}]</b> {REFMAP[k]}</div>" for k in keys if k in REFMAP)
+    if not items:
+        return html
+    return html.replace("</section>", f'<div class="pagerefs">{items}</div></section>')
+
+
+CHAPTERS = [
+    dict(
+        section_num=1, section_title="LD50 is not accurate",
+        title="Thirty snakes in thirty jars",
+        blurb="One of them is going to bite you, and you do not get to choose which. Because "
+              "each bites exactly once, how often a species is met in the world cancels out, "
+              "and the only question left is what the bite does. Each page keeps the published "
+              "murine figure and asks where the species sits once the recipient is a human "
+              "being, counting what survivors are left with as well as who dies."),
+    dict(
+        section_num=2, section_title="False danger",
+        title="Wagler's pit viper",
+        blurb="The best-documented case of a venom tuned to a mouse in the entire literature. "
+              "A toxin selective for the adult mammalian endplate, within that selective for "
+              "residues specific to the laboratory mouse, carried by a snake that mostly eats "
+              "lizards, birds and frogs."),
+    dict(
+        section_num=2, section_title="False danger",
+        title="New and Old World coral snakes",
+        blurb="Coral snake is a description, not a lineage. Two elapid radiations converged on "
+              "the banding and only one converged on the venom. The Asian genera, why Calliophis "
+              "in particular is nothing like its reputation, and the New World control case."),
+]
+
+
+def chapter_plan():
+    """The running order, grouped into three chapters.
+
+    Each chapter has sections, each section is (running-header label, [(page title, render callable)])."""
+    def _species_items(seq):
+        items = []
+        for s in seq:
+            items.append((s["name"], (lambda s=s: species_page_with_refs(s))))
+            for e in s.get("extra", []):
+                items.append((e["title"], (lambda s=s, e=e: species_extra_pages(s)[
+                    [x["title"] for x in s["extra"]].index(e["title"])])))
+        return items
+    epage = lambda e: (lambda: essay_page(e))
+    # Chapter 1: species pages run in the JARS-rank order, 1 to 20
+    by_adj = sorted(SPECIES, key=lambda s: JARS[s["rank"]])
+    ch1 = [
+        ("The measurement", [
+            ("What LD50 measures", method),
+            *_std_pages(),
+            ("In defence of the list, and against it", standard_list_notes),
+            ("What a person is worth in mice", derive_method),
+            ("How many lethal doses are in one bite", derive_table),
+            ("The model predicts more deaths than happen", derive_check),
+            ("Which one do you least want it to be", ledger_page),
+            ("What a human figure would have to be built from", human_estimate),
+            ("What actually kills people", what_kills),
+            ("Thirty snakes, reordered for a human", adjusted_ranking),
+            ("Why elapids crowd the list and vipers are missing", why_elapids)]),
+        ("The first ten jars", _species_items(by_adj[:10])),
+        ("Jars eleven to twenty", _species_items(by_adj[10:20])),
+        ("Jars twenty-one to thirty", _species_items(by_adj[20:])),
+        ("Mechanisms", [(e["title"], epage(e)) for e in MECHANISM_PAGES]),
+        ("What the list leaves out", [("What moves, and what the list leaves out", summary)]),
+    ]
+    # Chapter 2: Wagler's pit viper alone
+    ch2 = [
+        ("Wagler's pit viper", [(e["title"], epage(e)) for e in FALSE_FATALITY_PAGES]),
+    ]
+    # Chapter 3: coral snakes
+    ch3 = [
+        ("Coral snakes", [(e["title"], epage(e)) for e in CORAL_PAGES]),
+    ]
+    return [(CHAPTERS[0], ch1), (CHAPTERS[1], ch2), (CHAPTERS[2], ch3)]
+
+
+VERDICT_WORD = {"up": "Understated", "down": "Overstated", "hold": "Holds"}
+VERDICT_CLASS = {"up": "v-up", "down": "v-down", "hold": "v-hold"}
+
+
+def run(left, right):
+    return f'<div class="run"><span>{left}</span><span>{right}</span></div>'
+
+
+def foot(label):
+    return (f'<div class="foot"><span>{label}</span>'
+            f'<span class="pn"></span></div>')
+
+
+def cover():
+    return f"""<section class="page">
+<div class="cover">
+  <div class="count">Two myths &middot; the evidence against each</div>
+  <h1>{TITLE}</h1>
+  <div class="sub">{SUBTITLE}</div>
+  <p class="sub" style="font-size:10.4pt; max-width:138mm; margin-top:8mm;">
+    Two claims are repeated as fact: that the published rankings of the world's most venomous
+    snakes describe how dangerous those snakes are to people, and that the Old World coral snakes
+    are uniformly deadly. The first rests on a dose that kills mice; the second on a single
+    undocumented death. These pages take each in turn and ask what the evidence actually shows.</p>
+  <div class="by">{BYLINE} &middot; {DATED}</div>
+</div>
+{foot(TITLE)}
+</section>"""
+
+
+def method():
+    return attach_refs(f"""<section class="page">
+{run('Method', TITLE)}
+<p class="kicker">How to read these pages</p>
+<h2>What LD<sub>50</sub> measures</h2>
+<p class="lede">The figure is the dose, in milligrams of dried venom per kilogram of recipient,
+expected to kill half a group of 18&ndash;21 g mice. It is a real measurement of a real property.
+It is not a measurement of danger to a human being, and the gap between the two is neither
+small nor random.</p>
+
+<div class="cols2">
+<h3>Four routes, one ranking</h3>
+<p class="small">Mice take the injection five different ways. The published rankings use one of
+them. In order from most to least lethal, the routes are intracerebral, intravenous,
+intraperitoneal, intramuscular and subcutaneous [Rou24]. The same venom on the same animal
+reaches different figures across them because the route decides how much, and how fast, the
+toxin gets into the circulation.</p>
+<p class="small">The eastern brown snake is the cleanest worked example. Intravenously the
+murine LD<sub>50</sub> is about 0.01 mg/kg, intraperitoneally the published figures run around
+0.04 mg/kg, and subcutaneously 0.053 mg/kg in saline and 0.041 mg/kg in 0.1% bovine serum
+albumin [Wik26, Bro79]. A fivefold spread from the same venom, decided by where the needle went.
+For the sharp-nosed pit viper the published subcutaneous figure is 9 to 10 mg/kg against 0.04
+intravenously [Wik26] &mdash; a two-hundred-fold spread.</p>
+
+<h3>Which route a bite most resembles</h3>
+<p class="small">A real strike deposits venom under the skin and between muscle fibres &mdash;
+subcutaneous and intramuscular, with some fraction ending inside connective tissue. Direct
+intravenous delivery takes a fang landing inside a vein, which is a matter of luck and is not the
+usual case. Fenn, Coulter and Sutherland used subcutaneous dosing in saline for exactly this
+reason, as does the toxinology reference literature: subcutaneous is the most applicable to
+actual bites [Lod24, Bro79].</p>
+<p class="small">The ranking here is the subcutaneous saline column of Broad, Sutherland and
+Coulter's 1979 series [Bro79], extended with the sea snake and krait figures that later
+compilations added [Wik26]. Where a species has both a saline and a bovine-serum-albumin figure,
+the saline one is used, because mixing the columns is how most published lists go wrong.</p>
+
+<h3>Four corrections</h3>
+<p class="small"><b>Receptor orthology.</b> Short-chain alpha-neurotoxins bind the rodent muscle
+nicotinic receptor with far higher affinity than the human one; long-chain alpha-neurotoxins do
+not show the same gap [Sil18]. Venoms whose lethality rests on the short-chain subclass are
+scored against the more sensitive receptor.</p>
+<p class="small"><b>Plasma substrate specificity.</b> Rodents resist the procoagulant effects
+that cause venom-induced consumption coagulopathy in people; reproducing the syndrome in a mouse
+needs doses far above a realistic bite [Sil22]. Venoms that kill humans by consuming their
+clotting factors are scored almost entirely on their other fractions.</p>
+<p class="small"><b>Reversibility.</b> Presynaptic phospholipase neurotoxins destroy the motor
+nerve terminal, so antivenom neither prevents nor reverses established paralysis [Pra05, Sil16a].
+Postsynaptic blockade is competitive and yields to antivenom and ventilation. A mouse given a
+lethal dose of either dies; the assay cannot record that one death was preventable.</p>
+<p class="small"><b>Scale and time course.</b> A 70 kg human has hours where a 20 g mouse has
+minutes. Rhabdomyolysis, myoglobinuric renal failure, consumptive coagulopathy &mdash; mechanisms
+that kill slowly &mdash; are invisible to a 24-hour endpoint, and so is every outcome short of
+death.</p>
+</div>
+{foot('Method')}
+</section>""")
+
+
+CURRENT_PART = [""]
+
+
+TIER_CLASS = {"Bracketed": "t-brk", "Inferred": "t-inf", "No basis": "t-non"}
+
+
+def human_block(s):
+    h = HUMAN.get(s["name"])
+    if not h:
+        return ""
+    cls = TIER_CLASS.get(h["tier"], "t-non")
+    return f"""<div class="hum">
+  <div class="humhead">
+    <span class="humttl">Speculative human estimate</span>
+    <span class="tier {cls}">{h['tier']}</span>
+  </div>
+  <p class="humtxt"><span class="hl">Circulating figure</span> {h['naive']}
+     <span class="hn">(LD<sub>50</sub> &times; 70 kg, not a measurement)</span>
+     &nbsp;&middot;&nbsp; <span class="hl">Yield</span> {h['yield_']}</p>
+  <p class="humtxt"><b>Record.</b> {h['record']} <b>Supports.</b> {h['bracket']}</p>
+</div>"""
+
+
+def derive_method():
+    rows = ""
+    for cls, meta in CLASSES.items():
+        if not meta.get("anchor"):
+            continue
+        a = meta["anchor"]; murine = SP[a][0]; hld = SP[a][4]
+        rows += (f'<tr><td class="lnm">{meta["desc"]}</td><td>{a}</td>'
+                 f'<td class="lp">{murine * BODY_KG:.1f} mg</td>'
+                 f'<td class="lp">{hld:g} mg</td>'
+                 f'<td class="lp"><b>{K[cls]:.2f}</b></td></tr>')
+    import math
+    anch = [K[c] for c, m in CLASSES.items() if m.get("anchor")]
+    g = math.exp(sum(math.log(x) for x in anch) / len(anch))
+    return attach_refs(f"""<section class="page">
+{run('Deriving a human figure', CURRENT_PART[0])}
+<p class="kicker">The correction factor, measured rather than asserted</p>
+<h2>What a person is worth in mice</h2>
+<p class="lede">The circulating human figures are the murine dose multiplied by seventy. That
+assumes a person is a large mouse. The assumption can be tested, because for six species in
+this book the literature gives both a murine figure and an estimated human lethal dose. Divide
+one by the other and the correction factor falls out.</p>
+
+<div class="cols2">
+<h3>The six anchors</h3>
+<table class="ledger">
+<thead><tr><th>Mechanism</th><th>Anchor species</th><th>Naive &times;70</th>
+<th>Human dose</th><th>k</th></tr></thead>
+<tbody>{rows}</tbody></table>
+<p class="small" style="margin-top:2mm;">k is the ratio of the published human lethal dose to
+the figure obtained by scaling the murine dose to seventy kilograms. A k below one means a
+person is more easily killed than the scaling predicts.</p>
+
+<h3>Two results</h3>
+<p class="small">The geometric mean of k across the six anchors is <b>{g:.2f}</b>. Taken at
+face value that says a human being is about five times more susceptible, milligram for
+milligram of body weight, than multiplying the mouse figure suggests. Every circulating
+"human lethal dose" built by simple scaling is therefore too large, and in the same direction
+for almost every species.</p>
+<p class="small">The second result matters more. The six values run from {min(anch):.3f} to
+{max(anch):.2f}, a spread of {max(anch)/min(anch):.0f} times. There is no single number that
+converts a murine ranking into a human one. A correction factor that varies sixty-fold with
+mechanism is not a correction factor; it is a statement that the quantity being corrected was
+never measuring the right thing.</p>
+<p class="small">The two extremes are both vipers. Russell's viper comes out at
+{K['viper_fast']:.2f}, so for that species the naive scaling is very nearly right. The
+saw-scaled viper comes out at {K['viper_slow']:.3f}, because its deaths arrive over weeks and
+a twenty-four-hour assay cannot see them [Ahm08]. Same family, same kind of venom, same
+assay, and a factor of sixty between them.</p>
+</div>
+{foot('Deriving a human figure')}
+</section>""")
+
+
+def derive_table():
+    rows = ""
+    for name, d in sorted(DERIVED.items(), key=lambda kv: -kv[1]["ratio"]):
+        if d["anchored"]:
+            mark, cls_ = "clinical", "t-brk"
+        elif not d["borrowed"]:
+            mark, cls_ = "anchored k", "t-inf"
+        else:
+            mark, cls_ = "borrowed k", "t-non"
+        rows += (f'<tr><td class="lnm">{name}</td>'
+                 f'<td class="lp">{d["murine"]:g}</td>'
+                 f'<td class="lp">{d["naive"]:.1f}</td>'
+                 f'<td class="lp">{d["k"]:.2f}</td>'
+                 f'<td class="lp"><b>{d["hld"]:.2f}</b></td>'
+                 f'<td class="lp">{d["delivered"]:.1f}</td>'
+                 f'<td class="lp"><b>{d["ratio"]:.1f}</b></td>'
+                 f'<td><span class="tier {cls_}">{mark}</span></td></tr>')
+    return attach_refs(f"""<section class="page">
+{run('The derived figures', CURRENT_PART[0])}
+<p class="kicker">Thirty human lethal doses, and what a bite carries</p>
+<h2>How many lethal doses are in one bite</h2>
+<p class="lede">Human lethal dose is the published clinical figure where one exists, and
+otherwise the murine dose scaled to seventy kilograms and multiplied by the correction factor
+for that mechanism. Delivered dose is the measured figure where one exists, and otherwise
+{int(DELIVERY_FRACTION*100)} per cent of the milking yield, because a defensive bite is not a
+milking. The last column is the ratio, and it is the only quantity in this book that is both
+about human beings and arithmetically derived rather than judged.</p>
+<table class="ledger">
+<thead><tr><th>Species</th><th>Murine<br>mg/kg</th><th>Naive<br>&times;70</th><th>k</th>
+<th>Human<br>dose mg</th><th>Delivered<br>mg</th><th>LD per<br>bite</th>
+<th>Basis</th></tr></thead>
+<tbody>{rows}</tbody></table>
+<p class="tiny" style="margin-top:2.2mm;">"Clinical" means the human lethal dose is published
+for that species [Ahm08, Asp14, Tan15, Wik26h]. "Anchored k" means the correction factor was
+calibrated on a species of the same mechanism. "Borrowed k" means it was taken from a related
+mechanism and scaled, and those rows carry the least weight. Milking yields are from [She93,
+Sut01, Str26, Wik26]; several of the smaller species have no published yield and are
+estimated, which is noted on their pages.</p>
+{foot('The derived figures')}
+</section>""")
+
+
+def derive_check():
+    import re as _re
+    from ledger import LEDGER as _L
+    def mid(s):
+        s = s.replace("%", "").replace("~", "").replace("<", "").strip()
+        if "unknown" in s or " of " in s:
+            return None
+        n = [float(x) for x in _re.findall(r"\d+\.?\d*", s)]
+        return sum(n) / len(n) / 100 if n else None
+    rows, over = "", []
+    for name, d in sorted(DERIVED.items(), key=lambda kv: -kv[1]["ratio"]):
+        pc = mid(_L[name][2])
+        if pc is None:
+            continue
+        pm = d["ratio"] ** 2 / (1 + d["ratio"] ** 2)
+        over.append(pm / pc)
+        if pm / pc < 2.0:
+            continue
+        rows += (f'<tr><td class="lnm">{name}</td><td class="lp">{pm:.2f}</td>'
+                 f'<td class="lp">{pc:.2f}</td><td class="lp"><b>{pm/pc:.1f}&times;</b></td></tr>')
+    over.sort()
+    med = over[len(over) // 2]
+    return attach_refs(f"""<section class="page">
+{run('Checking the derivation', CURRENT_PART[0])}
+<p class="kicker">Where the arithmetic fails, and why</p>
+<h2>The model predicts more deaths than happen</h2>
+<p class="lede">A derived figure that is never checked is just a confident one. Turning lethal
+doses per bite into a probability of death, and setting that against what the clinical record
+says actually happens to untreated people, the model comes out too high in {sum(1 for x in over if x > 1.5)}
+of the {len(over)} species where the comparison can be made. The median overshoot is
+{med:.1f} times.</p>
+
+<div class="cols2">
+<h3>The worst overshoots</h3>
+<table class="ledger">
+<thead><tr><th>Species</th><th>Model</th><th>Clinical</th><th>Over</th></tr></thead>
+<tbody>{rows}</tbody></table>
+
+<h3>Why</h3>
+<p class="small">Two reasons, and neither is a rounding error.</p>
+<p class="small">The delivered doses in the literature are <i>averages</i>, and the
+distribution they average is heavily skewed. A few bites deliver a great deal and most deliver
+much less, so the mean bite is not the typical bite. Any calculation that multiplies an average
+delivered dose by anything will overstate what happens to the median patient.</p>
+<p class="small">More seriously, "estimated human fatal dose" is not defined to a common
+standard anywhere in the clinical literature. Some authors mean the smallest dose known to
+have killed somebody; others mean a dose at which death is likely. Those differ by a large
+factor, and treating a conservative threshold as though it were a median lethal dose inflates
+every probability built on it.</p>
+
+<h3>What survives</h3>
+<p class="small">The ordering survives better than the absolute numbers. Ranked by lethal
+doses per bite, the derivation agrees with the ranking reached independently from the clinical
+record at a Spearman correlation of +0.83, and it puts the same three species at the top.</p>
+<p class="small">So the honest claim is narrow and worth making anyway: a human lethal dose can
+be bounded, it is roughly five times smaller than the circulating scaled figures, the
+correction varies sixty-fold with mechanism, and the resulting order of species is reproducible
+from two independent directions. What it cannot do is tell you your odds.</p>
+</div>
+{foot('Checking the derivation')}
+</section>""")
+
+
+PER_STD_PAGE = 5
+
+
+def standard_list(lo, hi, part, nparts):
+    entries = ""
+    for s in sorted(SPECIES, key=lambda x: x["rank"])[lo:hi]:
+        d = DERIVED[s["name"]]
+        new_r = JARS[s["rank"]]
+        move = new_r - s["rank"]
+        if move == 0:
+            badge = '<span class="stdmove hold">holds at ' + str(new_r) + '</span>'
+        elif move < 0:
+            badge = f'<span class="stdmove up">&uarr; rises to {new_r}</span>'
+        else:
+            badge = f'<span class="stdmove down">&darr; falls to {new_r}</span>'
+        entries += f"""<div class="stdentry">
+<div class="stdhead"><span class="stdrank">{s['rank']}</span>
+<span class="stdname">{s['name']}</span>
+<span class="stdfig">{d['murine']:g} mg/kg &middot; {d['delivered']:.1f} mg delivered
+&middot; {d['ratio']:.1f} lethal doses a bite</span>{badge}</div>
+<p class="small">{ANNOT[s['name']]}</p></div>"""
+    if part == 1:
+        head = ('<p class="kicker">The ranking as it is usually published</p>\n'
+                '<h2>The list this book is arguing with</h2>\n'
+                '<p class="lede" style="font-size:10pt;">Ordered by murine subcutaneous LD50, '
+                'smallest first, which is how every version of the "most venomous snakes" list '
+                'is built. Under each entry is what that position captures, what it misses, and '
+                'why the species moves once delivered dose and human mechanism are admitted. '
+                'The delivered figure appears in no published version of this list, and it is '
+                'the thing most of the movement is made of.</p>')
+    else:
+        head = (f'<p class="kicker">The ranking as it is usually published, '
+                f'{part} of {nparts}</p>\n<h2>Ranks {lo+1} to {hi}</h2>')
+    return attach_refs(f"""<section class="page">
+{run('The standard list', CURRENT_PART[0])}
+{head}
+<div class="stdlist">{entries}</div>
+{foot('The standard list')}
+</section>""")
+
+
+def _std_pages():
+    n = len(SPECIES)
+    nparts = -(-n // PER_STD_PAGE)
+    out = []
+    for i in range(nparts):
+        lo, hi = i * PER_STD_PAGE, min((i + 1) * PER_STD_PAGE, n)
+        out.append((f"Ranks {lo+1} to {hi}" if i else "The list this book is arguing with",
+                    (lambda lo=lo, hi=hi, pt=i + 1, np=nparts:
+                     standard_list(lo, hi, pt, np))))
+    return out
+
+
+def standard_list_notes():
+    return attach_refs(f"""<section class="page">
+{run('The standard list', CURRENT_PART[0])}
+<p class="kicker">What is right and wrong with it</p>
+<h2>In defence of the list, and against it</h2>
+<p class="lede">The murine ranking is not a hoax and the people who made the measurements were
+not careless. It is a good answer to a question almost nobody is asking. Both halves of that
+sentence need stating, because a book that only argued one of them would be the mirror image
+of the error it is complaining about.</p>
+
+<div class="cols2">
+<h3>What it gets right</h3>
+<p class="small"><b>It is a real measurement.</b> The figures come from controlled assays with
+a stated route, a stated vehicle and a stated endpoint. Nothing else in this field is
+measured that carefully, including most of what this book puts in its place.</p>
+<p class="small"><b>It is consistent.</b> One protocol applied across many species is what
+makes any comparison possible at all. The alternative is thirty clinical literatures of wildly
+differing quality, which is exactly what the later chapters have to work with.</p>
+<p class="small"><b>It holds encounter rate constant.</b> For the question this book settles
+on &mdash; one wet bite, which snake &mdash; that is the right thing to do, and it is why the
+murine list is not absurd here even though it is useless for predicting who dies in the
+world.</p>
+<p class="small"><b>It gets the top roughly right.</b> The taipans come first on the murine
+figure and they come first on the derived one. A method that is wrong about everything does
+not do that.</p>
+
+<h3>What it gets wrong</h3>
+<p class="small"><b>It omits the dose.</b> This is the largest single fault. Potency per
+milligram says nothing without the number of milligrams, and the two trade off: the eastern
+diamondback is thirtieth on potency and delivers around {DERIVED['Eastern diamondback rattlesnake']['delivered']:.0f}
+mg, while the eastern brown is third and delivers about {DERIVED['Eastern brown snake']['delivered']:.0f}
+mg [Asp14, Str26]. A list with one of those two columns is not half right.</p>
+<p class="small"><b>It measures mice.</b> The correction factor between murine and human
+lethality varies sixty-fold with mechanism, so the ranking cannot be repaired by scaling.</p>
+<p class="small"><b>Its clock stops too early.</b> A twenty-four-hour endpoint cannot score
+Russell's viper at three days or the saw-scaled viper at forty-one [Ahm08].</p>
+<p class="small"><b>Its membership is an accident.</b> Species appear because a laboratory had
+their venom, which is why Australian elapids crowd the list and Russell's viper is absent from
+it.</p>
+<p class="small"><b>It scores only death.</b> Amputation, dialysis and endocrine failure are
+not lethal, so they are not on it.</p>
+</div>
+{foot('The standard list')}
+</section>""")
+
+
+def ledger_page():
+    CONF = {"Good": "t-brk", "Moderate": "t-inf", "Weak": "t-inf", "None": "t-non"}
+    rows = ""
+    for s in sorted(SPECIES, key=lambda x: JARS[x["rank"]]):
+        j, b = JARS[s["rank"]], BURDEN[s["rank"]]
+        bites, deaths, untx, tx6, harm, conf = LEDGER[s["name"]]
+        move = j - s["rank"]
+        arrow = ("&uarr;" if move < 0 else "&darr;" if move > 0 else "&ndash;")
+        cls = "up" if move < 0 else "down" if move > 0 else "hold"
+        rows += (f'<tr><td class="lr">{j}</td>'
+                 f'<td class="lnm">{s["name"]}</td>'
+                 f'<td class="lp"><b>{DERIVED[s["name"]]["ratio"]:.1f}</b></td>'
+                 f'<td class="lm"><span class="{cls}">{arrow}</span>&nbsp;{s["rank"]}</td>'
+                 f'<td class="lm">{b}</td>'
+                 f'<td class="lp">{untx}</td><td class="lp">{tx6}</td>'
+                 f'<td class="lh">{harm}</td>'
+                 f'<td><span class="tier {CONF[conf]}">{conf}</span></td></tr>')
+    return f"""<section class="page">
+{run('The ledger', TITLE)}
+<p class="kicker">Thirty jars, and one of them will bite you <span class="wip">Work in progress</span></p>
+<h2 style="font-size:26pt; margin-bottom:1.6mm;">Which one do you least want it to be</h2>
+<p class="lede" style="font-size:10.1pt; margin-bottom:0;">Thirty snakes in thirty jars. One
+will bite you, the bite is a wet one, and you do not get to choose which. Because every species
+bites exactly once, how often each is met in the world drops out of the question and what is
+left is the bite itself. Ranked by how many human lethal doses that bite delivers: the
+delivered dose divided by the human lethal dose derived on the preceding pages, so that
+toxicity and volume trade against each other. The murine column reports only the first of those
+two. The burden column is the order these thirty take when ranked by how many people they
+actually kill. All three disagree, and that is the argument.</p>\n<p class="small wipnote"><b>This list is in progress.</b> The order is generated from the derivation in the preceding pages rather than written by hand, and several of its inputs are not yet on a sourced footing: a third of the venom yields are estimates, the correction factor for half the mechanisms is borrowed rather than anchored, and the model is known to over-predict death where it can be checked. Individual positions should be treated as provisional. The method, and where it fails, are set out on pages before this one.</p>
+<table class="ledger">
+<thead><tr><th>#</th><th>Species</th><th>LD per<br>bite</th><th>Murine</th><th>Burden</th>
+<th>Death,<br>untreated</th><th>Treated<br>&lt;6 h</th>
+<th>What survivors keep</th><th>Confidence</th></tr></thead>
+<tbody>{rows}</tbody></table>
+<p class="tiny" style="margin-top:2.2mm;">Every figure right of the species name is
+speculative. Species with no documented human bite are ranked on venom mechanism and delivered
+dose rather than on outcome, and are marked at no confidence; their untreated probability is
+left unknown rather than guessed. Treatment within six hours assumes antivenom where one exists
+and ventilation where the mechanism requires it, which for the presynaptic venoms is doing
+almost all of the work.</p>
+{foot('The ledger')}
+</section>"""
+
+
+def human_estimate():
+    return attach_refs(f"""<section class="page">
+{run('A human figure', TITLE)}
+<p class="kicker">Why the number in circulation is not one</p>
+<h2>What a human figure would have to be built from</h2>
+<p class="lede">Popular sources quote a lethal dose for a human as though it were measured. It is
+not. In almost every case it is the murine LD<sub>50</sub> multiplied by seventy kilograms, which
+is a calculation that assumes a person is a large mouse &mdash; the one assumption this whole
+volume exists to dispute.</p>
+
+<div class="cols2">
+<h3>The arithmetic, and what it produces</h3>
+<p class="small">For the inland taipan the subcutaneous figure is 0.025 mg/kg. Multiply by 70 and
+the answer is 1.75 mg, which is exactly the number that circulates as the lethal dose for an
+adult [Str26]. Other sources give 3 mg and 12 mg for the same species [Fad26, Str26b]. The same
+venom, the same assay, three incompatible human figures, and no measurement behind any of
+them.</p>
+<p class="small">The derived claims inherit the spread. One bite is said to hold enough venom to
+kill about a hundred adults on one page and more than two hundred on another, from the same 44 mg
+average yield [Str26, Str26b]. A quantity divided by an unmeasured quantity.</p>
+
+<h3>Why the scaling fails</h3>
+<p class="small">Every correction in this book attacks that multiplication. The receptor is not
+the same protein; the plasma substrates are not the same; the time course is not the same; and
+antivenom and a ventilator exist for a human and not for a mouse. Scaling by mass assumes the
+only difference between the two animals is how much of them there is.</p>
+
+<h3>The delivered dose is not the yield</h3>
+<p class="small">The second error is larger and less noticed. Milking yields describe what a
+snake can produce under manual extraction, not what it injects. Prospective Australian work found
+venom concentrations in bitten patients implying a much smaller typical venom load than milking
+suggests, and that only a small proportion of what is injected reaches the central circulation
+[Asp14]. Venom deposited subcutaneously moves largely by lymph, slowly and incompletely.</p>
+<p class="small">The scale of that gap is easy to miss. In 118 envenomed brown snake patients the
+median peak venom concentration was 1.6 ng/mL [Asp14]. Across a few litres of plasma that is a
+circulating burden measured in micrograms, from a snake whose bite has killed more Australians
+than any other.</p>
+
+<h3>What would actually constrain a figure</h3>
+<p class="small">Three things, none of them a mouse. Documented untreated deaths, which put a
+ceiling on the dose a person survives. Documented untreated survivals of full bites, which put a
+floor under it. And the antivenom standards, which are quantitative: one unit is defined as
+neutralising 0.01 mg of dried venom, and a 1,000-unit vial of brown snake antivenom was built to
+cover the average yield of one milking [Asp14].</p>
+<p class="small">Those three give a bracket, not a point. Every speculative human figure on the
+species pages that follow is a bracket of that kind, carrying the confidence it has earned and no
+more. Where the record will not support even a bracket, the entry says so.</p>
+</div>
+{foot('A human figure')}
+</section>""")
+
+
+def what_kills():
+    return attach_refs(f"""<section class="page">
+{run('The death ledger', TITLE)}
+<p class="kicker">The empirical test of the whole argument</p>
+<h2>What actually kills people</h2>
+<p class="lede">Australia keeps the best snakebite record in the world, prospectively, across
+more than a hundred hospitals. It is the closest thing to a controlled comparison between the
+murine ranking and human outcomes, and it does not reproduce the ranking.</p>
+
+<div class="cols2">
+<h3>The ledger</h3>
+<p class="small">Over 2005 to 2015 the Australian Snakebite Project recorded 23 deaths, a median
+of two a year. Seventeen were attributed to brown snakes, four to tiger snakes and two to
+unidentified snakes [Asp20]. The decade 1981 to 1991 is similar in shape: eleven deaths from
+brown snakes, four from tiger snakes, two from the coastal taipan and one from a death adder
+[Sut92].</p>
+<p class="small">The inland taipan, which heads every published ranking, appears in neither
+ledger. No modern Australian death is attributed to it. Nor to any sea snake on this list.</p>
+
+<h3>What the deaths were</h3>
+<p class="small">Not the paralysis the rankings imply. Venom-induced consumption coagulopathy
+occurred in 73 per cent of envenomings, myotoxicity in 17 and acute kidney injury in 12. Ten of
+the 23 deaths followed out-of-hospital cardiac arrest and six followed intracranial haemorrhage
+[Asp20]. The killing mechanism in the Australian record is haemostatic, and it is the mechanism
+the murine assay is worst at seeing [Sil22].</p>
+
+<h3>The confound, stated plainly</h3>
+<p class="small">This ledger is not a potency ranking either, and it would be a bad mistake to
+substitute one for the other. Brown snakes live in the paddocks, gardens and outer suburbs where
+Australians live; the inland taipan lives in the Channel Country where almost nobody does. A
+death count measures venom, encounter rate, first aid, distance to a hospital and antivenom
+supply, all at once.</p>
+<p class="small">What it does establish is narrower and still decisive. Where a venom's lethal
+mechanism in humans is coagulopathic, the murine figure understates it, and the species that
+actually kills people sits well down the murine list. The brown snake is third on the murine
+ranking and second on the adjusted one. On the only ledger that counts bodies, it is first by a
+distance.</p>
+
+<h3>And where treatment decides it</h3>
+<p class="small">The krait makes the opposite point from outside Australia. In Myanmar, onset of
+neurotoxic signs came 2.5 to 6 hours after the bite and death followed at 12 to 30 hours, by
+respiratory failure; cobra antivenom did not reverse it, and one severely envenomed patient
+survived after eight days of intensive respiratory care [Myn97]. In Vietnamese series respiratory
+failure reached 87 per cent of many-banded krait envenomings [Kra24]. Untreated, that is a very
+high lethality. With a ventilator it is a long admission.</p>
+<p class="small">No LD<sub>50</sub> can carry that distinction, because the mouse has no
+ventilator.</p>
+</div>
+{foot('The death ledger')}
+</section>""")
+
+
+def species_page(s):
+    rows = "".join(
+        f'<tr><td class="lbl">{lbl}</td><td class="val">{val}</td>'
+        f'<td class="src">[{ref}]</td></tr>'
+        for lbl, val, ref in s["ld50"])
+    adj = JARS[s["rank"]]
+    direction = ("hold" if adj == s["rank"] else "up" if adj < s["rank"] else "down")
+    shift = shift_text(s["rank"])
+    if adj == s["rank"]:
+        kicker = f"Jar {adj} of 30 (murine rank unchanged)"
+    else:
+        kicker = f"Jar {adj} of 30 (from murine rank {s['rank']})"
+    animal = "".join(f'<p class="small">{p}</p>' for p in s["animal"])
+    reason = "".join(f'<p class="small">{p}</p>' for p in s["reason"])
+    points = "".join(f"<li>{p}</li>" for p in s["points"])
+    return f"""<section class="page sp">
+{run(f'{adj:02d} &middot; {s["name"]}', CURRENT_PART[0])}
+<p class="kicker">{kicker}</p>
+<h2>{s['name']}</h2>
+<p class="binom">{s['binomial']}</p>
+<p class="meta">{s['region']} &middot; {s['length']}</p>
+
+<div class="strip">
+  <table>{rows}</table>
+  <div class="verdict {VERDICT_CLASS[direction]}">
+    <div class="dir">{VERDICT_WORD[direction]}</div>
+    <div class="shift">{shift}</div>
+  </div>
+</div>
+
+<div class="cols2">
+<h3>The animal</h3>
+{animal}
+<h3>Toxicity reputation</h3>
+<p class="small">{s['rep']}</p>
+<h3>In the jar</h3>
+<p class="small jarnote">{JARS_NOTE[s['name']]}</p>
+<h3>Adjusted for human biochemistry</h3>
+{reason}
+<h3>The venom</h3>
+<ul class="pts">{points}</ul>
+</div>
+{human_block(s)}
+{foot(s['name'])}
+</section>"""
+
+
+def species_page_with_refs(s):
+    return attach_refs(species_page(s))
+
+
+def species_extra_pages(s):
+    """Optional further pages belonging to one species entry."""
+    out = []
+    for e in s.get("extra", []):
+        binom = (f'<p class="binom">{e["binomial"]}</p>' if e.get("binomial") else "")
+        stand = (f'<p class="lede" style="font-size:11.4pt; margin-top:2mm;">'
+                 f'{e["standfirst"]}</p>' if e.get("standfirst") else "")
+        out.append(attach_refs(f"""<section class="page">
+{run(e['kicker'].replace('&middot;', '-'), CURRENT_PART[0])}
+<p class="kicker">{e['kicker']}</p>
+<h2>{e['title']}</h2>
+{binom}
+{stand}
+<div class="cols2">{e['body']}</div>
+{foot(e['title'])}
+</section>"""))
+    return out
+
+
+def species_pages(s):
+    return [species_page_with_refs(s)] + species_extra_pages(s)
+
+
+def adjusted_ranking():
+    name = {sp["rank"]: sp["name"] for sp in SPECIES}
+    binom = {sp["rank"]: sp["binomial"] for sp in SPECIES}
+    rows = ""
+    for murine, new in BY_JARS:
+        d = murine - new
+        if d > 0:
+            mv, cls = f"&uarr;&nbsp;{d}", "mv-up"
+        elif d < 0:
+            mv, cls = f"&darr;&nbsp;{-d}", "mv-down"
+        else:
+            mv, cls = "&ndash;", "mv-hold"
+        rows += (f'<tr><td class="n">{new}</td><td class="sp">{name[murine]}'
+                 f'<br><span class="bi">{binom[murine]}</span></td>'
+                 f'<td class="n">{murine}</td><td class="mv {cls}">{mv}</td></tr>')
+    half = len(BY_JARS) // 2
+    body = rows
+    return f"""<section class="page">
+{run('The adjusted ranking', TITLE)}
+<p class="kicker">The result, before the reasoning</p>
+<h2>Thirty snakes, reordered for a human</h2>
+<p class="lede" style="font-size:11pt; margin-bottom:2.5mm;">The standard ranking rescored
+against human rather than murine physiology. Thirteen of the twenty move; the reasoning for each
+is on that species' page.</p>
+<div class="cols2">
+<table class="rank rank2">
+<tr><th>Adj</th><th>Species</th><th>Murine</th><th>Move</th></tr>
+{body}
+</table>
+</div>
+<div class="note" style="position:absolute; bottom:12mm; left:18mm; right:18mm;">
+<h4>What the verdicts mean</h4>
+<p class="small" style="margin:0;">Each species page carries a direction, not a corrected number.
+<b>Overstated</b> means the murine figure flatters the venom relative to its effect on a human;
+<b>understated</b> means the reverse; <b>holds</b> means the corrections cancel or the evidence
+will not support a direction. No human LD<sub>50</sub> exists for any snake and none can be
+determined. Every movement here is argued from toxin class, clinical record and route of
+delivery, and should be read as a hypothesis about rank order rather than a measurement.</p>
+</div>
+{foot('The adjusted ranking')}
+</section>"""
+
+
+def why_elapids():
+    return attach_refs(f"""<section class="page">
+{run('Elapids and vipers', TITLE)}
+<p class="kicker">A bias built into the method</p>
+<h2>Why elapids crowd the list and vipers are missing</h2>
+<p class="lede">Nineteen of these twenty are elapids. The twentieth is also an elapid. No viper
+appears at all, though vipers cause the great majority of the world's snakebite deaths and
+disability. That is not a fact about venom. It is a fact about how the assay is built.</p>
+<div class="cols2">
+<h3>The route decides the answer</h3>
+<p class="small">Elapid three-finger toxins are small, around 6,000 to 8,000 daltons, and move
+out of subcutaneous tissue into the circulation quickly. Viper venoms are dominated by
+metalloproteinases and phospholipases several times that size, which absorb slowly and do much
+of their damage locally before any of it reaches the blood.</p>
+<p class="small">The consequence is enormous. For the sharp-nosed pit viper the reported murine
+figures are 0.04 mg/kg intravenously, 4.0 intraperitoneally and 9.2 to 10.0 subcutaneously
+[Wik26] &mdash; a spread of more than two hundredfold for one venom, decided entirely by where
+the needle went. Subcutaneous injection is the route most like a real bite, and it is the route
+that penalises vipers hardest. The eastern diamondback rattlesnake, a snake that kills people,
+sits at 11.4 mg/kg in the 1979 series [Bro79], below almost every Australian elapid tested.</p>
+
+<h3>Death is the only endpoint</h3>
+<p class="small">An elapid neurotoxin kills a mouse by respiratory arrest, often within
+minutes, comfortably inside a twenty-four hour observation window. Viper venoms work through
+coagulopathy, haemorrhage, renal failure and tissue necrosis &mdash; processes that take hours
+to days in a human and that a small rodent may not survive long enough to express, or may
+survive outright.</p>
+<p class="small">Rodents are also specifically resistant to the procoagulant effects that
+produce consumption coagulopathy in people; reproducing that syndrome in a mouse requires doses
+far above a realistic bite [Sil22]. The single mechanism that defines viper envenoming is the
+one the assay is worst at seeing.</p>
+
+<h3>Everything short of death is invisible</h3>
+<p class="small">The viper burden is not only mortality. It is amputation, chronic ulceration,
+contracture and lost livelihood from local necrosis, and permanent renal impairment in
+survivors. An LD<sub>50</sub> has one endpoint and no capacity to record any of it. A venom that
+destroys a limb and spares a life scores zero.</p>
+
+<h3>And the sample was Australian</h3>
+<p class="small">The dataset most of these rankings rest on is Broad, Sutherland and Coulter's
+1979 series, run at the Commonwealth Serum Laboratories on the venoms an Australian antivenom
+programme had to hand [Bro79]. Of twenty-five species tested, twenty-one were Australian; the
+others were the black mamba, the Indian cobra, the king cobra and one rattlesnake. The list
+inherits that sample, which is why it resolves three tiger snake subspecies inside its top
+fifteen and omits Russell's viper and the saw-scaled viper entirely.</p>
+<p class="small">None of this makes the Australian elapids less dangerous. The inland taipan's
+venom really is extraordinary. It means the ranking answers a narrower question than the one it
+is usually quoted for: which venoms kill a mouse most efficiently when injected under its skin.</p>
+</div>
+{foot('Elapids and vipers')}
+</section>""")
+
+
+def essay_page(e):
+    binom = (f'<p class="binom">{e["binomial"]}</p>' if e.get("binomial") else "")
+    return attach_refs(f"""<section class="page">
+{run(e['kicker'].replace('&middot;', '-'), CURRENT_PART[0])}
+<p class="kicker">{e['kicker']}</p>
+<h2>{e['title']}</h2>
+{binom}
+<p class="lede" style="font-size:11.4pt; margin-top:2mm;">{e['standfirst']}</p>
+<div class="cols2">{e['body']}</div>
+{foot(e['title'])}
+</section>""")
+
+
+def chapter_divider(num, title, blurb, sections, section_num, section_title):
+    # Several sections -> list the section labels; a single section -> list its pages.
+    if len(sections) == 1:
+        listed = [t for _, items in sections for t, _ in items]
+    else:
+        listed = [label for label, _ in sections]
+    rows = "".join(f'<div class="ci"><span>{t}</span></div>' for t in listed)
+    sec_line = f'<div class="dsec">Section {section_num} &middot; {section_title}</div>'
+    return f"""<section class="page divider">
+{run(f'Chapter {num}', TITLE)}
+<div class="dwrap">
+  {sec_line}
+  <div class="dnum">Chapter {num}</div>
+  <h1 class="dtitle">{title}</h1>
+  <p class="dblurb">{blurb}</p>
+  <div class="dlist">{rows}</div>
+</div>
+{foot(title)}
+</section>"""
+
+
+def contents():
+    """Page numbers computed from the running order, flowed across as many
+    contents pages as the entries need."""
+    CAP = 86                         # line-equivalents per page, two columns
+
+    def assemble(n_contents):
+        plan = chapter_plan()
+        pagenum = n_contents + 1     # cover = 1, then the contents pages
+        items = []                   # (html, weight)
+        last_section = None
+        for ci, (ch, sections) in enumerate(plan, start=1):
+            if ch["section_num"] != last_section:
+                items.append((f'<div class="csec">Section {ch["section_num"]} &middot; '
+                              f'{ch["section_title"]}</div>', 2))
+                last_section = ch["section_num"]
+            pagenum += 1             # this chapter's divider page
+            items.append((f'<div class="chead"><div class="cnum">Chapter {ci}</div>'
+                          f'<div class="cname">{ch["title"]}</div></div>', 3))
+            for label, sec_items in sections:
+                for title, _ in sec_items:
+                    pagenum += 1
+                    items.append((f'<div class="ci"><span>{title}</span>'
+                                  f'<span class="pn">{pagenum}</span></div>',
+                                  2 if len(title) > 44 else 1))
+        bm1, bm2 = pagenum + 1, pagenum + 2
+        items.append(('<div class="csec">End matter</div>', 2))
+        items.append(('<div class="chead"><div class="cnum">Back</div>'
+                      '<div class="cname">References and open questions</div></div>', 3))
+        items.append(f'<div class="ci"><span>Cited throughout</span>'
+                     f'<span class="pn">{bm1}</span></div>', )
+        items[-1] = (items[-1], 1)
+        items.append((f'<div class="ci"><span>Open questions</span>'
+                      f'<span class="pn">{bm2}</span></div>', 1))
+        return items, bm2
+
+    n = 1
+    for _ in range(4):               # settle the page count against itself
+        items, total_pages = assemble(n)
+        need = max(1, -(-sum(w for _, w in items) // CAP))
+        if need == n:
+            break
+        n = need
+
+    total_w = sum(w for _, w in items)
+    target = total_w / n                 # balance the pages instead of filling the first
+    pages, cur, load = [], [], 0
+    for html, w in items:
+        if cur and len(pages) < n - 1 and load + w / 2 > target:
+            pages.append(cur); cur, load = [], 0
+        cur.append(html); load += w
+    if cur:
+        pages.append(cur)
+    while len(pages) < n:
+        pages.append([])
+
+    out = []
+    for i, chunk in enumerate(pages):
+        head = (f'<p class="kicker">{total_pages} pages in three chapters, '
+                f'two sections</p>\n<h2>Contents</h2>' if i == 0 else
+                '<p class="kicker">Contents, continued</p>')
+        out.append(f"""<section class="page">
+{run('Contents', TITLE)}
+{head}
+<div class="cols2" style="margin-top:4mm;">{''.join(chunk)}</div>
+{foot('Contents')}
+</section>""")
+    return "".join(out)
+
+
+def summary():
+    """Why the three orderings disagree. This is the chapter's conclusion."""
+    rows = ""
+    for sp in sorted(SPECIES, key=lambda x: JARS[x["rank"]]):
+        j, b, m = JARS[sp["rank"]], BURDEN[sp["rank"]], sp["rank"]
+        spread = max(j, b, m) - min(j, b, m)
+        if spread < 9:
+            continue
+        rows += (f'<tr><td class="lnm">{sp["name"]}</td>'
+                 f'<td class="lp">{m}</td><td class="lp">{b}</td><td class="lp">{j}</td>'
+                 f'<td class="lp"><b>{spread}</b></td></tr>')
+    return attach_refs(f"""<section class="page">
+{run('What the orderings disagree about', CURRENT_PART[0])}
+<p class="kicker">The conclusion of the chapter</p>
+<h2>Three orderings, one list of snakes</h2>
+<p class="lede">Thirty species have now been ranked three times: by potency in a mouse, by how
+many people they kill, and by what one bite does to one person. The three orderings are not
+variations on a theme. They are answers to three different questions, and the book's original
+complaint was too blunt to see that.</p>
+
+<div class="cols2">
+<h3>The three questions</h3>
+<p class="small"><b>The murine ranking</b> asks how little venom it takes to kill half a
+cage of mice by subcutaneous injection. It is a real measurement, carefully made, and it is
+about mice.</p>
+<p class="small"><b>The burden ordering</b> asks how many people a species kills. It is
+dominated by how often the snake and the person are in the same field, which is a fact about
+agriculture and footwear as much as about venom.</p>
+<p class="small"><b>The jars ordering</b> asks what one bite does to one person. It holds
+encounter rate at one by construction, which strips out everything the burden ordering is
+mostly made of.</p>
+
+<h3>What that costs the argument</h3>
+<p class="small">The jars question is the one the murine ranking is least bad at, because
+holding encounter rate constant removes the single largest thing the assay ignores. It would
+be convenient for this book if that were not so, and it is so.</p>
+<p class="small">What survives, and what the preceding pages are about, is narrower and
+better founded. The assay still cannot see delivered dose, or route, or a fatal period measured
+in weeks, or a mechanism that human physiology meets differently from a rodent's, or any harm
+short of death. Those are enough to move most of the thirty, and they move several of them a
+very long way.</p>
+
+<h3>The species that move furthest</h3>
+<table class="ledger" style="font-size:7.4pt;">
+<thead><tr><th>Species</th><th>Murine</th><th>Burden</th><th>Jar</th><th>Spread</th></tr></thead>
+<tbody>{rows}</tbody></table>
+<p class="small" style="margin-top:2mm;">Russell's viper is the clearest case. It is first in
+the world for deaths caused, tenth for what a single bite does, and twelfth on the published
+potency list. All three figures are defensible. Only one of them is usually quoted, and it is
+the one that answers no question anybody asked.</p>
+</div>
+{foot('What the orderings disagree about')}
+</section>""")
+
+
+def refs_pages():
+    return ""
+
+
+def appendix():
+    """The research programme and the caveats, from the calliotoxin analysis."""
+    return attach_refs(f"""<section class="page">
+{run('Appendix', TITLE)}
+<p class="kicker">Appendix &middot; what would settle the Calliophis question</p>
+<h2>A study that has not been done</h2>
+<p class="small" style="margin-bottom:3.5mm;">The coral snake chapter ends with a question
+rather than an answer: whether the creatine kinase seen after <i>Calliophis</i> bites comes
+from the phospholipase fraction or from calliotoxin at the muscle sodium channel. What follows
+is what it would take to find out, and what should be held against any answer. It is set out
+here rather than in the chapter because it is a research agenda, not an argument.</p>
+
+<div class="cols2">
+<h3>The study</h3>
+<p class="small">A prospective cohort at a Malaysian or Thai centre. Serial creatine kinase
+with the cardiac isoenzyme, renal function, potassium and urine myoglobin; needle
+electromyography near the bite site where it is feasible; all of it stratified by species
+rather than pooled across the genus.</p>
+<p class="small">The limiting factor is numbers. Thailand recorded seven confirmed
+<i>C. bivirgatus</i> bites in ten years [Tan26], so this needs several centres collaborating
+rather than one. The retrospective half &mdash; comparing <i>C. intestinalis</i> against
+<i>C. bivirgatus</i> in records that already exist &mdash; could be done now, by one person,
+without seeing a patient.</p>
+
+<h3>What is still unexplained</h3>
+<p class="small">The transcriptome and the proteome do not agree about calliotoxin. It is
+around 40 per cent of toxin transcripts and a minor share of the secreted protein [Pal21,
+Hen26]. Post-transcriptional regulation, differential secretion and poor peptide recovery are
+all possible. None has been investigated.</p>
+<p class="small">The 1957 death remains unexplained, and probably always will. There is no
+clinical description, no species confirmation beyond the report itself, and no autopsy on
+record.</p>
+
+<h3>What should be held against all of it</h3>
+<p class="small">The <i>Handbook</i> observation that CK is raised in some patients is a
+personal communication: no case count, no values, no species breakdown, no treatment of
+confounders [Hen26].</p>
+<p class="small">Creatine kinase is non-specific. It rises after exertion, injections and
+trauma, all of which attend a snakebite.</p>
+<p class="small">Mechanism B is unevidenced in humans. Calliotoxin's subtype selectivity is
+unknown, because only Na<sub>V</sub>1.4 was ever tested.</p>
+<p class="small">The cytotoxin critique has limits of its own. It establishes that maticotoxin
+was characterised and found not cytotoxic, and that the label persisted regardless. It does
+not establish that maticotoxin has no membrane activity under conditions nobody has tested,
+nor that the minor three-finger components are innocent. Crude venom cytotoxicity and
+myotoxicity are real measured findings; what is unresolved is which components produce
+them.</p>
+<p class="small">The 23 per cent maticotoxin figure rests on one source, and that source is a
+commentary on another paper rather than a primary analysis of this venom [Tas20]. It is
+consistent with the published proteome, and it is worth verifying against the source data
+before more weight is put on it.</p>
+</div>
+{foot('Appendix')}
+</section>""")
+
+
+def back_matter():
+    items = "".join(
+        f'<div><span class="key">[{k}]</span><span>{v}</span></div>'
+        for k, v in REFERENCES if k in GENERIC_REFS)
+    qs = OPEN_QUESTIONS
+    first, rest = qs[:4], qs[4:]
+    def block(items_):
+        return "".join(f'<h3>{t}</h3><p class="small">{bd}</p>' for t, bd in items_)
+    p1 = f"""<section class="page">
+{run('References', TITLE)}
+<p class="kicker">Vancouver, cited inline by author-year key</p>
+<h2>Cited throughout</h2>
+<p class="small" style="margin-bottom:3.5mm;">These five sources are used on most pages and are
+collected here. Every other reference sits in small type at the foot of the page that cites it.</p>
+<div class="refs" style="margin-bottom:6mm;">{items}</div>
+<hr class="rule">
+<h2 style="font-size:18pt; margin-bottom:2mm;">Open questions</h2>
+<div class="cols2">{block(first)}</div>
+{foot('References and open questions')}
+</section>"""
+    p2 = f"""<section class="page">
+{run('Open questions', TITLE)}
+<p class="kicker">Unresolved at first draft</p>
+<h2>Open questions, continued</h2>
+<div class="cols2" style="margin-top:4mm;">{block(rest)}</div>
+{foot('Open questions')}
+</section>"""
+    return p1 + p2
+
+
+OPEN_QUESTIONS = [
+    ("Erabutoxin itself has not been tested at a human receptor",
+     "The six- to nineteen-fold human-rodent potency gap measured for short-chain neurotoxins "
+     "[Sil18] was obtained with toxins from the red-bellied black snake and the coastal taipan, "
+     "not from any sea krait. The extension to the erabutoxins is better grounded than it "
+     "looks &mdash; their functional site binds the receptor alpha-subunit across residues 188 "
+     "to 200, which is the same stretch in which human and rodent loop C differ, and single "
+     "substitutions there are worth up to 780-fold in affinity [Mal02, Gau00, Sil18]. It is "
+     "still an inference. Running erabutoxin b against human and rat muscle receptors in one "
+     "assay would settle the sea krait pages either way, and it is a small experiment."),
+    ("Author lists needing verification",
+     "The ASP-10 reference [Isb10] is given with the first author and PMID only; the full "
+     "author list and page range were not confirmed against the original. Zdenek 2025 "
+     "[Zde25] is cited from its PubMed Central identifier pending the journal citation."),
+    ("The 1985 human receptor observation",
+     "The finding that human and chimpanzee muscle acetylcholine receptors have "
+     "exceptionally low affinity for erabutoxin b is reported here via Silva 2018 [Sil18] "
+     "rather than the 1985 Brain Research primary, whose author list was not recoverable. "
+     "That primary is worth retrieving: it is the earliest clean statement of the "
+     "sea krait argument on the black-banded sea krait page."),
+    ("Whether the sea snakes should keep top-twenty places at all",
+     "The myotoxicity argument rescues Hydrophis schistosus convincingly and Aipysurus "
+     "duboisii adequately. It does not obviously rescue Hydrophis platurus or H. peronii, "
+     "whose myotoxic fractions are weaker. An alternative treatment would drop both out of "
+     "the twenty and bring in the common krait and Philippine cobra, which have far stronger "
+     "human clinical literatures. That would be a more useful document and a less faithful "
+     "one."),
+    ("Quantifying the procoagulant discount",
+     "The claim that rodents under-report consumption coagulopathy rests on [Sil22], which "
+     "states it qualitatively. A fold-difference, if one has been estimated, would let the "
+     "brown snake and taipan adjustments be stated as magnitudes rather than directions."),
+    ("The short-chain premise does not generalise",
+     "An earlier draft asserted that sea snake and sea krait lethality rests on short-chain "
+     "alpha-neurotoxins as a group. The proteomes refute it: short-chain dominates in "
+     "Aipysurus laevis and Laticauda semifasciata, long-chain dominates in L. colubrina and "
+     "Hydrophis cyanocinctus, and the ratio in H. curtus shifts with season and age class "
+     "[Cal15, Tan17, Cal12, Tan19, Nea17]. The pages are rewritten accordingly, but no "
+     "proteome is cited for H. platurus or H. peronii, whose demotions now rest on ecology "
+     "rather than toxin class and are weaker for it. If a ratio that varies seasonally "
+     "within one species can swing the adjusted rank, a single LD50 per species was never "
+     "measuring a fixed property."),
+    ("Three references were wrong at first draft",
+     "An audit of the reference list found one entry fabricated outright and one carrying the "
+     "wrong authors. The fatal sea snake case was cited to a non-existent 1994 paper and is in "
+     "fact Tiemensma and Byard 2021 [Tie21]; the western desert taipan neurotoxin was "
+     "attributed to the wrong group and is Barber, Ahmad Rusmili and Hodgson 2016 [Bar16]. "
+     "Both are corrected. Zde19 was checked and is right. Every reference in this document "
+     "should be verified against the original before any of it is published; the entries "
+     "below are the ones still outstanding."),
+    ("Author lists shortened to et al.",
+     "Cal12, Cal15, Tam72 and Tan19 are given with the first author and an identifier "
+     "because their full author lists were not confirmed from primary sources. A reported "
+     "Laticauda semifasciata proteome giving 55.8% short-chain against 14.7% long-chain "
+     "was encountered but could not be traced to a citable paper, so those figures are "
+     "deliberately absent from the black-banded sea krait page. The Central Ranges taipan "
+     "likewise holds its rank on congenerity alone; any venom work on Oxyuranus temporalis "
+     "since 2007 should replace it."),
+    ("Venom yield is excluded throughout",
+     "Every page here ranks potency per milligram, because that is what the source data "
+     "measures. Yield is mentioned in the prose but never applied. A second ordering "
+     "weighted by deliverable dose would move the mamba, the coastal taipan and the Indian "
+     "cobra further up and would push the eastern brown snake down, since its procoagulant "
+     "is the only mechanism on the list that acts catalytically enough not to care. Whether "
+     "that belongs in this document or a companion one is undecided."),
+    ("The diluent spread is never quantified",
+     "Page 15 uses the western tiger snake to show that saline and albumin figures for one "
+     "subspecies differ by over fifty per cent. The same comparison could be run across "
+     "every species in the 1979 series that has both columns, which would give a figure for "
+     "how much of the published ranking is laboratory technique rather than biology. That "
+     "calculation has not been done here and would strengthen the argument considerably."),
+]
+
+
+def build_html():
+    global REFMAP
+    REFMAP = dict(REFERENCES) | dict(ESSAY_REFERENCES) | dict(CORAL_REFERENCES)
+    pages = [cover(), contents()]
+    for ci, (ch, sections) in enumerate(chapter_plan(), start=1):
+        pages.append(chapter_divider(ci, ch["title"], ch["blurb"], sections,
+                                     ch["section_num"], ch["section_title"]))
+        for label, items in sections:
+            CURRENT_PART[0] = label
+            for title, render in items:
+                pages.append(render())
+    CURRENT_PART[0] = TITLE
+    pages += [appendix(), back_matter()]
+    doc = f"""<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>{TITLE} &mdash; {SUBTITLE}</title>
+<style>{CSS}</style>
+</head>
+<body>
+{''.join(pages)}
+</body>
+</html>"""
+    HTML.write_text(doc, encoding="utf-8")
+    return doc
+
+
+async def render():
+    from playwright.async_api import async_playwright
+    async with async_playwright() as p:
+        browser = await p.chromium.launch(args=["--no-sandbox"])
+        page = await browser.new_page()
+        await page.goto(HTML.as_uri())
+        await page.wait_for_timeout(600)
+        await page.pdf(path=str(PDF), format="A4", print_background=True,
+                       margin={"top": "0", "bottom": "0", "left": "0", "right": "0"})
+        await browser.close()
+
+
+if __name__ == "__main__":
+    build_html()
+    print(f"wrote {HTML.name}")
+    try:
+        asyncio.run(render())
+        print(f"wrote {PDF.name}")
+    except Exception as e:
+        print(f"PDF render failed: {e}", file=sys.stderr)
+        sys.exit(1)
