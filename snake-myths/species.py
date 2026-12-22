@@ -1353,4 +1353,7 @@ REFERENCES = [
               "Bylund T, Kim S, Hirou H, Liu T, Kwong PD. Snake venom protection by a "
               "cocktail of varespladib and broadly neutralizing human antibodies. Cell. "
               "2025. doi:10.1016/j.cell.2025.03.050."),
+    ("Bus95", "Bush B. Australia\u2019s venomous snakes: the modern myth, or are you a man "
+              "or a mouse? Monitor. 1995;7(1):12\u201318. Updated September 2004; read on the "
+              "author\u2019s site, wa-snakes.com."),
 ]

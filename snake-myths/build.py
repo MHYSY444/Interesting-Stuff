@@ -169,6 +169,9 @@ ul.pts li::before { content: "\\2192"; position: absolute; left: 0; top: 0; colo
 .tlsea { color: var(--slate); font-style: italic; }
 .tlsec { font-size: 6.9pt; font-weight: 600; letter-spacing: 0.2pt; color: var(--moss);
          padding: 1.9mm 0 0.7mm 0; border-top: 0.3pt solid var(--rule); }
+.rdg { break-inside: avoid; margin-bottom: 3.2mm; }
+.rdgkey { font-size: 7.6pt; font-weight: 700; color: var(--rust); letter-spacing: 0.2pt;
+          border-bottom: 0.3pt solid #c9c2b4; padding-bottom: 0.5mm; margin-bottom: 1mm; }
 .refs { font-size: 9.2pt; line-height: 1.45; }
 .pagerefs { position: absolute; left: 18mm; right: 18mm; bottom: 13.5mm;
             border-top: 0.5pt solid var(--rule); padding-top: 1.6mm;
@@ -461,7 +464,10 @@ def chapter_plan():
                            ("Trading one paralysis for another", traded_paralysis),
                            ("Self-immunisation", self_immunisation)]),
         ("The answer", [
-            ("What the list can and cannot be asked", chapter_close)]),
+            ("What the list can and cannot be asked", chapter_close)]
+            + [(f"What this chapter rests on{'' if i == 0 else ', continued'}",
+                (lambda i=i: reading_pages()[i]))
+               for i in range(len(reading_pages()))]),
     ]
     # Chapter 2: Wagler's pit viper alone
     ch2 = [
@@ -2213,6 +2219,141 @@ error in the figures. The grouping is the honest form of the answer.</p>
 </div>
 {foot('The answer')}
 </section>""")
+
+
+# The annotated reading for section 1. Key is the reference key; the note says what
+# the work is for and, where it matters, how far it has actually been checked.
+SECTION1_READING = [
+ ("Bro79", "The source of everything in this chapter, and the one work in it nobody "
+  "involved has read. A four-page short communication in which three workers at the "
+  "Commonwealth Serum Laboratories measured subcutaneous lethality in mice for the venoms "
+  "they held. Reproduced second-hand it runs to twenty-four species, topped by the inland "
+  "taipan at 0.025 mg/kg and ending with the olive whip snake at 714.2. Every modern "
+  "ranking credits it, including rankings containing sea snakes and Asian kraits that "
+  "appear nowhere near the top of the table as it has been reprinted. Obtaining the "
+  "original would settle the route columns, the carrier columns and the membership, and "
+  "until it is obtained this book is citing a paper for numbers that mostly reached it by "
+  "other hands."),
+ ("Bus95", "Prior art, and the reason this book should not claim its argument is new. A "
+  "Western Australian herpetologist making the same case thirty years earlier: that the "
+  "LD50 favours venoms shaped for mammal-eating snakes, that testing against fish, frogs "
+  "and birds would be needed before the figure meant anything ecologically, and that even "
+  "then it would not transfer to a person. He notes that mouse tissue responds some fifty "
+  "times less to Sydney funnelweb venom than human or monkey tissue, and that Russell\u2019s "
+  "viper and the saw-scaled vipers do not appear on the list at all. His verdict is that "
+  "the measure is scientifically indefensible for the purpose it is put to."),
+ ("You22", "The prey-plasma method, and the clearest demonstration that a venom is not one "
+  "thing with one potency. Run across amphibian, avian, rodent and human plasma, Bitis "
+  "caudalis venom accelerates clotting and builds strong stable clots in one and weak "
+  "unstable ones in another at the same dose. The authors draw the conclusion this chapter "
+  "is built on from their own data rather than from first principles: extrapolating animal "
+  "results to human envenoming is extremely limited."),
+ ("Uq25", "Reported through a university release rather than from the paper, and flagged as "
+  "such. Several Asian pit viper venoms acted in a thrombin-like way on human plasma and, "
+  "at the same doses, did not act that way in rodent, avian or amphibian plasma. That is a "
+  "difference of kind rather than degree, and no correction factor can absorb it. It is the "
+  "single most damaging result for the idea that a murine figure can be scaled into a human "
+  "one."),
+ ("Mor25", "Thromboelastography across every Australian brown snake species, which found a "
+  "geographic split inside Pseudonaja textilis: southern snakes build strong stable clots, "
+  "Queensland snakes and all other brown snakes build fast fragile ones. One species name, "
+  "two venoms, an antivenom pooled from unstated origin, and clinical series that record "
+  "brown snake bites without locality. The same study found the red-bellied black snake "
+  "proportionally slower on rodent plasma than on frog, which is what an amphibian "
+  "specialist should look like."),
+ ("Jon25", "Mamba venoms tested against three African antivenoms. The antivenoms neutralise "
+  "the flaccid postsynaptic component and consistently fail against a presynaptic one that "
+  "produces spastic paralysis, which had been masked by the first. The authors put it as "
+  "antivenom trading one paralysis for another. It also found neutralisation differing "
+  "between Kenyan and South African black mamba venom, with no antivenom fully protecting "
+  "against the latter."),
+ ("Har21a", "The mechanism behind this chapter\u2019s receptor correction. Alpha-neurotoxins "
+  "carry strongly positive surfaces to find a negatively charged target; replace a negative "
+  "residue in the receptor with a positive one and the two repel. The trait has evolved at "
+  "least ten separate times. Together with the N-glycosylation and arginine routes it gives "
+  "four known ways for a receptor to stop binding the toxin aimed at it."),
+ ("Har21b", "Primate receptors tested against five cobra venoms and two coral snakes by "
+  "biolayer interferometry. Lemurs in snake-free Madagascar bind the toxins most readily, "
+  "New World monkeys nearly as readily, Afro-Asian primates resist them, and the resistance "
+  "is amplified further in the clade containing chimpanzees, gorillas and humans, with "
+  "substitutions at positions 187 and 189 doing most of the work. It is the best evidence "
+  "that the human end of this problem is not the rodent end."),
+ ("Kha20", "The resistance survey, across 148 vertebrate species, 89 sequenced for the study. "
+  "It finds widespread convergent evolution of the N-glycosylation form of resistance, and "
+  "relatively few resistance-related mutations among mammals, with none reported in mouse or "
+  "rat. It is cited here for what it does not do: nobody has tested a human receptor against "
+  "a rodent one head to head, so the correction this chapter applies has a supported "
+  "direction and an unmeasured size."),
+ ("Zde23", "Venoms from fifteen species tested against adult and paediatric plasma, the "
+  "children aged 1.3 to 4.9 years. Most venoms were equipotent on both. Russell\u2019s viper "
+  "was more potent on paediatric plasma; the mulga snake was about six times more potent on "
+  "adult. The paper also supplies the figure this book uses for scaling a dose to a small "
+  "child: blood volume rather than body mass, about a fifth of an adult\u2019s at three years "
+  "old."),
+ ("Rog17", "Differential procoagulant effects across the saw-scaled vipers measured on human "
+  "plasma, with antivenoms that work across narrow taxonomic ranges. The strongest support "
+  "for this book\u2019s treatment of a species whose single published figure spans populations "
+  "ranging from an authenticated series with no deaths to a leading cause of snakebite "
+  "mortality."),
+ ("Gna12", "The Sri Lankan saw-scaled viper series: forty-eight authenticated bites, "
+  "seventy-one per cent with coagulopathy, and no deaths. The authors suggest the population "
+  "may not be the same subspecies as those elsewhere. It is the counterweight to the "
+  "species\u2019 reputation and the reason its single LD50 cannot be read as a property of the "
+  "species."),
+ ("Uku13", "Molecular evidence that the beaked sea snake is two convergent species. Every "
+  "yield figure, every LD50 and every death attributed to it is therefore pooled across two "
+  "lineages that were not distinguished until 2013."),
+ ("Asp14", "The Australian Snakebite Project\u2019s brown snake series: 136 of 149 definite "
+  "bites envenomed, 88 per cent, with severe envenoming in 38 per cent. Read together with "
+  "the next entry it is the clearest case in the book of a figure that changes with its "
+  "denominator."),
+ ("Avi25", "The same question counted the other way: across 4,416 Australian hospitalisations "
+  "coded as brown snake contact, 2,008 showed envenoming, about 45 per cent. A definite bite "
+  "is confirmed to species, often by venom assay, so it is by construction a bite that "
+  "delivered venom. Earlier drafts of this book quoted the 88 per cent without its "
+  "denominator."),
+ ("Gla25", "Antibodies isolated from a donor who self-immunised more than 850 times across "
+  "nineteen species over eighteen years, combined with a phospholipase inhibitor, protecting "
+  "mice against thirteen of nineteen venoms. Included here partly for the result and partly "
+  "because a human-derived antivenom was validated by the survival of laboratory rodents "
+  "given laboratory doses, which is the whole of this chapter in one sentence."),
+]
+
+
+def section1_reading(part, nparts, items):
+    body = "".join(
+        f'<div class="rdg"><div class="rdgkey">[{k}]</div>'
+        f'<p class="frycite">{REFMAP.get(k, "")}</p>'
+        f'<p class="small">{note}</p></div>' for k, note in items)
+    if part == 1:
+        head = ('<p class="kicker">Section one &middot; the reading</p>\n'
+                '<h2>What this chapter rests on</h2>\n'
+                '<p class="small" style="margin-bottom:0;">Sixteen works, with what each is '
+                'for and how far it has actually been checked. Where a note says a paper has '
+                'not been read, the book\u2019s citations of it should be read with that in '
+                'mind.</p>')
+    else:
+        head = (f'<p class="kicker">Section one &middot; the reading, {part} of {nparts}</p>\n'
+                '<h2>What this chapter rests on, continued</h2>')
+    return attach_refs(f"""<section class="page">
+{run('The reading', TITLE)}
+{head}
+<div class="cols2" style="margin-top:3mm;">{body}</div>
+{foot('Section one &middot; the reading')}
+</section>""")
+
+
+def reading_pages():
+    BUDGET = 2500
+    pages, cur, w = [], [], 0
+    for k, note in SECTION1_READING:
+        wt = len(note) + len(REFMAP.get(k, "")) + 90
+        if w + wt > BUDGET and cur:
+            pages.append(cur); cur, w = [], 0
+        cur.append((k, note)); w += wt
+    if cur:
+        pages.append(cur)
+    return [section1_reading(i, len(pages), p) for i, p in enumerate(pages, start=1)]
 
 
 def _opener(kicker, title, standfirst, blocks, head):
