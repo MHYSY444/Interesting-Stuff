@@ -2,5 +2,14 @@
   "glyph": "川",
   "name": "Sichuan",
   "style": "Chuan cuisine",
-  "pages": []
+  "pages": [
+    {
+      "file": "00-opener.html"
+    },
+    {
+      "file": "01-mapo-tofu.html",
+      "toc": "Mapo tofu",
+      "zh": "麻婆豆腐"
+    }
+  ]
 }

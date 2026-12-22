@@ -2,5 +2,14 @@
   "glyph": "湘",
   "name": "Hunan",
   "style": "Xiang cuisine",
-  "pages": []
+  "pages": [
+    {
+      "file": "00-opener.html"
+    },
+    {
+      "file": "01-farmhouse-pork.html",
+      "toc": "Farmhouse stir-fried pork",
+      "zh": "农家小炒肉"
+    }
+  ]
 }

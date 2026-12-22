@@ -2,5 +2,14 @@
   "glyph": "闽",
   "name": "Fujian",
   "style": "Min cuisine",
-  "pages": []
+  "pages": [
+    {
+      "file": "00-opener.html"
+    },
+    {
+      "file": "01-lychee-pork.html",
+      "toc": "Lychee pork",
+      "zh": "荔枝肉"
+    }
+  ]
 }

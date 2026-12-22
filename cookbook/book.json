@@ -2,7 +2,7 @@
   "title": "Matt's Cookbook",
   "author": "Dr Matt Henricksen",
   "cover": "00-front/cover.pdf",
-  "note": "Each cuisine opens with its own page, followed by its recipes. Quantities are metric, with spoon measures where a cook would naturally reach for a spoon.",
+  "note": "Each cuisine opens with its own page, followed by its recipes. Quantities are metric, with spoon measures where a cook would naturally reach for a spoon; the kitchen notes explain the spoons, ovens and ingredients.",
   "parts": [
     {
       "label": "Part one · The cuisines of China",
@@ -26,12 +26,13 @@
         "22-sandwiches",
         "23-tex-mex",
         "24-southeast-asia",
-        "25-italy"
-      ],
-      "further": {
-        "name": "Further cuisines",
-        "style": "Korean, Levantine and more"
-      }
+        "25-italy",
+        "26-korea",
+        "27-levant"
+      ]
     }
+  ],
+  "front": [
+    "00-front/kitchen-notes.html"
   ]
 }

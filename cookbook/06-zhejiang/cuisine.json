@@ -2,5 +2,14 @@
   "glyph": "浙",
   "name": "Zhejiang",
   "style": "Zhe cuisine",
-  "pages": []
+  "pages": [
+    {
+      "file": "00-opener.html"
+    },
+    {
+      "file": "01-dongpo-pork.html",
+      "toc": "Dongpo pork",
+      "zh": "东坡肉"
+    }
+  ]
 }

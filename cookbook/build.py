@@ -18,7 +18,8 @@ Layout
 A cuisine folder with no pages is listed as "to come".
 HTML pages carry {{folio}} where the page number goes; build.py fills it in.
 PDF pages get their page number stamped over the old one.
-The contents page (00-front/contents.html) is regenerated on every build.
+The contents pages (00-front/contents-N.html, one per part) and the index
+(99-back/index.html) are regenerated on every build.
 
 Needs: google-chrome (or chromium), poppler-utils, python packages pypdf, reportlab, Pillow.
 """
@@ -104,13 +105,24 @@ def load_book():
 
 
 def number_pages(book):
-    """Page 1 is the cover, page 2 the contents; then every cuisine page in order."""
-    n = 2
+    """Page 1 is the cover; one contents page per part; then the front pages,
+    every cuisine page in order, and the index."""
+    n = 1
+    book["contents_folios"] = []
+    for _ in book["parts"]:
+        n += 1
+        book["contents_folios"].append(n)
+    book["front_pages"] = []
+    for f in book.get("front", []):
+        n += 1
+        book["front_pages"].append({"file": f, "folio": n})
     for part in book["parts"]:
         for c in part["cuisines"]:
             for p in c["pages"]:
                 n += 1
                 p["folio"] = n
+    n += 1
+    book["index_folio"] = n
     return n
 
 
@@ -119,9 +131,18 @@ def zh(text, lang):
     return f' <span class="{cls}">{escape(text)}</span>' if text else ""
 
 
-def write_contents(book):
-    rows = []
-    for part in book["parts"]:
+def contents_pages(book):
+    """One contents page per part, written to 00-front/contents-N.html."""
+    tmpl = (ROOT / "shared" / "contents-template.html").read_text(encoding="utf-8")
+    files = []
+    last = len(book["parts"]) - 1
+    for k, part in enumerate(book["parts"]):
+        rows = []
+        if k == 0:
+            for fp in book["front_pages"]:
+                title = re.search(r"<title>(.*?)</title>", (ROOT / fp["file"]).read_text(encoding="utf-8")).group(1)
+                rows.append(f'<div class="row on solo"><span class="g">·</span><span class="nm">{title}</span>'
+                            f'<span class="pg">{fp["folio"]}</span></div>')
         rows.append(f'<div class="part">{escape(part["label"])}{zh(part.get("zh"), None)}</div>')
         for c in part["cuisines"]:
             if c["pages"]:
@@ -133,7 +154,6 @@ def write_contents(book):
                     rows.append('<div class="subs">' + "".join(
                         f'<div class="sub"><span>{escape(p["toc"])}{zh(p.get("zh"), p.get("zh_lang"))}</span>'
                         f'<span class="pg">{p["folio"]}</span></div>' for p in subs) + "</div>")
-        # cuisines with no pages yet share one line at the end of their part
         waiting = [f'<span class="zh">{escape(c["glyph"])}</span> {escape(c["name"])}'
                    for c in part["cuisines"] if not c["pages"]]
         if part.get("further"):
@@ -141,9 +161,51 @@ def write_contents(book):
         if waiting:
             rows.append(f'<div class="row off wait"><span class="g">·</span><span class="nm">{" · ".join(waiting)}</span>'
                         f'<span class="pg tc">to come</span></div>')
-    html = (ROOT / "shared" / "contents-template.html").read_text(encoding="utf-8")
-    html = html.replace("{{rows}}", "\n".join(rows)).replace("{{note}}", escape(book["note"]))
-    (ROOT / "00-front" / "contents.html").write_text(html, encoding="utf-8")
+        if k == last:
+            rows.append(f'<div class="row on solo" style="margin-top:6mm"><span class="g">·</span><span class="nm">Index</span>'
+                        f'<span class="pg">{book["index_folio"]}</span></div>')
+        html = tmpl.replace("{{rows}}", "\n".join(rows))
+        html = html.replace("{{note}}", escape(book["note"]) if k == last else "")
+        html = html.replace("{{title}}", "What’s cooking" if k == 0 else "What’s cooking, continued")
+        entries = html.count('class="sub"') + html.count('class="row')
+        if entries < 24:        # a short part spreads out rather than leave half a page empty
+            html = html.replace('<section class="page toc">', '<section class="page toc roomy">')
+        out = ROOT / "00-front" / f"contents-{k + 1}.html"
+        out.write_text(html, encoding="utf-8")
+        files.append((out, book["contents_folios"][k]))
+    return files
+
+
+def sort_key(t):
+    t = re.sub(r"<[^>]+>", "", t)
+    return re.sub(r"^(the|a)\s+", "", t, flags=re.I).lower()
+
+
+def write_index(book):
+    """Alphabetical index of dishes and features, and of the basic-technique boxes."""
+    dishes, techniques = [], []
+    for part in book["parts"]:
+        for c in part["cuisines"]:
+            if not c["pages"]:
+                continue
+            dishes.append((c["name"], f'{c["name"]}, cuisine', c["pages"][0]["folio"]))
+            for p in c["pages"]:
+                if p.get("toc"):
+                    dishes.append((p["toc"], f'{escape(p["toc"])}{zh(p.get("zh"), p.get("zh_lang"))}', p["folio"]))
+                src = ROOT / c["folder"] / p["file"]
+                if src.suffix == ".html":
+                    for m in re.finditer(r'<div class="sect">Basic technique: (.*?)</div>', src.read_text(encoding="utf-8")):
+                        techniques.append((m.group(1), m.group(1)[0].upper() + m.group(1)[1:], p["folio"]))
+    dishes.sort(key=lambda x: sort_key(x[0]))
+    techniques.sort(key=lambda x: sort_key(x[0]))
+    d = "".join(f'<div class="ix"><span>{h}</span><span class="pg">{n}</span></div>' for _, h, n in dishes)
+    t = "".join(f'<div class="ix"><span>{h}</span><span class="pg">{n}</span></div>' for _, h, n in techniques)
+    html = (ROOT / "shared" / "index-template.html").read_text(encoding="utf-8")
+    html = html.replace("{{dishes}}", d).replace("{{techniques}}", t)
+    out = ROOT / "99-back" / "index.html"
+    out.parent.mkdir(exist_ok=True)
+    out.write_text(html, encoding="utf-8")
+    return out
 
 
 def build_section(book, folder):
@@ -180,15 +242,19 @@ def main():
                 if c["pages"]:
                     build_section(book, c["folder"])
         return
-    write_contents(book)
     if BUILD.exists():
         shutil.rmtree(BUILD)
     BUILD.mkdir()
 
     sheets = [ROOT / book["cover"]]
-    out = BUILD / "002-contents.pdf"
-    render_html(ROOT / "00-front" / "contents.html", 2, out)
-    sheets.append(out)
+    for src, folio in contents_pages(book):
+        out = BUILD / f"{folio:03d}-contents.pdf"
+        render_html(src, folio, out)
+        sheets.append(out)
+    for fp in book["front_pages"]:
+        out = BUILD / f'{fp["folio"]:03d}-front.pdf'
+        render_html(ROOT / fp["file"], fp["folio"], out)
+        sheets.append(out)
     for part in book["parts"]:
         for c in part["cuisines"]:
             for p in c["pages"]:
@@ -200,6 +266,9 @@ def main():
                     stamp_folio(src, p["folio"], out)
                 sheets.append(out)
                 print(f'{p["folio"]:>3}  {c["folder"]}/{p["file"]}')
+    out = BUILD / f'{book["index_folio"]:03d}-index.pdf'
+    render_html(write_index(book), book["index_folio"], out)
+    sheets.append(out)
 
     w = PdfWriter()
     for s in sheets:

@@ -1,0 +1,14 @@
+{
+  "glyph": "黎",
+  "name": "The Levant",
+  "style": "Bilad al-Sham",
+  "pages": [
+    {
+      "file": "00-opener.html"
+    },
+    {
+      "file": "01-mujaddara.html",
+      "toc": "Mujaddara"
+    }
+  ]
+}

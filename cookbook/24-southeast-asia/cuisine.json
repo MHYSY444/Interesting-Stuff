@@ -5,6 +5,11 @@
   "pages": [
     {
       "file": "00-opener.html"
+    },
+    {
+      "file": "01-char-kway-teow.html",
+      "toc": "Char kway teow",
+      "zh": "炒粿条"
     }
   ]
 }

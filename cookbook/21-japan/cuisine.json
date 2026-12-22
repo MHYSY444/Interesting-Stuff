@@ -4,15 +4,15 @@
   "style": "Washoku",
   "pages": [
     {
-      "file": "00-opener.pdf"
+      "file": "00-opener.html"
     },
     {
-      "file": "01-golden-ratio.pdf",
+      "file": "01-golden-ratio.html",
       "toc": "The golden ratio",
       "zh": "黄金比"
     },
     {
-      "file": "02-negi-buta.pdf",
+      "file": "02-negi-buta.html",
       "toc": "Negi buta",
       "zh": "ねぎ豚"
     }

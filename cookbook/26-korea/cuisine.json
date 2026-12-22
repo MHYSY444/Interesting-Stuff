@@ -1,0 +1,14 @@
+{
+  "glyph": "韩",
+  "name": "Korea",
+  "style": "Hansik",
+  "pages": [
+    {
+      "file": "00-opener.html"
+    },
+    {
+      "file": "01-bulgogi.html",
+      "toc": "Bulgogi"
+    }
+  ]
+}

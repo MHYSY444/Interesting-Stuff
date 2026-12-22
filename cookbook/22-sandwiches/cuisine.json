@@ -4,10 +4,10 @@
   "style": "Sānmíngzhì",
   "pages": [
     {
-      "file": "00-opener.pdf"
+      "file": "00-opener.html"
     },
     {
-      "file": "01-tuna-melt.pdf",
+      "file": "01-tuna-melt.html",
       "toc": "Tuna melt"
     }
   ]

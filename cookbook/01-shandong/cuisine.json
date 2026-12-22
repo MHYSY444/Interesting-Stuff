@@ -2,5 +2,14 @@
   "glyph": "鲁",
   "name": "Shandong",
   "style": "Lu cuisine",
-  "pages": []
+  "pages": [
+    {
+      "file": "00-opener.html"
+    },
+    {
+      "file": "01-lamb-with-spring-onions.html",
+      "toc": "Lamb with spring onions",
+      "zh": "葱爆羊肉"
+    }
+  ]
 }
