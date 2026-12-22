@@ -6,6 +6,7 @@
     python3 build.py --section 23-tex-mex
                                 # one cuisine only: writes 23-tex-mex/Tex-Mex.pdf,
                                 # numbered as its pages are in the book
+    python3 build.py --sections # the same for every cuisine that has pages
 
 Layout
   book.json                 order of the parts and cuisine folders, contents note
@@ -159,7 +160,7 @@ def build_section(book, folder):
             w.add_page(PdfReader(out).pages[0])
             print(f'{p["folio"]:>3}  {folder}/{p["file"]}')
         w.add_metadata({"/Title": f'{book["title"]}: {cuisine["name"]}', "/Author": book["author"]})
-        dest = ROOT / folder / f'{cuisine["name"]}.pdf'
+        dest = ROOT / folder / f'{cuisine["name"].replace(" ", "-")}.pdf'
         w.write(dest)
     print(f'{dest.relative_to(ROOT)}: {len(cuisine["pages"])} pages')
 
@@ -170,6 +171,12 @@ def main():
     total = number_pages(book)
     if "--section" in sys.argv:
         build_section(book, sys.argv[sys.argv.index("--section") + 1].rstrip("/"))
+        return
+    if "--sections" in sys.argv:
+        for part in book["parts"]:
+            for c in part["cuisines"]:
+                if c["pages"]:
+                    build_section(book, c["folder"])
         return
     write_contents(book)
     if BUILD.exists():
