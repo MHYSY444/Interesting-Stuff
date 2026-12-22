@@ -99,8 +99,8 @@ Calliophis studies. Tracing any claim about these snakes means tracing the name 
 
 <h3>What the list shows</h3>
 <p class="small">Twenty-seven species; venom proteomes for two; a single multi-patient clinical
-series covering the group; and one undocumented death from 1957 carrying most of the
-reputational weight. The confident statements in circulation about Asian coral snakes rest on
+series covering the group; and one death from 1957, in a two-year-old child, carrying
+most of the reputational weight. The confident statements in circulation about Asian coral snakes rest on
 roughly this much.</p>
 """,
     ),
@@ -255,8 +255,7 @@ the signature of a postsynaptic elapid neurotoxin doing exactly what it does in 
     dict(
         kicker="Coral snakes &middot; six",
         title="The Thai cohort",
-        standfirst="The only substantial clinical series on Asian coral snakes. Fifty-two bites, "
-                   "no systemic neurotoxicity, no ventilation, no antivenom and no deaths.",
+        standfirst="The only substantial clinical series on Asian coral snakes. Fifty-two bites across four species in two genera, no systemic neurotoxicity, no ventilation, no antivenom and no deaths.",
         body="""
 <h3>What was found</h3>
 <p class="small">A retrospective cohort of Asian coral snake bites reported to a Thai poison
@@ -265,8 +264,7 @@ happened in the rainy season and involved the lower limbs. Clinical effects were
 mild and local. There were no cases of systemic neurotoxicity, bulbar weakness, respiratory
 compromise or death [Tan26].</p>
 <p class="small">The numbers sharpen the point. Fifty-two bites were confirmed to species over
-ten years, each snake identified from the animal or a photograph; in only fourteen was any venom
-delivered, the other thirty-eight being dry. Calliophis supplied twenty-two of the fifty-two
+ten years, each snake identified from the animal or a photograph; in only fourteen was any venom delivered, the other thirty-eight being dry. The four species were not equally represented: <i>Sinomicrurus macclellandi</i> accounted for thirty of the fifty-two, <i>Calliophis maculiceps</i> for eight, and <i>C. bivirgata flaviceps</i> and <i>C. intestinalis lineata</i> for seven each [Tan26]. Calliophis supplied twenty-two of the fifty-two
 &mdash; eight C. maculiceps, seven blue coral snakes and seven C. intestinalis lineata &mdash;
 and Sinomicrurus macclellandi the remaining thirty. A confirmed bite from one of these snakes,
 in other words, more often than not delivers no venom at all [Tan26].</p>
@@ -503,8 +501,8 @@ chapter's argument across a genus or break it.</p>
 <h3>The reputational residue</h3>
 <p class="small">What makes this chapter belong in this book is not the pharmacology but what
 happened around it. A genus with two characterised venoms, no postsynaptic neurotoxin, one
-undocumented death from 1957 and a 52-patient series showing no neurotoxicity has spent decades
-described as routinely lethal. Meanwhile its most abundant toxin sits unexamined behind a label
+death from 1957 in a two-year-old child and a 52-patient series of adults showing no
+neurotoxicity has spent decades described as routinely lethal. Meanwhile its most abundant toxin sits unexamined behind a label
 that its own characterisation contradicted.</p>
 <p class="small">The venom turned out to be more interesting than the reputation, and nobody
 found that out until somebody ran an assay nobody had thought to run.</p>
@@ -517,23 +515,25 @@ found that out until somebody ran an assay nobody had thought to run.</p>
         kicker="Coral snakes &middot; eleven",
         title="The blue coral snake",
         binomial="Calliophis bivirgata",
-        standfirst="A spectacular animal with a lethal reputation resting on one death in 1957, "
-                   "for which no clinical description survives, against a documented record of "
-                   "bites that were painful and nothing worse.",
+        standfirst="A spectacular animal with a lethal reputation resting on one death in 1957 "
+                   "&mdash; a two-year-old girl, bitten by a juvenile snake &mdash; against a "
+                   "documented record of adult bites that were painful and nothing worse.",
         body="""
 <h3>The reputation</h3>
 <p class="small">The claim in circulation is that the majority of human Calliophis bivirgata
 envenomations were lethal. Traced back, it rests on a single fatal case reported by Harrison in
-1957, a child who died about two hours after a bite to the thumb web, with no surviving clinical
-description [Hen26].</p>
+1957: a two-year-old girl, bitten by a young specimen between the base of the thumb and the
+first finger while playing outside her house near Malacca, dead before she reached hospital
+[Har57, Lim70].</p>
 <p class="small">Against it stands a record that has accumulated since. Takasaki's 1991 wet bite
 to a researcher &mdash; from a snake capable of yielding around 150 mg of venom in one milking
 &mdash; produced pain and swelling with recurrent pain over about a month, and nothing more. A
 2026 Thai series of seven C. b. flaviceps bites found swelling in four and pain in two, one
 requiring intravenous analgesia, one anaphylaxis, and no neurotoxicity at all. Across 52 Asian
 coral snake bites in Thailand there was no ptosis, no bulbar weakness, no respiratory
-compromise, no paralysis and no death; no patient was ventilated and none received antivenom
-[Hen26, Tan26].</p>
+compromise, no paralysis and no death; no patient was ventilated and none received antivenom.
+Only seven of those 52 were this species, and only about two of the seven were wet bites, so
+the series constrains adult outcomes here far less than its headline suggests [Tan26].</p>
 
 <h3>What the venom contains</h3>
 <p class="small">Phospholipase A<sub>2</sub> dominates by mass, around 41 per cent in
@@ -694,6 +694,14 @@ CORAL_REFERENCES = [
     ("Wik26c",
      "Wikipedia contributors. Coral snake; Calliophis [Internet]. Wikimedia Foundation; cited "
      "2026 Dec 20. Species lists cross-checked against Wikispecies and the VAPAGuide catalogue."),
+    ("Har57", "Harrison JL. The bite of a blue Malaysian coral snake or Ular Matahari "
+               "(Maticora bivirgata). Malayan Nat J. 1957;11(4):130–132."),
+    ("Lim70", "Lim BL, Abu Bakar bin Ibrahim. Bites and stings by venomous animals with "
+               "special reference to snake bites in West Malaysia. Med J Malaya. "
+               "1970;25(2):128–141."),
+    ("Imr56", "Institute for Medical Research, Federation of Malaya. Annual report for the "
+               "year 1956. Kuala Lumpur: The Institute; 1957. Clinical description of the "
+               "Harrison case known only at second hand; see Open questions."),
 ]
 
 
@@ -784,6 +792,62 @@ a month [Tak91, Hen26].</p>
 """),
 
 dict(kicker="Coral snakes &middot; fifteen",
+     title="The one death, reopened",
+     binomial="Calliophis bivirgata",
+     standfirst="The single fatal case was a two-year-old girl bitten by a juvenile snake, and "
+                "the series usually set against it contains about two wet bites by this species.",
+     body="""
+<h3>What the record says</h3>
+<p class="small">Harrison's note of 1957, and the review Lim and Abu Bakar published thirteen
+years later from the same institute, agree on the particulars. A two-year-old girl was playing
+on a concrete area outside her house near Malacca. She was bitten by a young specimen between
+the base of the thumb and the first finger, and she died before reaching hospital
+[Har57, Lim70].</p>
+
+<p class="small">Two details in that sentence pull against each other. A child of that age
+weighs about twelve kilograms, so a given quantity of venom reaches her at roughly six times
+the dose per kilogram it would reach an adult. But the animal was a juvenile, and the quantity
+a juvenile carries is a fraction of the 150 mg an adult yields in a milking. The product of a
+sixfold concentration and an unknown reduction is unknown. What the two details establish
+together is only that this case cannot be scaled to an adult in either direction, which is
+precisely what seventy years of citation has done with it.</p>
+
+<h3>A description, at second hand</h3>
+<p class="small">Lim and Abu Bakar describe no clinical signs at all, and cite no institutional
+report, though both worked at the Institute for Medical Research in Kuala Lumpur. A later
+account of a mild <i>Calliophis maculiceps</i> envenoming attributes to that institute's annual
+report for 1956 a record of local discoloration, difficulty breathing, frothing at the mouth,
+and clenching of the bitten hand [Imr56]. The 1956 date precedes Harrison's paper, which is
+consistent with the institute having recorded the case before its own zoologist published it.
+The volume is in copyright and held search-only in the libraries that have it, so this rests on
+a single secondary quotation.</p>
+
+<p class="small">Of those four signs the clenching is the least informative. This species is
+documented above all for the severity of the pain it causes, and a small child will hold a
+painful hand closed. The distribution is wrong for a systemic effect in any case: calliotoxin
+acts on muscle sodium channels throughout the body, and a single clenched fist at the site of
+an agonising bite points at the site. The breathing difficulty and the frothing are the signs
+worth having, because they indicate rapid systemic involvement, and because nothing of the kind
+appears anywhere in the modern series.</p>
+
+<h3>What the Thai series can and cannot settle</h3>
+<p class="small">Of its fifty-two patients, thirty were bitten by <i>Sinomicrurus
+macclellandi</i> and seven by <i>Calliophis bivirgata flaviceps</i>; fourteen patients in all
+showed any envenoming, the other thirty-eight being dry. The number of wet bites by this
+species in that series is therefore about two [Tan26]. It is not the counterweight this chapter
+has been treating it as, and reading it as one repeats the error this book attributes to the
+saw-scaled viper figure.</p>
+
+<p class="small">What it does record is narrower and still useful. No ptosis, no bulbar
+weakness, no respiratory compromise and no paralysis &mdash; all flaccid signs, none of them
+what impaired fast inactivation would produce, so on the spastic question the series is silent
+rather than negative. But the authors looked for muscle injury, and found no myalgia, no dark
+urine and no clinically significant damage in any patient [Tan26]. Sustained contraction driven
+by a persistent sodium current should leave some trace of that. At the doses adults received,
+it left none.</p>
+"""),
+
+dict(kicker="Coral snakes &middot; sixteen",
      title="The test nobody has run",
      standfirst="The two mechanisms predict different things in a patient, and the test that "
                 "separates them is a standard one that has apparently never been done.",
@@ -819,7 +883,7 @@ kinase with the cardiac isoenzyme, myoglobin in the urine, and a comparison betw
 that already exist.</p>
 """),
 
-dict(kicker="Coral snakes &middot; sixteen",
+dict(kicker="Coral snakes &middot; seventeen",
      title="The maticotoxin gap",
      standfirst="A quarter of this venom is a protein isolated thirty-five years ago that has "
                 "never been shown to do anything, and the reason is the name it was given.",
@@ -856,15 +920,15 @@ rather than on an annotation. Either result is better than the present position,
 nobody knows and the literature reads as though somebody does.</p>
 """),
 
-dict(kicker="Coral snakes &middot; seventeen",
+dict(kicker="Coral snakes &middot; eighteen",
      title="A reputation, and an annotation",
      standfirst="Two failures run through this book, and the blue coral snake carries both of "
                 "them at once.",
      body="""
 <h3>A reputation that outran its evidence</h3>
-<p class="small">The danger attributed to this snake rests on a single undocumented death in
-1957, a child bitten on the thumb web who died about two hours later, with no clinical
-description surviving [Hen26]. From that one case came the assertion that the majority of human
+<p class="small">The danger attributed to this snake rests on a single death in 1957: a
+two-year-old girl, bitten by a juvenile snake in the web of the thumb, who died before reaching
+hospital [Har57, Lim70]. From that one case came the assertion that the majority of human
 envenomings by this species were lethal.</p>
 <p class="small">Against it stand eight or more documented bites, including one large wet bite
 from an animal capable of yielding 150 mg in a milking, with minor or local effects, no

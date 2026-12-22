@@ -1440,6 +1440,20 @@ PROBLEMS = [
    "The same Australian species returns 88 per cent envenoming on definite bites and 45 per "
    "cent on coded hospitalisations [Asp14, Avi25]. Earlier drafts of this book quoted the "
    "higher figure without its denominator."),
+  ("The Thai series was cited for a species it barely covers",
+   "The chapter on the blue coral snake set a 52-patient Thai series against the one fatal "
+   "case as though all 52 bore on that species. Thirty of the 52 were bitten by "
+   "<i>Sinomicrurus macclellandi</i>, a different genus, and only seven by <i>Calliophis "
+   "bivirgata flaviceps</i>; of the 52 patients only fourteen were envenomed at all, so the "
+   "series holds about two wet bites by the species in question [Tan26]. This is the pooling "
+   "the book objects to in the saw-scaled viper figure, committed here. Corrected in the "
+   "text, where it weakens the rebuttal rather than the thesis."),
+  ("The only clinical description of the fatal case is second-hand",
+   "Local discoloration, difficulty breathing, frothing at the mouth and clenching of the "
+   "bitten hand are attributed to the Institute for Medical Research annual report for 1956 "
+   "by a later account of a different species. Lim and Abu Bakar, writing from that institute "
+   "in 1970, describe no signs at all and cite no such report. The volume is in copyright and "
+   "held search-only, so it has not been read in the original [Imr56, Lim70]."),
   ("Membership of the list was decided in 1979",
    "The thirty are the species a Melbourne laboratory could obtain venom from, plus eleven "
    "added here. That is why Australian elapids crowd it. The additions are chosen by the "
@@ -1580,6 +1594,17 @@ collected here. Every other reference sits in small type at the foot of the page
 
 
 OPEN_QUESTIONS = [
+    ("Can the Institute for Medical Research annual report for 1956 be read?",
+     "It is the apparent primary source for the only clinical description of the 1957 blue "
+     "coral snake fatality, and it predates Harrison's own note. HathiTrust and Google Books "
+     "hold it search-only; Cornell and Michigan hold print. A partner login or an interlibrary "
+     "request would settle whether the description exists as quoted."),
+    ("Was the 1957 snake correctly identified?",
+     "A 2020 account of a mild <i>Calliophis maculiceps</i> envenoming calls the attribution "
+     "of the fatal case to <i>C. bivirgatus</i> highly suspect. If it was another species the "
+     "chapter's central example belongs elsewhere; if it was this species the identification "
+     "needs a better source than repetition."),
+
     ("Erabutoxin itself has not been tested at a human receptor",
      "The six- to nineteen-fold human-rodent potency gap measured for short-chain neurotoxins "
      "[Sil18] was obtained with toxins from the red-bellied black snake and the coastal taipan, "
