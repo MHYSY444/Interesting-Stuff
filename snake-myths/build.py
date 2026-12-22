@@ -160,7 +160,24 @@ ul.pts li::before { content: "\\2192"; position: absolute; left: 0; top: 0; colo
 .csec:first-child { margin-top: 0; }
 .cnum { font-size: 7pt; letter-spacing: .18em; text-transform: uppercase; color: var(--moss);
         font-weight: 600; }
-.cname { font-size: 13pt; font-weight: 800; letter-spacing: -0.01em; margin: 0.5mm 0 2mm; }
+.cname { font-size: 13pt; font-weight: 800; letter-spacing: -0.01em; margin: 0.5mm 0 0.6mm; }
+.cpn { font-size: 7.6pt; color: var(--muted); font-variant-numeric: tabular-nums;
+  margin-bottom: 2mm; }
+.cbox { break-inside: avoid; border: 0.5pt solid var(--rule); border-left: 1.8pt solid var(--moss);
+  background: #FAF8F3; padding: 2.6mm 3.2mm 2.4mm; margin: 0 0 3.4mm; }
+.cboxlab { font: 600 6.6pt/1 "Inter", sans-serif; letter-spacing: .22em; text-transform: uppercase;
+  color: var(--moss); margin-bottom: 1.8mm; }
+.cbox p { margin: 0; font-size: 8.6pt; line-height: 1.5; }
+.cbox .pn { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 7.8pt; }
+.cdot { color: #B9AE9E; }
+.cspec { break-inside: avoid; margin-bottom: 2.7mm; }
+.cspechead { display: flex; justify-content: space-between; gap: 3mm; align-items: baseline;
+  font-size: 11.2pt; font-weight: 700; letter-spacing: -0.005em; }
+.cspechead .pn { font-size: 8.4pt; font-weight: 400; color: var(--muted);
+  font-variant-numeric: tabular-nums; }
+.csub { font-size: 8.3pt; line-height: 1.45; color: var(--muted); margin-top: 0.6mm;
+  padding-left: 2.8mm; }
+.csub .pn { font-variant-numeric: tabular-nums; }
 .ci { display: flex; justify-content: space-between; gap: 3mm; font-size: 8.6pt;
       line-height: 1.5; border-bottom: 0.25pt dotted var(--rule); padding-bottom: 0.4mm;
       margin-bottom: 0.9mm; }
@@ -401,7 +418,7 @@ def chapter_plan():
         ("Mechanisms", [(e["title"], epage(e)) for e in MECHANISM_PAGES]),
         ("The answer", [
             ("Which one do you least want it to be", ledger_page),
-            ("What moves, and what the list leaves out", summary)]),
+            ("Three orderings, one list of snakes", summary)]),
     ]
     # Chapter 2: Wagler's pit viper alone
     ch2 = [
@@ -1210,15 +1227,25 @@ def chapter_divider(num, title, blurb, sections, section_num, section_title):
 
 
 def contents():
-    """Page numbers computed from the running order, flowed across as many
-    contents pages as the entries need."""
-    CAP = 86                         # line-equivalents per page, two columns
+    """Species get a heading of their own; everything else is grouped in a box."""
+    CAP = 84                         # line-equivalents per page, two columns
 
     def assemble(n_contents):
         plan = chapter_plan()
+        names = {sp["name"] for sp in SPECIES}
         pagenum = n_contents + 1     # cover = 1, then the contents pages
         items = []                   # (html, weight)
         last_section = None
+
+        def box(label, entries):
+            if not entries:
+                return
+            inner = " <span class=\"cdot\">&middot;</span> ".join(
+                f'{ti}&nbsp;<span class="pn">{pn}</span>' for ti, pn in entries)
+            items.append((f'<div class="cbox"><div class="cboxlab">{label}</div>'
+                          f'<p>{inner}</p></div>',
+                          2 + max(1, round(sum(len(a) + 4 for a, _ in entries) / 52))))
+
         for ci, (ch, sections) in enumerate(plan, start=1):
             if ch["section_num"] != last_section:
                 items.append((f'<div class="csec">Section {ch["section_num"]} &middot; '
@@ -1226,26 +1253,51 @@ def contents():
                 last_section = ch["section_num"]
             pagenum += 1             # this chapter's divider page
             items.append((f'<div class="chead"><div class="cnum">Chapter {ci}</div>'
-                          f'<div class="cname">{ch["title"]}</div></div>', 3))
+                          f'<div class="cname">{ch["title"]}</div>'
+                          f'<div class="cpn">{pagenum}</div></div>', 3))
             for label, sec_items in sections:
-                for title, _ in sec_items:
-                    pagenum += 1
-                    items.append((f'<div class="ci"><span>{title}</span>'
-                                  f'<span class="pn">{pagenum}</span></div>',
-                                  2 if len(title) > 44 else 1))
-        bm1, bm2 = pagenum + 1, pagenum + 2
+                if any(ti in names for ti, _ in sec_items):
+                    # a run of species, each with its own pages under it
+                    pending_name, pending_pn, subs = None, None, []
+
+                    def flush():
+                        if pending_name is None:
+                            return
+                        sub = ""
+                        if subs:
+                            sub = ('<div class="csub">' + " <span class=\"cdot\">&middot;"
+                                   "</span> ".join(
+                                       f'{a}&nbsp;<span class="pn">{b}</span>'
+                                       for a, b in subs) + "</div>")
+                        items.append((f'<div class="cspec"><div class="cspechead">'
+                                      f'<span>{pending_name}</span>'
+                                      f'<span class="pn">{pending_pn}</span></div>{sub}</div>',
+                                      1 + max(1, round(sum(len(a) + 4 for a, _ in subs) / 46))
+                                      if subs else 1))
+                    for ti, _ in sec_items:
+                        pagenum += 1
+                        if ti in names:
+                            flush()
+                            pending_name, pending_pn, subs = ti, pagenum, []
+                        else:
+                            subs.append((ti, pagenum))
+                    flush()
+                else:
+                    entries = []
+                    for ti, _ in sec_items:
+                        pagenum += 1
+                        entries.append((ti, pagenum))
+                    box(label, entries)
+        bm = [pagenum + i for i in range(1, 6)]
         items.append(('<div class="csec">End matter</div>', 2))
-        items.append(('<div class="chead"><div class="cnum">Back</div>'
-                      '<div class="cname">References and open questions</div></div>', 3))
-        items.append(f'<div class="ci"><span>Cited throughout</span>'
-                     f'<span class="pn">{bm1}</span></div>', )
-        items[-1] = (items[-1], 1)
-        items.append((f'<div class="ci"><span>Open questions</span>'
-                      f'<span class="pn">{bm2}</span></div>', 1))
-        return items, bm2
+        box("Appendices and references",
+            [("Known problems", bm[0]), ("Known problems, continued", bm[1]),
+             ("A study that has not been done", bm[2]),
+             ("Cited throughout", bm[3]), ("Open questions", bm[4])])
+        return items, bm[4]
 
     n = 1
-    for _ in range(4):               # settle the page count against itself
+    for _ in range(5):               # settle the page count against itself
         items, total_pages = assemble(n)
         need = max(1, -(-sum(w for _, w in items) // CAP))
         if need == n:
@@ -1290,7 +1342,7 @@ def summary():
                  f'<td class="lp">{m}</td><td class="lp">{b}</td><td class="lp">{j}</td>'
                  f'<td class="lp"><b>{spread}</b></td></tr>')
     return attach_refs(f"""<section class="page">
-{run('What the orderings disagree about', CURRENT_PART[0])}
+{run('Three orderings', CURRENT_PART[0])}
 <p class="kicker">The conclusion of the chapter</p>
 <h2>Three orderings, one list of snakes</h2>
 <p class="lede">Thirty species have now been ranked three times: by potency in a mouse, by how
@@ -1329,7 +1381,7 @@ the world for deaths caused, tenth for what a single bite does, and twelfth on t
 potency list. All three figures are defensible. Only one of them is usually quoted, and it is
 the one that answers no question anybody asked.</p>
 </div>
-{foot('What the orderings disagree about')}
+{foot('Three orderings')}
 </section>""")
 
 
