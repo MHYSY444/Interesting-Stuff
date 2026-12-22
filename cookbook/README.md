@@ -37,7 +37,12 @@ A folder whose `pages` list is empty appears in the contents as "to come".
 
 The first page is the cuisine's opener and takes the cuisine's line in the contents;
 later pages appear under it with their `toc` title and optional Chinese name
-(`zh_lang: "hk"` sets it in traditional characters). A box headed
+(`zh_lang: "hk"` sets it in traditional characters). A dish that runs to
+several pages is grouped: its first page carries `"head": {"toc": …, "zh": …}`,
+which prints the dish as a bold heading, and every page in the group has
+`"grp": true` so it is indented beneath it; `toc_short` (e.g. "The recipe")
+replaces the `toc` title in the contents only. Ungrouped dishes print bold.
+A box headed
 `Basic technique: …` on any page is picked up by the index.
 
 ## House style
