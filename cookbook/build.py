@@ -164,11 +164,20 @@ def contents_pages(book):
                 rows.append(f'<div class="row on"><span class="g zh">{escape(c["glyph"])}</span>'
                             f'<span class="nm">{escape(c["name"])}</span><span class="st">{escape(c["style"])}</span>'
                             f'<span class="pg">{c["pages"][0]["folio"]}</span></div>')
-                subs = [p for p in c["pages"] if p.get("toc")]
-                if subs:
-                    rows.append('<div class="subs">' + "".join(
-                        f'<div class="sub"><span>{escape(p["toc"])}{zh(p.get("zh"), p.get("zh_lang"))}</span>'
-                        f'<span class="pg">{p["folio"]}</span></div>' for p in subs) + "</div>")
+                items = []
+                for p in c["pages"]:
+                    h = p.get("head")
+                    if h:       # a dish heading that groups the pages after it
+                        items.append(f'<div class="sub hd"><span>{escape(h["toc"])}{zh(h.get("zh"), h.get("zh_lang"))}</span>'
+                                     f'<span class="pg">{p["folio"]}</span></div>')
+                    if p.get("toc"):
+                        label = p.get("toc_short", p["toc"])
+                        cls = "sub in" if p.get("grp") else "sub hd"
+                        z = "" if p.get("toc_short") else zh(p.get("zh"), p.get("zh_lang"))
+                        items.append(f'<div class="{cls}"><span>{escape(label)}{z}</span>'
+                                     f'<span class="pg">{p["folio"]}</span></div>')
+                if items:
+                    rows.append('<div class="subs">' + "".join(items) + "</div>")
         waiting = [f'<span class="zh">{escape(c["glyph"])}</span> {escape(c["name"])}'
                    for c in part["cuisines"] if not c["pages"]]
         if part.get("further"):
@@ -187,7 +196,7 @@ def contents_pages(book):
         html = tmpl.replace("{{rows}}", "\n".join(rows))
         html = html.replace("{{note}}", escape(book["note"]) if k == last else "")
         html = html.replace("{{title}}", "What’s cooking" if k == 0 else "What’s cooking, continued")
-        entries = html.count('class="sub"') + html.count('class="row')
+        entries = html.count('class="sub') + html.count('class="row')
         if entries < 24:        # a short part spreads out rather than leave half a page empty
             html = html.replace('<section class="page toc">', '<section class="page toc roomy">')
         elif entries > 30:      # a long part packs tighter so it stays on one page

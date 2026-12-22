@@ -10,66 +10,94 @@
       "file": "01-the-tea-restaurant.html",
       "toc": "The tea restaurant",
       "zh": "茶餐廳",
-      "zh_lang": "hk"
+      "zh_lang": "hk",
+      "head": {
+        "toc": "Tomato, egg and beef on rice",
+        "zh": "番茄炒蛋牛肉飯",
+        "zh_lang": "hk"
+      },
+      "grp": true
     },
     {
       "file": "02-tomato-egg-beef-rice.html",
       "toc": "Tomato, egg and beef on rice",
       "zh": "番茄炒蛋牛肉飯",
-      "zh_lang": "hk"
+      "zh_lang": "hk",
+      "grp": true,
+      "toc_short": "The recipe"
     },
     {
       "file": "03-the-wonton-noodle.html",
       "toc": "The wonton noodle",
       "zh": "雲吞麵",
-      "zh_lang": "hk"
+      "zh_lang": "hk",
+      "head": {
+        "toc": "Wonton noodles",
+        "zh": "雲吞麵",
+        "zh_lang": "hk"
+      },
+      "grp": true,
+      "toc_short": "The bowl"
     },
     {
       "file": "04-wonton-broth.html",
       "toc": "Pork bone and flounder broth",
       "zh": "大地魚豬骨湯",
-      "zh_lang": "hk"
+      "zh_lang": "hk",
+      "grp": true
     },
     {
       "file": "05-prawn-wontons.html",
       "toc": "Prawn wontons",
       "zh": "鮮蝦雲吞",
-      "zh_lang": "hk"
+      "zh_lang": "hk",
+      "grp": true
     },
     {
       "file": "06-wonton-skins.html",
       "toc": "Wonton skins",
       "zh": "雲吞皮",
-      "zh_lang": "hk"
+      "zh_lang": "hk",
+      "grp": true
     },
     {
       "file": "07-char-siu.html",
       "toc": "Char siu",
       "zh": "叉燒",
-      "zh_lang": "hk"
+      "zh_lang": "hk",
+      "grp": true
     },
     {
       "file": "08-hainan.html",
       "toc": "Hainan, the island kitchen",
-      "zh": "琼菜"
+      "zh": "琼菜",
+      "head": {
+        "toc": "Hainanese chicken rice",
+        "zh": "海南鸡饭"
+      },
+      "grp": true
     },
     {
       "file": "09-one-bird-two-dishes.html",
       "toc": "One bird, two dishes",
-      "zh": "海南鸡饭"
+      "grp": true
     },
     {
       "file": "10-home-dish-to-hawker-stall.html",
-      "toc": "From home dish to hawker stall"
+      "toc": "From home dish to hawker stall",
+      "grp": true
     },
     {
       "file": "11-two-white-cut-chickens.html",
-      "toc": "Two white-cut chickens"
+      "toc": "Two white-cut chickens",
+      "grp": true
     },
     {
       "file": "12-hainanese-chicken-rice.html",
       "toc": "Hainanese chicken rice",
-      "zh": "海南鸡饭"
+      "zh": "海南鸡饭",
+      "grp": true,
+      "toc_short": "The recipe"
     }
   ]
 }
