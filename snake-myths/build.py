@@ -15,6 +15,7 @@ from ledger import LEDGER
 from jars import JARS_NOTE
 from annot import ANNOT
 from fry import FRY, BOOKS
+import broad79
 from derive import DERIVED, K, CLASSES, SP, BODY_KG, DELIVERY_FRACTION
 
 # The four Notechis forms the 1979 series resolved separately are merged into one
@@ -172,6 +173,28 @@ ul.pts li::before { content: "\\2192"; position: absolute; left: 0; top: 0; colo
 .rdg { break-inside: avoid; margin-bottom: 3.2mm; }
 .rdgkey { font-size: 7.6pt; font-weight: 700; color: var(--rust); letter-spacing: 0.2pt;
           border-bottom: 0.3pt solid #c9c2b4; padding-bottom: 0.5mm; margin-bottom: 1mm; }
+table.broad { width: 100%; border-collapse: collapse; margin-top: 1mm;
+              table-layout: fixed; }
+table.broad col.c1 { width: 6mm; }
+table.broad col.c2 { width: auto; }
+table.broad col.c3, table.broad col.c4 { width: 33mm; }
+table.broad th { font-size: 6.9pt; text-transform: uppercase; letter-spacing: 0.3pt;
+                 color: var(--muted); text-align: left; border-bottom: 0.6pt solid var(--ink);
+                 padding: 0 1.5mm 0.8mm 0; font-weight: 600; }
+table.broad td { font-size: 6.5pt; padding: 0 1.5mm 0 0; line-height: 1.32; vertical-align: baseline;
+                 border-bottom: 0.2pt solid #e8e2d6; }
+.btn { width: 5mm; color: #9a9385; text-align: right; font-variant-numeric: tabular-nums; }
+.bsp { line-height: 1.15; }
+.bcom { font-size: 6.4pt; color: var(--muted); margin-left: 1.6mm; }
+.bld { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ci { font-size: 6.2pt; color: #9a9385; }
+ul.tight { margin: 1mm 0 0 4mm; padding: 0; }
+ul.tight li { margin-bottom: 0.3mm; }
+table.meth { width: 100%; border-collapse: collapse; }
+table.meth td { font-size: 7.2pt; padding: 0.5mm 0; border-bottom: 0.2pt solid #e8e2d6;
+                vertical-align: baseline; }
+.mk { width: 32mm; color: var(--muted); text-transform: uppercase; font-size: 6.6pt;
+      letter-spacing: 0.3pt; }
 .refs { font-size: 9.2pt; line-height: 1.45; }
 .pagerefs { position: absolute; left: 18mm; right: 18mm; bottom: 13.5mm;
             border-top: 0.5pt solid var(--rule); padding-top: 1.6mm;
@@ -435,6 +458,10 @@ def chapter_plan():
     by_adj = sorted(SPECIES, key=lambda s: JARS[s["rank"]])
     ch1 = [
         ("The measurement", [
+            ("What Broad actually measured", broad_table),
+            ("The list nobody published", what_was_spliced),
+            ("They said it first", broad_caveats),
+            ("Table 2, and what was done with it", kill_n_men),
             ("What this book changes", two_lists),
             ("Six things called \u201cmost venomous\u201d", what_venomous_means),
             ("What LD50 measures", method),
@@ -1584,6 +1611,18 @@ PROBLEMS = [
    "size of the correction remains a judgement. Six of the twelve mechanism classes already "
    "borrow their factor; this is the anchored half admitting it is anchored to a direction "
    "rather than to a number."),
+  ("Thirteen of the thirty are not in the paper the book credits",
+   "Broad 1979 contains twenty-five venoms. The many-banded, Malayan, common and banded "
+   "kraits, four sea snakes, Russell\u2019s viper, the monocled and Cape cobras, the black "
+   "mamba and the saw-scaled viper appear in none of it. Their figures reach this book "
+   "through a compilation that cites Broad, and until December 2026 so did several figures "
+   "for species that are in the paper. The beaked sea snake was printed here at 0.1125 mg/kg "
+   "in saline against the paper\u2019s 0.164."),
+  ("The tiger snake entry averages four populations Broad kept apart",
+   "He measured mainland, Reevesby Island, Western Australian and Chappell Island tiger "
+   "snakes separately, and they take four of his top eight places across a nearly threefold "
+   "span. This book has one tiger snake line, which is the same collapsing that lets modern "
+   "lists free three places near the top for species that were never tested."),
   ("The Thai series was cited for a species it barely covers",
    "The chapter on the blue coral snake set a 52-patient Thai series against the one fatal "
    "case as though all 52 bore on that species. Thirty of the 52 were bitten by "
@@ -1989,64 +2028,60 @@ information is, and the gaps are precisely what a numbered list throws away.</p>
 
 
 def two_lists():
-    """The published top ten beside this book's, on the same page."""
-    pub = sorted(SPECIES, key=lambda s: s["rank"])[:10]
+    """Broad's real top ten beside this book's."""
     left = "".join(
-        f'<tr><td class="tlrank">{s["rank"]}</td>'
-        f'<td class="tlname{" tlsea" if s["name"] in SEA_SNAKES else ""}">{s["name"]}</td>'
-        f'</tr>' for s in pub)
+        f'<tr><td class="tlrank">{i}</td>'
+        f'<td class="tlname{" tlsea" if "sea snake" in cn.lower() else ""}">{cn}'
+        f'<span class="tlwas">{sal:g}</span></td></tr>'
+        for i, (bi, cn, sal, _c, _b, _bc) in enumerate(
+            sorted(broad79.TABLE1, key=lambda r: r[2])[:10], start=1))
 
     rows, num = [], 0
     for n in SPINE:
         sp = next(s for s in SPECIES if s["name"] == n)
         if n in SEA_SNAKES:
             rows.append(f'<tr><td class="tlrank">~</td>'
-                        f'<td class="tlname tlsea">{n}'
-                        f'<span class="tlwas">was {sp["rank"]}</span></td></tr>')
+                        f'<td class="tlname tlsea">{n}</td></tr>')
         else:
             num += 1
             rows.append(f'<tr><td class="tlrank on">{num}</td>'
-                        f'<td class="tlname">{n}'
-                        f'<span class="tlwas">was {sp["rank"]}</span></td></tr>')
+                        f'<td class="tlname">{n}</td></tr>')
     right = "".join(rows)
 
     return attach_refs(f"""<section class="page">
 {run('The measurement', TITLE)}
 <p class="kicker">The measurement &middot; the two top tens</p>
 <h2>What this book changes</h2>
-<p class="small" style="margin-bottom:3mm;">On the left, the ten most venomous snakes in the
-world as the published murine figures have them [Bro79]. On the right, the ten most venomous
-<i>land</i> snakes once the figures are rescored for human biochemistry, with the sea snakes
-that fall in the same range shown unnumbered where they belong.</p>
+<p class="small" style="margin-bottom:3mm;">On the left, the ten most lethal venoms in Broad,
+Sutherland and Coulter&rsquo;s table, saline column, as they printed them [Bro79]. On the
+right, the ten most venomous land snakes once figures are rescored for human biochemistry, with
+the sea snakes that fall in the same range shown unnumbered where they belong.</p>
 
 <div class="twolists">
-  <div><div class="tlhead">The published top ten</div><table>{left}</table></div>
+  <div><div class="tlhead">Broad 1979, top ten</div><table>{left}</table></div>
   <div><div class="tlhead">This book</div><table>{right}</table></div>
 </div>
 
 <div class="cols2" style="margin-top:4mm;">
-<h3>They are the same ten species</h3>
-<p class="small">Not similar: identical. The published top ten and the first ten entries on the
-right contain exactly the same animals, reordered slightly. Correcting for human biochemistry
-moved none of them out and brought none in. That is the single most important thing on this
-page, and the chapter spends a good deal of effort explaining why.</p>
+<h3>Four of his ten are tiger snakes</h3>
+<p class="small">Mainland, Reevesby Island, Western Australian and Chappell Island, measured
+separately and spanning 0.118 to 0.338 mg/kg. Every modern list collapses them into one entry,
+which frees three places near the top. What fills those places is not in Broad.</p>
 
-<h3>Half of them live in the sea</h3>
-<p class="small">Five of the published ten are sea snakes, including the second, fourth, fifth,
-ninth and tenth. Popular versions of this list almost never say so, because a ranking of the
-world&rsquo;s deadliest snakes that is half marine is harder to sell. Separating them out is
-most of what the right-hand column does.</p>
+<h3>One of his ten is a sea snake</h3>
+<p class="small">The beaked sea snake, sixth. The popular rankings put five sea snakes in their
+top ten and cite this paper for all of them. Four of those five were never tested in it.</p>
 
-<h3>And it reaches further down</h3>
-<p class="small">Taking only land snakes pulls in five that the published list puts eleventh,
-thirteenth, fourteenth, fifteenth and twenty-ninth. The last of those is the saw-scaled viper,
-which probably kills more people than any other snake alive and sits in the twenties on
-potency until the mechanism correction is applied.</p>
+<h3>Six of our ten were not measured by him</h3>
+<p class="small">The many-banded krait, Malayan krait, common krait, monocled cobra, black
+mamba and saw-scaled viper are all absent from the study. They are in this book on figures from
+elsewhere, and their presence in a list headed by his name is the thing this chapter is
+objecting to.</p>
 
-<h3>What is not here</h3>
-<p class="small">The other fifteen species. They are grouped later in the chapter rather than
-ranked, because below about the tenth the differences between consecutive places are smaller
-than the error in the venom yields and body weights they rest on.</p>
+<h3>What the comparison is really showing</h3>
+<p class="small">Not a reordering. Two different sets of animals, one measured in a single
+laboratory under one protocol in 1979, the other assembled over decades from whatever figures
+were available, both circulating under the same citation.</p>
 </div>
 {foot('The measurement')}
 </section>""")
@@ -2354,6 +2389,208 @@ def reading_pages():
     if cur:
         pages.append(cur)
     return [section1_reading(i, len(pages), p) for i, p in enumerate(pages, start=1)]
+
+
+def broad_table():
+    """Table 1 of Broad 1979, as printed."""
+    rows = ""
+    for i, (bi, cn, sal, salci, bsa, bsaci) in enumerate(broad79.TABLE1, start=1):
+        bsa_txt = f'{bsa:g} <span class="ci">({bsaci})</span>' if bsa else '<span class="ci">not done</span>'
+        sal_txt = (f'&gt;{sal:g}' if salci.startswith('>') else
+                   f'{sal:g} <span class="ci">({salci})</span>')
+        rows += (f'<tr><td class="btn">{i}</td>'
+                 f'<td class="bsp"><i>{bi}</i><span class="bcom">{cn}</span></td>'
+                 f'<td class="bld">{sal_txt}</td><td class="bld">{bsa_txt}</td></tr>')
+    return attach_refs(f"""<section class="page">
+{run('The measurement', TITLE)}
+<p class="kicker">The measurement &middot; the table everything comes from</p>
+<h2>What Broad actually measured</h2>
+<p class="small" style="margin-bottom:2mm;">Twenty-five venoms, subcutaneous, in 18&ndash;21 g
+mice, in two diluents, with ninety-five per cent confidence limits: Table 1 of the paper, in
+the order the authors printed it [Bro79]. Every published ranking of the world&rsquo;s most
+venomous snakes descends from this one page.</p>
+<table class="broad">
+<colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"></colgroup>
+<thead><tr><th></th><th>Snake</th><th>Saline</th><th>0.1% bovine serum albumin</th></tr></thead>
+{rows}
+</table>
+{foot('The measurement')}
+</section>""")
+
+
+def what_was_spliced():
+    """The gap between the paper and the lists that cite it."""
+    miss = "".join(f'<li>{n}</li>' for n in broad79.NOT_IN_BROAD)
+    return attach_refs(f"""<section class="page">
+{run('The measurement', TITLE)}
+<p class="kicker">The measurement &middot; what was added later</p>
+<h2>The list nobody published</h2>
+<p class="small" style="margin-bottom:3.5mm;">Set the previous page beside any modern ranking
+and the differences are not small. The modern lists are not Broad&rsquo;s list with better
+numbers. They are a different list wearing his citation.</p>
+
+<div class="cols2">
+<h3>Thirteen of our thirty are not in it</h3>
+<p class="small">This book ranks thirty species and credits [Bro79] on eighteen of them. These
+thirteen appear nowhere in the paper:</p>
+<ul class="small tight">{miss}</ul>
+
+<h3>The sea snakes</h3>
+<p class="small">Two popular rankings put five sea snakes in their top ten and cite Broad.
+Broad tested one, the beaked sea snake, and it came sixth at 0.164 mg/kg. Dubois&rsquo; sea
+snake, the yellow-bellied sea snake, Peron&rsquo;s sea snake and the black-banded sea krait are
+not in the study. Their figures come from elsewhere, unattributed, and have been absorbed into
+a table that was never theirs.</p>
+
+<h3>The tiger snakes</h3>
+<p class="small">Broad measured four tiger snake populations separately &mdash; mainland,
+Reevesby Island, Western Australian and Chappell Island &mdash; and they occupy four of his top
+eight places, spanning 0.118 to 0.338 mg/kg, nearly threefold. Modern lists collapse them into
+one line and fill the three vacated places with something else. This book does the same thing,
+and its tiger snake entry is an average of animals the original authors were careful to keep
+apart.</p>
+
+<h3>What this book got wrong</h3>
+<p class="small">The beaked sea snake was given here as 0.1125 mg/kg in saline. Broad prints
+0.164 in saline and 0.173 in albumin, and the figures on its page have now been corrected. Our
+saline value was somebody else&rsquo;s number attributed to him, which is the error of this
+whole genre reproduced inside a book written to object to it.</p>
+
+<h3>Where the extra species came from</h3>
+<p class="small">Nobody says. The compilations that carry them cite Broad for the Australian
+figures and then print kraits, mambas and vipers alongside without a separate source, so a
+reader following the citation arrives at a paper that does not contain them. Tracing those
+thirteen species to primary measurements is the largest unfinished job in this book, and until
+it is done their positions rest on authority that has been misattributed for decades.</p>
+
+<h3>Why this strengthens the case rather than weakening it</h3>
+<p class="small">The objection was never that Broad measured badly. He measured twenty-five
+venoms under one protocol in one laboratory and printed his confidence limits. The objection is
+to what was built afterwards: a global ranking of danger, assembled from mixed sources,
+collapsing populations he separated, adding species he never saw, and carrying his name.</p>
+</div>
+{foot('The measurement')}
+</section>""")
+
+
+def broad_caveats():
+    """The method, and what the authors said about it themselves."""
+    M = broad79.METHOD
+    rows = "".join(f'<tr><td class="mk">{k}</td><td class="mv">{v}</td></tr>' for k, v in [
+        ("Mice", f"{M['strain']}, {M['weight']}"),
+        ("Route", M["route"]),
+        ("Stock", M["stock"]),
+        ("Diluents", M["diluents"]),
+        ("Dose levels", M["levels"]),
+        ("Animals per level", M["per_level"]),
+        ("Read at", M["read_at"]),
+        ("Total", M["total_mice"]),
+        ("Statistic", M["statistic"]),
+    ])
+    return attach_refs(f"""<section class="page">
+{run('The measurement', TITLE)}
+<p class="kicker">The measurement &middot; the authors&rsquo; own caveats</p>
+<h2>They said it first</h2>
+<p class="small" style="margin-bottom:3mm;">The uncomfortable discovery in reading the paper is
+that most of this book&rsquo;s objections are in it, stated plainly by the people who did the
+work.</p>
+
+<table class="meth">{rows}</table>
+
+<div class="cols2" style="margin-top:3.5mm;">
+<h3>Four mice</h3>
+<p class="small">Five dose levels, four animals at each, twenty mice per venom, read at
+forty-eight hours rather than twenty-four. About five thousand mice in all. It is a careful
+study and a small one, and the confidence limits in Table 1 are wide enough to overlap across
+neighbouring species. The difference between fourth and fifth place on that table is not a
+difference the data can carry.</p>
+
+<h3>Why albumin</h3>
+<p class="small">Not a preference. A dilute <i>Pseudonaja textilis</i> neurotoxin was being lost
+by adsorption onto glass and plastic, so saline gave inconsistent results. Albumin fixed it and
+raised the measured lethality up to sixfold &mdash; 7.0 &micro;g/kg in saline against 2.5 in
+albumin by the subcutaneous route, 3.0 against 0.5 intravenously. The two columns of Table 1 are
+not two opinions. One of them is a correction for glassware.</p>
+
+<h3>What they wrote about the taipan</h3>
+<p class="small">That there had been only one proven envenomation by the small-scaled snake,
+that the patient survived after weeks critically ill, and that the species inhabits an area with
+little human settlement where case reports of bites are rare. The authors of the table that made
+the inland taipan famous recorded, in the same four pages, that it had never killed anyone and
+lived where nobody was.</p>
+
+<h3>And the literature they cite</h3>
+<p class="small">Russell&rsquo;s 1966 paper in the same journal, <i>To be, or not to be &hellip;
+the LD50</i>, alongside the observation that little uniformity exists between laboratories when
+parameters for toxicity studies are chosen. The argument this book has spent a chapter making
+was, in 1979, the ordinary caution of the field.</p>
+</div>
+{foot('The measurement')}
+</section>""")
+
+
+def kill_n_men():
+    """Table 2, and the arithmetic it licensed."""
+    rows = ""
+    for sp, avg, src, tot, mx, msrc, mtot in broad79.TABLE2:
+        mx_txt = f"{mx}" if mx else "not known"
+        rows += (f'<tr><td class="bsp"><i>{sp}</i></td>'
+                 f'<td class="bld">{avg}</td><td class="bld">{tot:,}</td>'
+                 f'<td class="bld">{mx_txt}</td><td class="bld">{mtot:,}</td></tr>')
+    return attach_refs(f"""<section class="page">
+{run('The measurement', TITLE)}
+<p class="kicker">The measurement &middot; where &ldquo;enough to kill 100 men&rdquo; comes from</p>
+<h2>Table 2, and what was done with it</h2>
+<p class="small" style="margin-bottom:2.5mm;">The authors divided milked venom yields by their
+own lethal doses, and printed the result as counts of mice [Bro79]. Yields are in milligrams;
+the counts are total mouse LD50 doses, computed on the albumin column.</p>
+<table class="broad">
+<thead><tr><th>Species</th><th>Average yield</th><th>Doses</th>
+<th>Maximum yield</th><th>Doses</th></tr></thead>
+{rows}
+</table>
+
+<div class="cols2" style="margin-top:3mm;">
+<h3>What the numbers are</h3>
+<p class="small">Two hundred and seventeen thousand mice for an average inland taipan milking;
+five hundred and forty-four thousand for the largest recorded. The authors are explicit that
+these are mice. The unit is in the table heading and in the footnote.</p>
+
+<h3>What became of them</h3>
+<p class="small">Divide by a seventy-kilogram man instead and the figure becomes the hundred
+people that every popular account now quotes. Nothing in Table 2 licenses that substitution. It
+requires a human lethal dose, which does not exist, and it requires venom to divide across
+bodies like a liquid rather than act on a circulation.</p>
+
+<h3>The brown snake line</h3>
+<p class="small">Worth stopping on. The average yield given for <i>P. textilis</i> is two
+milligrams &mdash; the smallest on the table by a factor of seventeen &mdash; against a maximum
+of sixty-seven. The species second in potency delivers least, and the span between its average
+and its maximum is thirty-fold. Any arithmetic resting on a mean yield for this animal is
+resting on a number that describes almost no actual bite.</p>
+
+<h3>And the one thing Table 2 does show</h3>
+<p class="small">That potency and quantity pull in different directions. The king cobra is
+seventeenth on Table 1 and fourth here on average yield, because it carries 421 mg. The eastern
+diamondback is last but one on potency and third on yield. Broad printed both tables on facing
+pages. The genre that followed kept the first and forgot the second.</p>
+
+<h3>The yields are not his</h3>
+<p class="small">Every figure in the yield columns is attributed to somebody else, and the
+attributions span half a century: Fairley and Splatt in 1929, Kellaway in 1931, Kellaway and
+Thomson in 1932, Freeman and Kellaway in 1934, Campbell in 1967, Ganthavorn in 1969, Worrell in
+1970, Deoras in 1971, Brown in 1973. Table 2 is a careful laboratory measurement multiplied by
+numbers collected from nine sources across forty-four years, and the authors say so in the
+table itself.</p>
+
+<h3>What a count of mice is for</h3>
+<p class="small">It is a ratio, and ratios are useful. It says that an inland taipan carries
+roughly twenty times the mouse-lethal payload of an Indian cobra, which is a real statement
+about two animals. What it cannot do is cross species. The moment the denominator changes from
+a mouse to a person the numerator has to change too, and nobody knows by how much.</p>
+</div>
+{foot('The measurement')}
+</section>""")
 
 
 def _opener(kicker, title, standfirst, blocks, head):
@@ -2716,11 +2953,15 @@ collected here. Every other reference sits in small type at the foot of the page
 
 
 OPEN_QUESTIONS = [
-    ("Do the paired route and carrier figures match Broad 1979?",
-     "The claim that the eastern brown snake outranks the inland taipan by the intravenous "
-     "route rests on figures taken from standard compilations rather than from the original "
-     "four pages in Toxicon. The paper is short and widely held. Reading it would confirm the "
-     "reversal, the two carrier columns, and which species were tested by which routes."),
+    ("Where do the non-Broad figures actually come from?",
+     "The paper has now been read and contains twenty-five venoms, subcutaneous only, in two "
+     "diluents. Thirteen of the thirty species this book ranks are absent from it, and their "
+     "murine figures are carried here on a Wikipedia compilation that cites Broad. Tracing "
+     "each of those thirteen to a primary source is the largest remaining job in the book."),
+    ("Is the intravenous reversal real?",
+     "Broad reports subcutaneous only. The claim that the eastern brown snake outranks the "
+     "inland taipan intravenously therefore does not come from this paper and needs its own "
+     "source before the page that makes it can stand."),
 
     ("Can the Institute for Medical Research annual report for 1956 be read?",
      "It is the apparent primary source for the only clinical description of the 1957 blue "

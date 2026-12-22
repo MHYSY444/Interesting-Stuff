@@ -549,8 +549,8 @@ SPECIES = [
         binomial="Hydrophis schistosus",
         region="Tropical Indo-Pacific, from the Persian Gulf to northern Australia",
         length="1.2-1.5 m",
-        ld50=[("Subcutaneous, saline", "0.1125 mg/kg", "Wik26"),
-              ("Subcutaneous, 0.1% BSA", "0.164 mg/kg", "Bro79")],
+        ld50=[("Subcutaneous, saline", "0.164 mg/kg", "Bro79"),
+              ("Subcutaneous, 0.1% BSA", "0.173 mg/kg", "Bro79")],
         animal=[
             "A grey-green sea snake with a distinctive downturned rostral projection, "
             "abundant in turbid estuarine and coastal water across the tropical Indo-Pacific. "

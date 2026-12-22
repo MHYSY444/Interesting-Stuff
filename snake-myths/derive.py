@@ -69,7 +69,7 @@ SP = {
 "Cape cobra":          (0.400, 150,  None, "cobra",         None, "est"),
 "Russell's viper":     (0.200, 150,  63.0, "viper_fast",    15.0, "Who16"),
 "Indian cobra":        (0.565, 136,  60.0, "cobra",         12.0, "Who16"),
-"Beaked sea snake":    (0.1125, 8.5, 6.1,  "seasnake",      1.5,  "Tan15"),
+"Beaked sea snake":    (0.164,  8.5, 6.1,  "seasnake",      1.5,  "Bro79"),
 "Monocled cobra":      (0.280, 200,  None, "cobra",         None, "est"),
 "Common death adder":  (0.400, 100,  None, "postsyn",       None, "Bri26"),
 "Dubois' sea snake":   (0.044,   2,  None, "seasnake",      None, "est"),
