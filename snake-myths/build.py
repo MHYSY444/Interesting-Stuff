@@ -459,6 +459,7 @@ def chapter_plan():
     ch1 = [
         ("The measurement", [
             ("What Broad actually measured", broad_table),
+            ("Saline or albumin", which_column),
             ("The list nobody published", what_was_spliced),
             ("They said it first", broad_caveats),
             ("Table 2, and what was done with it", kill_n_men),
@@ -1102,20 +1103,20 @@ ventilator.</p>
 # The ordering built in chapter one is defensible for about ten species and is
 # noise below that, so only the ten are numbered.  The rest are grouped by what
 # is actually wrong with their murine figure.
-TOP_TEN = [            # the ten most venomous land snakes, by inferred human LD50
-    "Inland taipan", "Eastern brown snake", "Many-banded krait", "Malayan krait",
-    "Coastal taipan", "Tiger snakes", "Monocled cobra", "Common krait", "Black mamba",
+TOP_TEN = [     # the ten most venomous land snakes, by inferred human LD50
+    "Inland taipan", "Eastern brown snake", "Many-banded krait", "Coastal taipan",
+    "Malayan krait", "Tiger snakes", "Common krait", "Monocled cobra", "Black mamba",
     "Saw-scaled viper",
 ]
 SEA_SNAKES = [         # shown in their true position in the sequence, but unnumbered
     "Dubois' sea snake", "Yellow-bellied sea snake", "Peron's sea snake",
     "Black-banded sea krait", "Beaked sea snake",
 ]
-SPINE = [              # land and sea together, in order of venom to a human
-    "Inland taipan", "Dubois' sea snake", "Yellow-bellied sea snake",
-    "Eastern brown snake", "Peron's sea snake", "Many-banded krait",
-    "Black-banded sea krait", "Beaked sea snake", "Malayan krait", "Coastal taipan",
-    "Tiger snakes", "Monocled cobra", "Common krait", "Black mamba", "Saw-scaled viper",
+SPINE = [       # land and sea together, in order of venom to a human
+    "Inland taipan", "Dubois' sea snake", "Yellow-bellied sea snake", "Peron's sea snake",
+    "Black-banded sea krait", "Eastern brown snake", "Many-banded krait", "Beaked sea snake",
+    "Coastal taipan", "Malayan krait", "Tiger snakes", "Common krait", "Monocled cobra",
+    "Black mamba", "Saw-scaled viper",
 ]
 DANGEROUS_TO_MICE = [
     "Cape cobra", "Gwardar", "Common death adder", "Indian cobra", "Dugite",
@@ -1611,6 +1612,14 @@ PROBLEMS = [
    "size of the correction remains a judgement. Six of the twelve mechanism classes already "
    "borrow their factor; this is the anchored half admitting it is anchored to a direction "
    "rather than to a number."),
+  ("The ranking now mixes diluents",
+   "Seventeen species take Broad\u2019s albumin figures, which is what the authors themselves "
+   "used. The other thirteen are not in his paper and their figures come from compilations "
+   "that do not record a diluent. Since albumin reads between 1.1 and 2.5 times more lethal "
+   "than saline for most venoms, the seventeen have moved toward the top of the list against "
+   "thirteen that did not move at all. The saw-scaled viper drops out of the top ten on this "
+   "change alone. It is the error this book accuses the popular lists of, committed knowingly "
+   "and recorded here rather than hidden."),
   ("Thirteen of the thirty are not in the paper the book credits",
    "Broad 1979 contains twenty-five venoms. The many-banded, Malayan, common and banded "
    "kraits, four sea snakes, Russell\u2019s viper, the monocled and Cape cobras, the black "
@@ -2588,6 +2597,63 @@ table itself.</p>
 roughly twenty times the mouse-lethal payload of an Indian cobra, which is a real statement
 about two animals. What it cannot do is cross species. The moment the denominator changes from
 a mouse to a person the numerator has to change too, and nobody knows by how much.</p>
+</div>
+{foot('The measurement')}
+</section>""")
+
+
+def which_column():
+    """Saline or albumin, and what the choice does to a ranking."""
+    return attach_refs(f"""<section class="page">
+{run('The measurement', TITLE)}
+<p class="kicker">The measurement &middot; which of the two columns</p>
+<h2>Saline or albumin</h2>
+<p class="small" style="margin-bottom:3.5mm;">Table 1 gives two numbers for every venom and no
+instruction about which to use. The published rankings have all chosen one. The authors chose
+the other.</p>
+
+<div class="cols2">
+<h3>Why there are two</h3>
+<p class="small">Not a comparison of conditions. A dilute <i>Pseudonaja textilis</i> neurotoxin
+was giving inconsistent results in saline, because at 0.5 &micro;g/ml substantial quantities
+were being lost by adsorption onto glass tubes and plastic syringes. Adding a tenth of a per
+cent of bovine serum albumin stopped it, and raised the measured lethality up to sixfold: 7.0
+&micro;g/kg in saline against 2.5 in albumin by the subcutaneous route, 3.0 against 0.5
+intravenously. The authors then checked whether the same loss affected dilute crude venoms and
+report that it did [Bro79].</p>
+
+<h3>Which the authors used</h3>
+<p class="small">Albumin. Table 2, in which they convert milked yields into counts of mouse
+lethal doses, is computed on the albumin column and says so in its footnote. Having found that
+saline understates lethality, they did their own arithmetic on the corrected figures.</p>
+
+<h3>Which everyone else uses</h3>
+<p class="small">Saline. The inland taipan&rsquo;s famous 0.025 mg/kg is the saline value; its
+albumin value is 0.010, two and a half times more toxic. Every ranking that calls this animal
+the most venomous snake in the world is quoting the column its own source treated as a
+measurement artefact.</p>
+
+<h3>It is not a constant</h3>
+<p class="small">If albumin simply scaled every figure, the choice would not affect any
+ordering. It does not. The ratio runs from 2.50 for the small-scaled snake down to 0.80 for the
+Papuan black snake, and nine of the twenty-one comparable positions differ between the columns.
+The apparent reversals &mdash; venoms that look weaker in albumin &mdash; have overlapping
+confidence limits in every case but one, so they are scatter rather than chemistry. The large
+falls do not: the taipan, the Western Australian tiger snake, the diamondback and the gwardar
+all move by half again or more with no overlap at all.</p>
+
+<h3>What this book now does, and the price of it</h3>
+<p class="small">Albumin, where it exists. Four of Broad&rsquo;s twenty-five have no albumin
+figure &mdash; Collett&rsquo;s snake, the small-eyed snake, the spotted snake and
+<i>Bothrops atrox</i> &mdash; and those keep their saline value, marked.</p>
+<p class="small">The cost is real and worth stating. Thirteen of the thirty species ranked here
+are not in Broad at all, and their figures come from compilations that do not say which diluent
+produced them. Correcting seventeen species upward while thirteen stay where they were does not
+make the ranking cleaner; it makes it inconsistent in a new direction. Membership of the top ten
+survives the change, but the order inside it does not: the coastal taipan and the Malayan krait
+trade places, as do the common krait and the monocled cobra, and two sea snakes move within the
+sequence. Those swaps are small, they are between species whose confidence limits overlap, and
+not one of them is a biological finding.</p>
 </div>
 {foot('The measurement')}
 </section>""")

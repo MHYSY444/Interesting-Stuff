@@ -22,8 +22,8 @@ SPECIES = [
         binomial="Oxyuranus microlepidotus",
         region="Channel Country, inland Queensland and South Australia",
         length="1.8 m typical, to 2.5 m",
-        ld50=[("Subcutaneous, saline", "0.025 mg/kg", "Bro79"),
-              ("Subcutaneous, 0.1% BSA", "0.010 mg/kg", "Bro79")],
+        ld50=[("Subcutaneous, 0.1% BSA", "0.01 mg/kg", "Bro79"),
+              ("Subcutaneous, saline", "0.025 mg/kg", "Bro79")],
         animal=[
             "A dark-headed, finely scaled elapid of the cracking clay downs where "
             "Queensland, South Australia and the Northern Territory meet. It lives almost "
@@ -129,9 +129,8 @@ SPECIES = [
         binomial="Pseudonaja textilis",
         region="Eastern and central Australia, Papua New Guinea, Indonesia",
         length="1.5-1.8 m, to 2.4 m",
-        ld50=[("Subcutaneous, saline", "0.053 mg/kg", "Bro79"),
-              ("Subcutaneous, 0.1% BSA", "0.041 mg/kg", "Bro79"),
-              ("Intravenous", "0.010 mg/kg", "Wik26")],
+        ld50=[("Subcutaneous, 0.1% BSA", "0.041 mg/kg", "Bro79"),
+              ("Subcutaneous, saline", "0.053 mg/kg", "Bro79")],
         animal=[
             "A fast, slender, highly variable snake of open country, farmland and the edges "
             "of towns across the eastern half of the continent. Colour runs from pale tan "
@@ -389,9 +388,8 @@ SPECIES = [
         binomial="Oxyuranus scutellatus",
         region="Coastal northern and eastern Australia, southern New Guinea",
         length="2.0 m typical, to 2.9 m",
-        ld50=[("Subcutaneous, saline", "0.099 mg/kg", "Bro79"),
-              ("Subcutaneous, 0.1% BSA", "0.064 mg/kg", "Bro79"),
-              ("Intravenous", "0.013 mg/kg; taipoxin 0.002", "Wik26")],
+        ld50=[("Subcutaneous, 0.1% BSA", "0.064 mg/kg", "Bro79"),
+              ("Subcutaneous, saline", "0.099 mg/kg", "Bro79")],
         animal=[
             "Australia's longest venomous snake: a light brown to near-black animal with a "
             "pale, angular face and a notably large eye. It occupies sugarcane country, "
@@ -549,8 +547,8 @@ SPECIES = [
         binomial="Hydrophis schistosus",
         region="Tropical Indo-Pacific, from the Persian Gulf to northern Australia",
         length="1.2-1.5 m",
-        ld50=[("Subcutaneous, saline", "0.164 mg/kg", "Bro79"),
-              ("Subcutaneous, 0.1% BSA", "0.173 mg/kg", "Bro79")],
+        ld50=[("Subcutaneous, 0.1% BSA", "0.173 mg/kg", "Bro79"),
+              ("Subcutaneous, saline", "0.164 mg/kg", "Bro79")],
         animal=[
             "A grey-green sea snake with a distinctive downturned rostral projection, "
             "abundant in turbid estuarine and coastal water across the tropical Indo-Pacific. "
@@ -796,7 +794,8 @@ SPECIES = [
         binomial="Acanthophis antarcticus",
         region="Eastern, southern and western Australia",
         length="0.7-1.0 m",
-        ld50=[("Subcutaneous, saline", "0.400 mg/kg", "Bro79")],
+        ld50=[("Subcutaneous, 0.1% BSA", "0.338 mg/kg", "Bro79"),
+              ("Subcutaneous, saline", "0.4 mg/kg", "Bro79")],
         animal=[
             "An elapid that has converged completely on viper morphology: short, thick-bodied, "
             "broad triangular head, vertical pupil, and a thin tail tip used as a lure. It "
@@ -844,7 +843,8 @@ SPECIES = [
         binomial="Pseudonaja nuchalis",
         region="Arid and semi-arid Australia, most of the continental interior",
         length="1.2-1.5 m",
-        ld50=[("Subcutaneous, saline", "0.473 mg/kg", "Bro79")],
+        ld50=[("Subcutaneous, 0.1% BSA", "0.338 mg/kg", "Bro79"),
+              ("Subcutaneous, saline", "0.473 mg/kg", "Bro79")],
         animal=[
             "The western or northern brown snake of the arid interior, and the most widely "
             "distributed large elapid in Australia. It is extremely variable in colour and "
@@ -892,7 +892,8 @@ SPECIES = [
         binomial="Austrelaps superbus",
         region="Tasmania, Victoria, south-eastern South Australia",
         length="1.2-1.5 m",
-        ld50=[("Subcutaneous, saline", "0.560 mg/kg", "Bro79")],
+        ld50=[("Subcutaneous, 0.1% BSA", "0.5 mg/kg", "Bro79"),
+              ("Subcutaneous, saline", "0.56 mg/kg", "Bro79")],
         animal=[
             "A moderately built elapid of cold, wet country - the species that remains active "
             "at lower temperatures than any other Australian snake, and the one most likely to "
@@ -939,7 +940,8 @@ SPECIES = [
         binomial="Naja naja",
         region="India, Pakistan, Sri Lanka, Bangladesh, Nepal",
         length="1.0-1.5 m, to 2.2 m",
-        ld50=[("Subcutaneous, saline", "0.565 mg/kg", "Bro79")],
+        ld50=[("Subcutaneous, 0.1% BSA", "0.5 mg/kg", "Bro79"),
+              ("Subcutaneous, saline", "0.565 mg/kg", "Bro79")],
         animal=[
             "The spectacled cobra: one of the four species that account for most Indian "
             "snakebite mortality, and the most culturally embedded snake in the world. It "
@@ -987,7 +989,8 @@ SPECIES = [
         binomial="Pseudonaja affinis",
         region="South-western Western Australia and offshore islands",
         length="1.5-2.0 m",
-        ld50=[("Subcutaneous, saline", "0.660 mg/kg", "Bro79")],
+        ld50=[("Subcutaneous, 0.1% BSA", "0.56 mg/kg", "Bro79"),
+              ("Subcutaneous, saline", "0.66 mg/kg", "Bro79")],
         animal=[
             "The brown snake of the Perth coastal plain and the south-west, typically olive to "
             "grey-brown with scattered dark scales and a darker head. It is abundant in "

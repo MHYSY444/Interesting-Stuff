@@ -6,9 +6,8 @@ TIGER_GROUP = dict(
     binomial="Notechis scutatus and Notechis ater",
     region="Southern Australia, Tasmania and the Bass Strait and Spencer Gulf islands",
     length="1.2 m typical; Chappell Island animals to 2.0 m",
-    ld50=[("Subcutaneous, saline", "0.118 to 0.338 mg/kg", "Bro79"),
-          ("Subcutaneous, 0.1% BSA", "0.099 to 0.124 mg/kg", "Bro79"),
-          ("Intravenous", "0.014 mg/kg", "Wik26")],
+    ld50=[("Subcutaneous, 0.1% BSA", "0.118 mg/kg", "Bro79"),
+              ("Subcutaneous, saline", "0.118 mg/kg", "Bro79")],
     animal=[
         "Heavy-bodied, usually banded snakes of wetlands, creek margins and irrigated "
         "farmland through the cooler south of the continent, together with a set of "
@@ -121,7 +120,8 @@ ROUGH_SCALED = dict(
     binomial="Tropidechis carinatus",
     region="Coastal eastern Australia, northern New South Wales to north Queensland",
     length="0.7 m typical, to 1.0 m",
-    ld50=[("Subcutaneous, saline", "1.36 mg/kg", "Bro79")],
+    ld50=[("Subcutaneous, 0.1% BSA", "1.09 mg/kg", "Bro79"),
+              ("Subcutaneous, saline", "1.36 mg/kg", "Bro79")],
     animal=[
         "A modest, strongly keeled snake of rainforest and wet sclerophyll along the "
         "eastern seaboard, nocturnal, a capable climber, and much the smallest animal in "
@@ -169,7 +169,8 @@ KING_COBRA = dict(
     binomial="Ophiophagus hannah",
     region="South and Southeast Asia, from India through Indochina to Indonesia",
     length="3 to 4 m typical, to 5.8 m",
-    ld50=[("Subcutaneous, saline", "1.80 mg/kg", "Bro79")],
+    ld50=[("Subcutaneous, 0.1% BSA", "1.91 mg/kg", "Bro79"),
+              ("Subcutaneous, saline", "1.8 mg/kg", "Bro79")],
     animal=[
         "The longest venomous snake in the world, and the only one that builds a nest and "
         "guards it. It is ophiophagous in the strict sense: it eats other snakes, "
@@ -218,8 +219,8 @@ MULGA = dict(
     binomial="Pseudechis australis",
     region="Most of mainland Australia except the wet south-east and Victoria",
     length="2.0 to 2.5 m, to 3.0 m",
-    ld50=[("Subcutaneous, saline", "2.38 mg/kg", "Bro79"),
-          ("Subcutaneous, 0.1% BSA", "1.91 mg/kg", "Bro79")],
+    ld50=[("Subcutaneous, 0.1% BSA", "1.91 mg/kg", "Bro79"),
+              ("Subcutaneous, saline", "2.38 mg/kg", "Bro79")],
     animal=[
         "Australia's largest venomous snake and its most widely distributed, also called "
         "the king brown although it is a black snake and takes black snake antivenom. It "
@@ -1488,7 +1489,8 @@ _sp(rank=0, name="Cape cobra", binomial="Naja nivea",
 _sp(rank=0, name="Eastern diamondback rattlesnake", binomial="Crotalus adamanteus",
     region="South-eastern United States",
     length="1.2 to 1.8 m, to 2.4 m",
-    ld50=[("Subcutaneous, saline", "11.4 mg/kg", "Bro79")],
+    ld50=[("Subcutaneous, 0.1% BSA", "7.7 mg/kg", "Bro79"),
+              ("Subcutaneous, saline", "11.4 mg/kg", "Bro79")],
     animal=["The largest rattlesnake and the heaviest venomous snake in the Americas, of "
             "pine flatwoods and coastal scrub in the south-eastern United States. It was one "
             "of the four non-Australian species Broad and colleagues included in the 1979 "
@@ -1521,7 +1523,8 @@ _sp(rank=0, name="Eastern diamondback rattlesnake", binomial="Crotalus adamanteu
 _sp(rank=0, name="Red-bellied black snake", binomial="Pseudechis porphyriacus",
     region="Eastern Australia",
     length="1.2 to 1.5 m, to 2.0 m",
-    ld50=[("Subcutaneous, saline", "2.52 mg/kg", "Bro79")],
+    ld50=[("Subcutaneous, 0.1% BSA", "2.53 mg/kg", "Bro79"),
+              ("Subcutaneous, saline", "2.52 mg/kg", "Bro79")],
     animal=["A glossy black snake with a red or pink belly, common along watercourses and in "
             "wet country through eastern Australia, and one of the most frequently encountered "
             "large elapids on the continent. It eats frogs above all.",
@@ -1548,7 +1551,8 @@ _sp(rank=0, name="Red-bellied black snake", binomial="Pseudechis porphyriacus",
 _sp(rank=0, name="Collett's snake", binomial="Pseudechis colletti",
     region="Central Queensland, Australia",
     length="1.5 to 1.8 m, to 2.1 m",
-    ld50=[("Subcutaneous, saline", "2.38 mg/kg", "Bro79")],
+    ld50=[("Subcutaneous, saline", "2.38 mg/kg", "Bro79"),
+              ("Subcutaneous, 0.1% BSA", "not determined", "Bro79")],
     animal=["A handsome black snake banded with cream and salmon, restricted to the black soil "
             "downs of central Queensland and uncommon in collections of wild bite data because "
             "few people live in its range.",
@@ -1572,7 +1576,8 @@ _sp(rank=0, name="Collett's snake", binomial="Pseudechis colletti",
 _sp(rank=0, name="Spotted black snake", binomial="Pseudechis guttatus",
     region="Northern New South Wales and southern Queensland",
     length="1.2 to 1.5 m",
-    ld50=[("Subcutaneous, saline", "2.13 mg/kg", "Bro79")],
+    ld50=[("Subcutaneous, 0.1% BSA", "1.53 mg/kg", "Bro79"),
+              ("Subcutaneous, saline", "2.13 mg/kg", "Bro79")],
     animal=["A black or grey snake, sometimes flecked with cream, of the inland slopes and "
             "plains of northern New South Wales and southern Queensland. It is the least known "
             "of the black snakes in this book.",
