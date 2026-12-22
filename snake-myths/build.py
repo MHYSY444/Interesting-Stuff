@@ -242,7 +242,12 @@ table.ledger .hold { color: var(--muted); }
   margin-bottom: 3.6mm; break-inside: avoid; }
 .stdentry:first-child { border-top: 0.8pt solid var(--ink); }
 .stdhead { display: flex; align-items: baseline; gap: 2.6mm;
-  flex-wrap: wrap; margin-bottom: 1.4mm; }
+  flex-wrap: wrap; margin-bottom: 1mm; }
+.stdcalc { display: flex; flex-wrap: wrap; gap: 0 3.2mm; margin-bottom: 1.4mm;
+  font-size: 7.4pt; color: var(--muted); font-variant-numeric: tabular-nums;
+  align-items: baseline; }
+.stdcalc b { color: var(--ink); font-weight: 700; }
+.stdcalc .stdratio { color: var(--moss); font-weight: 700; }
 .stdrank { font-size: 15pt; font-weight: 800; color: var(--moss);
   min-width: 8mm; font-variant-numeric: tabular-nums; }
 .stdname { font-size: 12.4pt; font-weight: 800; letter-spacing: -0.01em; }
@@ -385,19 +390,18 @@ def chapter_plan():
             *_std_pages(),
             ("In defence of the list, and against it", standard_list_notes),
             ("What a person is worth in mice", derive_method),
-            ("How many lethal doses are in one bite", derive_table),
             ("The model predicts more deaths than happen", derive_check),
             ("How often a bite is a bite at all", dry_bite),
-            ("Which one do you least want it to be", ledger_page),
             ("What a human figure would have to be built from", human_estimate),
             ("What actually kills people", what_kills),
-            ("Thirty snakes, reordered for a human", adjusted_ranking),
             ("Why elapids crowd the list and vipers are missing", why_elapids)]),
         ("The first ten jars", _species_items(by_adj[:10])),
         ("Jars eleven to twenty", _species_items(by_adj[10:20])),
         ("Jars twenty-one to thirty", _species_items(by_adj[20:])),
         ("Mechanisms", [(e["title"], epage(e)) for e in MECHANISM_PAGES]),
-        ("What the list leaves out", [("What moves, and what the list leaves out", summary)]),
+        ("The answer", [
+            ("Which one do you least want it to be", ledger_page),
+            ("What moves, and what the list leaves out", summary)]),
     ]
     # Chapter 2: Wagler's pit viper alone
     ch2 = [
@@ -679,7 +683,7 @@ from two independent directions. What it cannot do is tell you your odds.</p>
 </section>""")
 
 
-PER_STD_PAGE = 5
+PER_STD_PAGE = 4
 
 
 def standard_list(lo, hi, part, nparts):
@@ -694,11 +698,23 @@ def standard_list(lo, hi, part, nparts):
             badge = f'<span class="stdmove up">&uarr; rises to {new_r}</span>'
         else:
             badge = f'<span class="stdmove down">&darr; falls to {new_r}</span>'
+        if d["anchored"]:
+            basis, bcls = "clinical", "t-brk"
+        elif not d["borrowed"]:
+            basis, bcls = "anchored k", "t-inf"
+        else:
+            basis, bcls = "borrowed k", "t-non"
         entries += f"""<div class="stdentry">
 <div class="stdhead"><span class="stdrank">{s['rank']}</span>
 <span class="stdname">{s['name']}</span>
-<span class="stdfig">{d['murine']:g} mg/kg &middot; {d['delivered']:.1f} mg delivered
-&middot; {d['ratio']:.1f} lethal doses a bite</span>{badge}</div>
+<span class="stdfig">{d['murine']:g} mg/kg murine</span>{badge}</div>
+<div class="stdcalc">
+<span><b>{d['naive']:.1f}</b> mg naive &times;70</span>
+<span>&times; k <b>{d['k']:.2f}</b></span>
+<span>= <b>{d['hld']:.2f}</b> mg human lethal dose</span>
+<span>{d['delivered']:.1f} mg delivered</span>
+<span class="stdratio">{d['ratio']:.1f} lethal doses a bite</span>
+<span class="tier {bcls}">{basis}</span></div>
 <p class="small">{ANNOT[s['name']]}</p></div>"""
     if part == 1:
         head = ('<p class="kicker">The ranking as it is usually published</p>\n'
@@ -707,8 +723,10 @@ def standard_list(lo, hi, part, nparts):
                 'smallest first, which is how every version of the "most venomous snakes" list '
                 'is built. Under each entry is what that position captures, what it misses, and '
                 'why the species moves once delivered dose and human mechanism are admitted. '
-                'The delivered figure appears in no published version of this list, and it is '
-                'the thing most of the movement is made of.</p>')
+                'Each entry carries the whole derivation: the murine figure, what it gives when '
+                'scaled naively to seventy kilograms, the mechanism correction, the human '
+                'lethal dose that falls out, the dose a wet bite delivers, and the ratio of '
+                'the last two. None of it appears in any published version of this list.</p>')
     else:
         head = (f'<p class="kicker">The ranking as it is usually published, '
                 f'{part} of {nparts}</p>\n<h2>Ranks {lo+1} to {hi}</h2>')
@@ -857,16 +875,16 @@ def ledger_page():
                  f'<td><span class="tier {CONF[conf]}">{conf}</span></td></tr>')
     return f"""<section class="page">
 {run('The ledger', TITLE)}
-<p class="kicker">Thirty jars, and one of them will bite you <span class="wip">Work in progress</span></p>
+<p class="kicker">The chapter, in one table <span class="wip">Work in progress</span></p>
 <h2 style="font-size:26pt; margin-bottom:1.6mm;">Which one do you least want it to be</h2>
-<p class="lede" style="font-size:10.1pt; margin-bottom:0;">Thirty snakes in thirty jars. One
-will bite you, the bite is a wet one, and you do not get to choose which. Because every species
-bites exactly once, how often each is met in the world drops out of the question and what is
-left is the bite itself. Ranked by how many human lethal doses that bite delivers: the
-delivered dose divided by the human lethal dose derived on the preceding pages, so that
-toxicity and volume trade against each other. The murine column reports only the first of those
-two. The burden column is the order these thirty take when ranked by how many people they
-actually kill. All three disagree, and that is the argument.</p>\n<p class="small wipnote"><b>This list is in progress.</b> The order is generated from the derivation in the preceding pages rather than written by hand, and several of its inputs are not yet on a sourced footing: a third of the venom yields are estimates, the correction factor for half the mechanisms is borrowed rather than anchored, and the model is known to over-predict death where it can be checked. Individual positions should be treated as provisional. The method, and where it fails, are set out on pages before this one.</p>
+<p class="lede" style="font-size:10.1pt; margin-bottom:0;">Thirty species have now been taken
+one at a time, with the reasons for each. This is where they come out. The bite is a wet one
+and you do not get to choose the jar, so how often a species is met in the world drops out and
+what is left is the bite itself: the dose it delivers divided by the human lethal dose derived
+earlier, which lets toxicity and volume trade against each other. The murine column reports
+only the first of those two, and the burden column is the order these same thirty take when
+ranked by how many people they actually kill. All three disagree, and the disagreement is the
+argument of the chapter.</p>\n<p class="small wipnote"><b>This list is in progress.</b> The order is generated from the derivation in the preceding pages rather than written by hand, and several of its inputs are not yet on a sourced footing: a third of the venom yields are estimates, the correction factor for half the mechanisms is borrowed rather than anchored, and the model is known to over-predict death where it can be checked. Individual positions should be treated as provisional. The method, and where it fails, are set out on pages before this one.</p>
 <table class="ledger">
 <thead><tr><th>#</th><th>Species</th><th>LD per<br>bite</th><th>Murine</th><th>Burden</th>
 <th>Death,<br>untreated</th><th>Treated<br>&lt;6 h</th>
@@ -969,8 +987,9 @@ supply, all at once.</p>
 <p class="small">What it does establish is narrower and still decisive. Where a venom's lethal
 mechanism in humans is coagulopathic, the murine figure understates it, and the species that
 actually kills people sits well down the murine list. The brown snake is third on the murine
-ranking and second on the adjusted one. On the only ledger that counts bodies, it is first by a
-distance.</p>
+ranking and seventeenth once the question is what a single wet bite delivers. On the only
+ledger that counts bodies, it is first by a distance, and the gap between those three numbers
+is made of encounter rate rather than venom.</p>
 
 <h3>And where treatment decides it</h3>
 <p class="small">The krait makes the opposite point from outside Australia. In Myanmar, onset of
