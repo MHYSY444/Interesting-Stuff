@@ -173,8 +173,6 @@ SPECIES = [
             "envenomed people [Bar12].",
             "Low venom yield matters less here than for any other snake on the list, because "
             "the procoagulant acts catalytically.",
-            "Systemic envenoming in 88 per cent of 149 definite bites, severe in 38 per cent "
-            "[Asp14]; over a quarter collapse, usually within the hour [Asp31].",
         ],
     ),
     dict(
@@ -1032,6 +1030,16 @@ SPECIES = [
 ]
 
 REFERENCES = [
+    ("Avi25", "Afroz A, Jackson TNW, Watt AD. Trends in injury hospitalisations due to contact "
+              "with snakes in Australia, 2002 to 2020: a registry data analysis for the "
+              "Australian Venomous Injuries Project (AVIP). PLoS Negl Trop Dis. "
+              "2025;19(12):e0013763."),
+    ("Asp20", "Johnston CI, Ryan NM, Page CB, Buckley NA, Brown SGA, O'Leary MA, Isbister GK. "
+              "The Australian Snakebite Project, 2005&ndash;2015 (ASP-20). Med J Aust. "
+              "2017;207(3):119&ndash;125."),
+    ("Gol02", "Gold BS, Dart RC, Barish RA. Bites of venomous snakes. N Engl J Med. "
+              "2002;347(5):347&ndash;356. Dry-bite proportions as cited in the Toxicon review "
+              "of dry bites."),
     ("Who16", "World Health Organization Regional Office for South-East Asia. Guidelines for "
               "the management of snakebites. 2nd ed. New Delhi: WHO; 2016."),
     ("Mir06", "Mirtschin PJ, Dunstan N, Hough B, et al. Venom yields from Australian and some "

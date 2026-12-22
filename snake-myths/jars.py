@@ -51,7 +51,8 @@ JARS_NOTE = {
  "failure.",
 "Eastern brown snake":
  "The most awkward entry in the book. It kills more Australians than anything else and "
- "envenoms 88 per cent of the people it bites [Asp14], yet it ranks seventeenth, because a wet "
+ "envenoms between 45 and 88 per cent of those it bites depending on how they are "
+ "counted [Asp14, Avi25]. It still ranks seventeenth, because a wet "
  "bite delivers about 1 mg against a human lethal dose of about 1 mg. One lethal dose, no "
  "margin either way. What makes it Australia's leading killer is encounter and envenoming "
  "rate, and the jar removes both by construction. See its case record.",

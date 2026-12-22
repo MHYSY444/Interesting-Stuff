@@ -387,6 +387,7 @@ def chapter_plan():
             ("What a person is worth in mice", derive_method),
             ("How many lethal doses are in one bite", derive_table),
             ("The model predicts more deaths than happen", derive_check),
+            ("How often a bite is a bite at all", dry_bite),
             ("Which one do you least want it to be", ledger_page),
             ("What a human figure would have to be built from", human_estimate),
             ("What actually kills people", what_kills),
@@ -774,6 +775,66 @@ it.</p>
 not lethal, so they are not on it.</p>
 </div>
 {foot('The standard list')}
+</section>""")
+
+
+def dry_bite():
+    rows = [
+        ("Brown snakes", "4,416", "2,008", "45%", "Australia, hospitalisations [Avi25]"),
+        ("Brown snakes", "149", "136", "88%", "Australia, <i>definite</i> bites only [Asp14]"),
+        ("Tiger snakes", "1,187", "736", "62%", "Australia, hospitalisations [Avi25]"),
+        ("Taipans", "151", "95", "63%", "Australia, hospitalisations [Avi25]"),
+        ("Death adders", "279", "151", "54%", "Australia, hospitalisations [Avi25]"),
+        ("Black snakes", "1,548", "668", "43%", "Australia, hospitalisations [Avi25]"),
+        ("Sea snakes", "106", "55", "52%", "Australia, hospitalisations [Avi25]"),
+        ("All Australian", "10,291", "4,529", "44%", "Australia, hospitalisations [Avi25]"),
+    ]
+    body = "".join(f'<tr><td class="lnm">{a}</td><td class="lp">{b}</td>'
+                   f'<td class="lp">{c}</td><td class="lp"><b>{d}</b></td>'
+                   f'<td class="lh">{e}</td></tr>' for a, b, c, d, e in rows)
+    return attach_refs(f"""<section class="page">
+{run('The dry bite', CURRENT_PART[0])}
+<p class="kicker">The variable the jars question removes</p>
+<h2>How often a bite is a bite at all</h2>
+<p class="lede" style="font-size:10.4pt;">Thirty snakes in thirty jars assumes the bite is a
+wet one, which is the only way to compare venoms rather than temperaments. In the world that
+assumption is wrong a great deal of the time, and the proportion varies more between species
+than almost anything else in this book. This page puts the variable back.</p>
+
+<div class="cols2">
+<h3>The general figure</h3>
+<p class="small">The World Health Organization gives dry bites as ranging from 5 to 80 per
+cent depending on species, and notes that about half of all venomous snakebites produce no
+envenoming at all [Who16]. The mechanism is partly mechanical and partly behavioural: a snake
+may fail to engage both fangs, or may meter what it releases. Adults inject on average about
+45 per cent of the gland's contents in a first bite [Who16].</p>
+<p class="small">By broad group, the proportions that are dry run near 50 per cent for coral
+snakes, around 25 per cent for pit vipers, and as high as 80 per cent for some sea snakes
+[Gol02]. Roughly 45 to 50 per cent of bites by most cobras deliver nothing. At the other
+extreme the black mamba is reported as very nearly always envenoming, with dry bites almost
+unknown, which is consistent with a large gland, long fangs and a defensive strike that
+commits.</p>
+<p class="small">Those numbers run in the opposite direction to potency. The sea snakes carry
+some of the most toxic venoms measured and deliver nothing most of the time; the mamba's venom
+is unremarkable by Australian standards and arrives on almost every occasion.</p>
+
+<h3>The denominator problem</h3>
+<p class="small">Australian figures are the best in the world and they disagree with each
+other, because they count different things.</p>
+<table class="ledger" style="font-size:7.4pt;">
+<thead><tr><th>Group</th><th>Bites</th><th>Envenomed</th><th>Rate</th><th>Source</th></tr>
+</thead><tbody>{body}</tbody></table>
+<p class="small" style="margin-top:2mm;">The two brown snake rows are the same animal. The 88
+per cent comes from bites confirmed to species by an expert or by venom assay; the 45 per cent
+comes from every hospitalisation coded as contact with a brown snake. The registry's own
+authors say identification is unlikely to be definitive and that their data include dry bites,
+stick bites and contact with non-venomous snakes [Avi25].</p>
+<p class="small">Neither figure is wrong. A bite confirmed by venom in the blood is a bite that
+delivered venom, so the high number is partly a definition. The honest statement is that
+somewhere between two and nine of every ten brown snake bites envenom the patient, and that the
+spread is a fact about record-keeping rather than about snakes.</p>
+</div>
+{foot('The dry bite')}
 </section>""")
 
 
@@ -1257,6 +1318,110 @@ def refs_pages():
     return ""
 
 
+PROBLEMS = [
+ ("The ranking", [
+  ("The model over-predicts death wherever it can be checked",
+   "Converted to a probability, lethal doses per bite comes out too high in 13 of the 23 "
+   "species where a clinical figure exists to compare it with, median 1.6 times and worst at "
+   "six. Two causes: published delivered doses are means of a badly skewed distribution, so "
+   "the mean bite is not the typical bite; and &ldquo;estimated human fatal dose&rdquo; has no "
+   "common definition in the clinical literature, some authors meaning the smallest dose known "
+   "to have killed and others a dose at which death is likely."),
+  ("A third of the venom yields are estimates",
+   "Ten of the thirty species have no published milking yield that could be found, and carry "
+   "a figure chosen by analogy with a related species. Since the ranking is delivered dose "
+   "divided by lethal dose, those ten positions rest on a number nobody measured. The monocled "
+   "cobra is fourth on the list and has the worst-sourced yield in the table."),
+  ("Half the correction factors are borrowed rather than anchored",
+   "Six mechanism classes have a k calibrated against a species with a published human lethal "
+   "dose. The other six take the k of a related class, scaled by a judgement. Every species in "
+   "a borrowed class inherits that judgement."),
+  ("The eastern brown anchors its own correction factor",
+   "It supplies the k for group C procoagulant venoms, and is then ranked using it. Its ratio "
+   "of almost exactly one is therefore partly an artefact of the calibration rather than an "
+   "independent result."),
+  ("A catalytic procoagulant does not obey a dose threshold",
+   "The model assumes death is a dose phenomenon. A prothrombin activator is not consumed as "
+   "it works, so a quantity below a nominal lethal dose can still strip the circulation of "
+   "fibrinogen. For the brown snakes and the taipans the arithmetic is probably too kind, and "
+   "no mechanism-specific adjustment has been made."),
+  ("Four species are ranked on mechanism with no clinical record at all",
+   "Dubois&rsquo;, Peron&rsquo;s, the yellow-bellied sea snake and the black-banded sea krait "
+   "have no documented human envenoming between them. They are placed on venom composition and "
+   "estimated yield, and marked at no confidence, but they are placed."),
+ ]),
+ ("The evidence", [
+  ("Seven references have not been checked against the originals",
+   "[Tnk16], [Tnk19], [Tak91], [Scn25] and [Cha19] are carried over from the calliotoxin "
+   "analysis and marked &ldquo;as cited in&rdquo;. [Arr] has authors and title but no journal "
+   "or year. [Kra24] carries an unverified author list. They are listed in the open questions "
+   "as well as here."),
+  ("Published murine figures disagree with each other by up to fivefold",
+   "The common krait is given as 0.09 and as 0.50 mg/kg subcutaneous by different sources, on "
+   "one of the most medically important snakes alive. The book picks one figure per species "
+   "and the ranking inherits that choice."),
+  ("One LD50 is applied to species spanning continents",
+   "The saw-scaled viper figure is a single number for an animal whose Sri Lankan population "
+   "killed nobody in an authenticated series of forty-eight bites, while populations in India "
+   "and West Africa are among the leading causes of snakebite death. The authors of that "
+   "series suggest it may not be the same subspecies [Gna12]."),
+  ("Envenoming rates depend on who is counting",
+   "The same Australian species returns 88 per cent envenoming on definite bites and 45 per "
+   "cent on coded hospitalisations [Asp14, Avi25]. Earlier drafts of this book quoted the "
+   "higher figure without its denominator."),
+  ("Membership of the list was decided in 1979",
+   "The thirty are the species a Melbourne laboratory could obtain venom from, plus eleven "
+   "added here. That is why Australian elapids crowd it. The additions are chosen by the "
+   "author and are no more principled a selection."),
+ ]),
+ ("The book", [
+  ("Chapter one is the book",
+   "Eighty-nine pages against three and twelve for chapters two and three. The division into "
+   "two sections is a label rather than a structure, and the chapter dividers promise an "
+   "architecture the book does not have."),
+  ("Sixteen pages pass before the first snake",
+   "And four complete enumerations of the same thirty species, across nine pages of table, "
+   "before any of them is described."),
+  ("The mechanism pages sit seventy pages after the argument that needs them",
+   "Long-chain against short-chain, presynaptic against postsynaptic, and erabutoxin are the "
+   "justification for the correction factors used near the front. They are placed near the "
+   "back."),
+  ("The criterion changed three times",
+   "The ranking has been built on murine potency, then on burden, then on untreated outcome, "
+   "and now on lethal doses per wet bite. Material written under earlier criteria has been "
+   "revised in place rather than rewritten, and the seams show."),
+ ]),
+]
+
+
+def problems(groups, part, nparts):
+    def block(items):
+        return "".join(f'<h3>{t}</h3><p class="small">{b}</p>' for t, b in items)
+    secs = ""
+    for head, items in groups:
+        secs += f'<div class="sect" style="margin-top:3.4mm;">{head}</div>{block(items)}'
+    if part == 1:
+        head = ('<p class="kicker">Appendix &middot; what is wrong with this book</p>\n'
+                '<h2>Known problems</h2>\n'
+                '<p class="small" style="margin-bottom:0;">Every one of these is a reason to '
+                'trust some part of this book less. They are collected here rather than left '
+                'scattered through it, so that a reader can find them without taking the '
+                'author&rsquo;s word for where they are.</p>')
+    else:
+        head = (f'<p class="kicker">Appendix &middot; what is wrong with this book, '
+                f'{part} of {nparts}</p>\n<h2>Known problems, continued</h2>')
+    return attach_refs(f"""<section class="page">
+{run('Appendix', TITLE)}
+{head}
+<div class="cols2" style="margin-top:3mm;">{secs}</div>
+{foot('Appendix')}
+</section>""")
+
+
+def problem_pages():
+    return [problems(PROBLEMS[:1], 1, 2), problems(PROBLEMS[1:], 2, 2)]
+
+
 def appendix():
     """The research programme and the caveats, from the calliotoxin analysis."""
     return attach_refs(f"""<section class="page">
@@ -1428,7 +1593,7 @@ def build_html():
             for title, render in items:
                 pages.append(render())
     CURRENT_PART[0] = TITLE
-    pages += [appendix(), back_matter()]
+    pages += problem_pages() + [appendix(), back_matter()]
     doc = f"""<!DOCTYPE html>
 <html lang="en-GB">
 <head>

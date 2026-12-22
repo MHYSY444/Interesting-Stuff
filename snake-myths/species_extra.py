@@ -2066,9 +2066,15 @@ Project between 2004 and 2012, systemic envenoming occurred in 136, or 88 per ce
 thirteen patients were not envenomed [Asp14]. Severe envenoming &mdash; collapse, hypotension,
 seizure, cardiac arrest, major haemorrhage, thrombotic microangiopathy or death &mdash;
 occurred in 51 patients, or 38 per cent [Asp14].</p>
-<p class="small">Those are not the numbers of a snake that usually misses. They are the highest
-envenoming proportion for any species in this book for which a comparable prospective series
-exists.</p>
+<p class="small">That figure needs its denominator stated, because this book used it for a
+while without one. A definite bite is one confirmed to species by an expert or by venom assay,
+and a bite with venom in the blood is by construction a bite that delivered venom. Counted the
+other way, across 4,416 Australian hospitalisations coded as contact with a brown snake, 2,008
+showed envenoming: about 45 per cent [Avi25].</p>
+<p class="small">The truth is bracketed rather than settled. Somewhere between two and nine of
+every ten brown snake bites envenom the patient. Even the low end is not the behaviour of a
+snake that usually misses, and the dry-bite defence does not survive either figure &mdash; but
+88 per cent on its own overstates it.
 
 <h3>The hour that decides it</h3>
 <p class="small">Of 1,259 envenomed people recruited to the project between 2005 and 2020, 157
