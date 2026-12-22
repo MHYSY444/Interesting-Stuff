@@ -410,6 +410,8 @@ def chapter_plan():
                     [x["title"] for x in s["extra"]].index(e["title"])])))
         return items
     epage = lambda e: (lambda: essay_page(e))
+    _by_name = {s["name"]: s for s in SPECIES}
+    _named = lambda names: [_by_name[n] for n in names]
     # Chapter 1: species pages run in the JARS-rank order, 1 to 20
     by_adj = sorted(SPECIES, key=lambda s: JARS[s["rank"]])
     ch1 = [
@@ -426,12 +428,21 @@ def chapter_plan():
             ("What a human figure would have to be built from", human_estimate),
             ("What actually kills people", what_kills),
             ("Why elapids crowd the list and vipers are missing", why_elapids)]),
-        ("The first ten jars", _species_items(by_adj[:10])),
-        ("Jars eleven to twenty", _species_items(by_adj[10:20])),
-        ("Jars twenty-one to thirty", _species_items(by_adj[20:])),
-        ("Fearsome reputation, mild reality", [
+        ("The top ten", [("Ten snakes, in order", open_top_ten)]
+                        + _species_items(_named(TOP_TEN))),
+        ("Just outside the ten", [("Dangerous, and not in the ten", open_outside)]
+                        + _species_items(_named(OUTSIDE_TEN))),
+        ("Potent in a mouse, mild in a person",
+                        [("Snakes with low murine LD50s that are not extremely "
+                          "dangerous to humans", open_lowld50)]
+                        + _species_items(_named(LOW_LD50_MILD))),
+        ("Bad reputations that rarely kill", [
             ("The snakes nobody has been killed by", reputation_1),
-            ("The model promotes them anyway", reputation_2)]),
+            ("The model promotes them anyway", reputation_2)]
+                        + _species_items(_named(BAD_REPUTATION))),
+        ("Too little known to place",
+                        [("Four that the record cannot rank", open_unknown)]
+                        + _species_items(_named(TOO_LITTLE_KNOWN))),
         ("Mechanisms", [(e["title"], epage(e)) for e in MECHANISM_PAGES]
                         + [("Ours is not the receptor the assay used", the_receptor),
                            ("Trading one paralysis for another", traded_paralysis)]),
@@ -1041,6 +1052,51 @@ ventilator.</p>
 </section>""")
 
 
+# ---------------------------------------------------- the revised arrangement
+# The ordering built in chapter one is defensible for about ten species and is
+# noise below that, so only the ten are numbered.  The rest are grouped by what
+# is actually wrong with their murine figure.
+TOP_TEN = [
+    "Coastal taipan", "Black mamba", "Inland taipan", "Many-banded krait",
+    "King cobra", "Malayan krait", "Common krait", "Cape cobra",
+    "Eastern brown snake", "Common death adder",
+]
+OUTSIDE_TEN = [
+    "Beaked sea snake", "Tiger snakes", "Eastern diamondback rattlesnake",
+    "Saw-scaled viper",
+]
+LOW_LD50_MILD = [
+    "Dubois' sea snake", "Yellow-bellied sea snake", "Peron's sea snake",
+    "Black-banded sea krait", "Monocled cobra", "Indian cobra", "Russell's viper",
+]
+BAD_REPUTATION = [
+    "Red-bellied black snake", "Mulga snake", "Lowland copperhead", "Gwardar", "Dugite",
+]
+TOO_LITTLE_KNOWN = [
+    "Banded krait", "Rough-scaled snake", "Spotted black snake", "Collett's snake",
+]
+
+SECTION_OF = {}
+for _i, _n in enumerate(TOP_TEN, start=1):
+    SECTION_OF[_n] = ("top", _i)
+for _n in OUTSIDE_TEN:
+    SECTION_OF[_n] = ("outside", None)
+for _n in LOW_LD50_MILD:
+    SECTION_OF[_n] = ("lowld50", None)
+for _n in BAD_REPUTATION:
+    SECTION_OF[_n] = ("reputation", None)
+for _n in TOO_LITTLE_KNOWN:
+    SECTION_OF[_n] = ("unknown", None)
+
+SECTION_LABEL = {
+    "top":        "The top ten",
+    "outside":    "Just outside the ten",
+    "lowld50":    "Potent in a mouse, mild in a person",
+    "reputation": "Bad reputations that rarely kill",
+    "unknown":    "Too little known to place",
+}
+
+
 def species_page(s):
     rows = "".join(
         f'<tr><td class="lbl">{lbl}</td><td class="val">{val}</td>'
@@ -1049,15 +1105,18 @@ def species_page(s):
     adj = JARS[s["rank"]]
     direction = ("hold" if adj == s["rank"] else "up" if adj < s["rank"] else "down")
     shift = shift_text(s["rank"])
-    if adj == s["rank"]:
-        kicker = f"Jar {adj} of 30 (murine rank unchanged)"
+    sec, pos = SECTION_OF[s["name"]]
+    if pos is not None:
+        kicker = f"Number {pos} of ten (murine rank {s['rank']} of 30)"
+        head = f"{pos:02d} &middot; {s['name']}"
     else:
-        kicker = f"Jar {adj} of 30 (from murine rank {s['rank']})"
+        kicker = f"{SECTION_LABEL[sec]} (murine rank {s['rank']} of 30)"
+        head = s["name"]
     animal = "".join(f'<p class="small">{p}</p>' for p in s["animal"])
     reason = "".join(f'<p class="small">{p}</p>' for p in s["reason"])
     points = "".join(f"<li>{p}</li>" for p in s["points"])
     return f"""<section class="page sp">
-{run(f'{adj:02d} &middot; {s["name"]}', CURRENT_PART[0])}
+{run(head, CURRENT_PART[0])}
 <p class="kicker">{kicker}</p>
 <h2>{s['name']}</h2>
 <p class="binom">{s['binomial']}</p>
@@ -1307,13 +1366,29 @@ def contents():
                         pagenum += 1
                         entries.append((ti, pagenum))
                     box(label, entries)
-        bm = [pagenum + i for i in range(1, 6)]
+        # Count the tail from the builders themselves.  This was hardcoded at five
+        # pages and silently went wrong as the appendices grew.
+        n_prob = len(problem_pages())
+        n_fry = len(fry_pages())
+        n_back = back_matter().count('<section class="page"')
+        bm = []
+        for i in range(n_prob):
+            bm.append(("Known problems" if i == 0 else "Known problems, continued",
+                       pagenum + 1 + i))
+        pagenum += n_prob
+        bm.append(("A study that has not been done", pagenum + 1))
+        pagenum += 1
+        for i in range(n_fry):
+            bm.append(("Bryan Fry, rated" if i == 0 else "Bryan Fry, rated, continued",
+                       pagenum + 1 + i))
+        pagenum += n_fry
+        for i in range(n_back):
+            bm.append(("Cited throughout" if i == 0 else "Open questions, continued",
+                       pagenum + 1 + i))
+        pagenum += n_back
         items.append(('<div class="csec">End matter</div>', 2))
-        box("Appendices and references",
-            [("Known problems", bm[0]), ("Known problems, continued", bm[1]),
-             ("A study that has not been done", bm[2]),
-             ("Cited throughout", bm[3]), ("Open questions", bm[4])])
-        return items, bm[4]
+        box("Appendices and references", bm)
+        return items, pagenum
 
     n = 1
     for _ in range(5):               # settle the page count against itself
@@ -1873,6 +1948,198 @@ happened to the snake at the top of the list.</p>
 </div>
 {foot('Fearsome reputation, mild reality')}
 </section>""")
+
+
+def _opener(kicker, title, standfirst, blocks, head):
+    body = "".join(f'<h3>{h}</h3><p class="small">{t}</p>' for h, t in blocks)
+    return attach_refs(f"""<section class="page">
+{run(head, TITLE)}
+<p class="kicker">{kicker}</p>
+<h2>{title}</h2>
+<p class="small" style="margin-bottom:3.5mm;">{standfirst}</p>
+<div class="cols2">{body}</div>
+{foot(head)}
+</section>""")
+
+
+def open_top_ten():
+    return _opener(
+        "The top ten &middot; the question answered as far as it can be",
+        "Ten snakes, in order",
+        "Thirty jars, one bite, no treatment: these are the ten you least want to open. "
+        "They are ordered by the proportion of untreated bites that end in death where that "
+        "is on record, with delivered dose and mechanism deciding where it is not. Below "
+        "about the tenth the evidence stops supporting an order at all, so the remaining "
+        "twenty are grouped rather than ranked.",
+        [("What puts a snake here",
+          "Either a documented untreated case fatality above roughly a third, or a venom "
+          "that delivers many lethal doses by a mechanism that kills fast and does not "
+          "reverse. Most of the ten satisfy both."),
+         ("Why the order stops at ten",
+          "Ranked against untreated outcome, the arrangement built in chapter one holds "
+          "near the top and falls apart below it. Positions eleven to thirty are separated "
+          "by differences smaller than the error in the venom yields they are computed "
+          "from, and several of them invert the clinical record outright."),
+         ("The one placed without a record",
+          "The inland taipan is third on inference rather than evidence. About twelve bites "
+          "are on record and every patient was treated and lived. It is here because its "
+          "venom architecture is the coastal taipan&rsquo;s, which kills 80 to 90 per cent "
+          "of untreated patients, and because it delivers more lethal doses in a wet bite "
+          "than anything else on the list. Nobody knows what it does untreated."),
+                  ("What this ordering is not",
+          "It is not a ranking of which snakes kill the most people. Russell&rsquo;s viper "
+          "and the saw-scaled viper kill more human beings than everything in this top ten "
+          "combined, and neither appears in it, because killing many people is a matter of "
+          "how often a snake meets one."),
+         ("Why three kraits are here",
+          "The kraits deliver less venom than almost anything else in the ten &mdash; the "
+          "many-banded krait manages about one lethal dose in a wet bite, against the "
+          "coastal taipan&rsquo;s twenty-one. They are here because presynaptic blockade "
+          "destroys the nerve terminal rather than occupying a receptor. Nothing recovers "
+          "on its own, antivenom does not reverse what has already happened, and an "
+          "untreated patient suffocates. Dose is the wrong axis for this mechanism."),
+         ("What the ordering leaves out",
+          "Everything about meeting the snake. How common it is, whether it lives where "
+          "people do, how readily it bites, and how often it bites without injecting are "
+          "all held constant by the thirty-jars question, and all four are the reasons "
+          "actual death tolls look nothing like this list."),
+         ("What would move a species in or out",
+          "A documented series of untreated bites, which exists for almost none of them. "
+          "Most of the untreated percentages here come from old case material, from regions "
+          "without access to antivenom, or from the author&rsquo;s own reading of what "
+          "happens before treatment arrives. Any one of the ten could move several places "
+          "on a single good study.")],
+        "The top ten")
+
+
+def open_outside():
+    return _opener(
+        "Just outside the ten",
+        "Dangerous, and not in the ten",
+        "Four species that kill people reliably enough to be taken seriously and sit just "
+        "below the line. In each case something specific keeps them out, and it is worth "
+        "saying what.",
+        [("Beaked sea snake",
+          "Thirty to fifty per cent untreated, which would place it inside the ten. It is "
+          "excluded because the figure is pooled across what are now known to be two "
+          "convergent species, so nobody can say which animal it describes."),
+         ("Tiger snakes",
+          "Thirty to forty per cent untreated on a good Australian record. The entry merges "
+          "four forms whose published potencies span nearly threefold, so the single "
+          "position is an average of animals that differ."),
+         ("Eastern diamondback rattlesnake",
+          "Ten to twenty per cent untreated, with by far the largest venom yield of any "
+          "species here. Its harm is tissue destruction and amputation more often than "
+          "death, which is exactly the distinction the ranking quantity cannot see."),
+                  ("Saw-scaled viper",
+          "Ten to twenty per cent untreated, and probably the deadliest snake alive by body "
+          "count. One published figure covers populations whose clinical behaviour ranges "
+          "from an authenticated series with no deaths to a leading cause of snakebite "
+          "mortality."),
+         ("What the four have in common",
+          "Each is excluded for a defect in the evidence rather than for mildness. Two are "
+          "single names covering more than one animal, one merges four forms, and one does "
+          "its worst damage to tissue rather than to life. None of them is excluded because "
+          "a bite is safe."),
+         ("How firm the line is",
+          "Not very. The beaked sea snake and the common death adder are both recorded at "
+          "thirty to fifty per cent untreated; one is inside the ten and one is outside it, "
+          "separated by the quality of the record rather than by the venom. Read the ten as "
+          "a group of roughly fourteen with four of them flagged."),
+         ("Where the deaths actually are",
+          "Two of these four, the saw-scaled viper and, just below them, Russell&rsquo;s "
+          "viper, account for more human deaths than everything in the top ten put "
+          "together. That is the clearest demonstration in the book that per-bite lethality "
+          "and body count are different quantities measured on different things.")],
+        "Just outside the ten")
+
+
+def open_lowld50():
+    return _opener(
+        "Potent in a mouse, mild in a person",
+        "Snakes with low murine LD50s that are not extremely dangerous to humans",
+        "Seven species whose venom is among the most potent ever measured in a mouse and "
+        "which do not kill people at anything like the rate that implies. This is the "
+        "book&rsquo;s argument in its purest form: the assay is not wrong about the mouse.",
+        [("The four sea snakes",
+          "Dubois&rsquo; sea snake has the second lowest murine LD50 on the entire list, "
+          "0.044 mg/kg. Peron&rsquo;s, the yellow-bellied sea snake and the black-banded "
+          "sea krait are all below 0.12. Between the four of them there is no documented "
+          "human envenoming at all. Their venoms are refined against fish."),
+         ("The cobras",
+          "The monocled cobra and the Indian cobra have potent venoms and deliver many "
+          "lethal doses in a wet bite, and both kill only twenty to thirty per cent of "
+          "untreated patients. Much of the delivered venom is cytotoxic and destroys tissue "
+          "rather than killing, and human receptors are specifically resistant to the "
+          "alpha-neurotoxin fraction."),
+         ("Russell&rsquo;s viper",
+          "Potent, abundant and responsible for an enormous share of the world&rsquo;s "
+          "snakebite deaths, and still only fifteen to twenty-five per cent fatal "
+          "untreated. It kills through the kidneys and the pituitary, over days. Slow "
+          "deaths are survivable deaths."),
+                  ("The distinction being drawn",
+          "Not dangerous and rarely encountered are different claims, and so are not "
+          "dangerous and kills few people. Russell&rsquo;s viper is in this section and is "
+          "one of the most lethal animals on earth. What it is not is a snake whose single "
+          "bite is usually fatal."),
+         ("The pattern underneath",
+          "Three different reasons produce the same result. The sea snakes carry venom "
+          "shaped for fish, which a mammal is not. The cobras spend most of their venom "
+          "mass on tissue, and the one fraction aimed at the nervous system meets a human "
+          "receptor that has evolved to resist it. Russell&rsquo;s viper kills by a "
+          "mechanism slow enough to be outlived. None of these is visible in a figure that "
+          "records how much venom kills half a cage of mice."),
+         ("What it does to the 1979 list",
+          "Of the ten most potent venoms in that paper measured by the subcutaneous route, "
+          "several belong to animals with no human death on record anywhere. That is not a "
+          "flaw in the measurement. It is a measurement of something else, read as though "
+          "it were a measurement of danger to us."),
+         ("The one that does not fit here",
+          "The inland taipan has the lowest murine LD50 of all and has killed nobody, which "
+          "is the shape of every entry on this page. It is in the top ten instead, because "
+          "its twelve recorded bites were all treated and because its venom is built like "
+          "the coastal taipan&rsquo;s. That is an argument from mechanism, and it is the "
+          "weakest placement in the book.")],
+        "Potent in a mouse, mild in a person")
+
+
+def open_unknown():
+    return _opener(
+        "Too little known to place",
+        "Four that the record cannot rank",
+        "These four are on the list because a Melbourne laboratory held their venom in "
+        "1979. The clinical literature on them is too thin to place them anywhere, and the "
+        "positions the model computes for them are arithmetic rather than knowledge.",
+        [("Banded krait",
+          "Twenty to thirty per cent untreated on weak evidence. The largest krait and the "
+          "least potent, markedly reluctant to bite even when handled roughly."),
+         ("Rough-scaled snake",
+          "Ten to twenty per cent untreated, which is comparable to the saw-scaled viper, "
+          "and the model places it twenty-ninth of thirty. That inversion is not a close "
+          "call; it is a yield estimate overwhelming a clinical figure."),
+         ("Spotted black snake and Collett&rsquo;s snake",
+          "A handful of recorded bites between them, fewer than five for Collett&rsquo;s. "
+          "No deaths, which given those denominators means nothing in either direction."),
+                  ("Why they are not simply cut",
+          "Because their presence is the evidence. A list of the world&rsquo;s most "
+          "venomous snakes that contains four animals nobody can say anything about is a "
+          "list assembled by venom availability, and removing them would hide that."),
+         ("What would settle any of them",
+          "Very little, and that is the point. A few dozen documented bites with recorded "
+          "outcomes would place all four within a year. None of these species is rare in "
+          "the sense of being endangered; they are rare in the sense of living where few "
+          "people are bitten and fewer are written up."),
+         ("The same defect, higher up",
+          "The inland taipan has about twelve bites on record and sits third in this "
+          "book&rsquo;s ordering. Collett&rsquo;s snake has fewer than five and sits here. "
+          "The difference in the evidence is a factor of two or three. The difference in "
+          "treatment is the whole structure of the list, and it comes from the potency "
+          "figure rather than from anything anyone has observed in a person."),
+         ("Absence of deaths is not evidence of safety",
+          "Nor is it evidence of danger. With denominators this small the correct answer is "
+          "that nothing is known, and the discipline this section is trying to keep is "
+          "saying so rather than letting an arithmetic rank stand in for an observation.")],
+        "Too little known to place")
 
 
 def problems(groups, part, nparts):
