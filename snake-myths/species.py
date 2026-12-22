@@ -1348,4 +1348,9 @@ REFERENCES = [
               "Thiel J, op den Brouw B, Vonk FJ, Kini RM, Nazir J, Fry BG, Richardson MK. "
               "Widespread evolution of molecular resistance to snake venom alpha-neurotoxins "
               "in vertebrates. Toxins. 2020;12(10):638."),
+    ("Gla25", "Glanville J, Bellin M, Pletnev S, Zhang B, Andrade JC, Kim S, Tsao D, "
+              "Verardi R, Bedi R, Liao S, Newland R, Bayless NL, Youssef S, Tully ES, "
+              "Bylund T, Kim S, Hirou H, Liu T, Kwong PD. Snake venom protection by a "
+              "cocktail of varespladib and broadly neutralizing human antibodies. Cell. "
+              "2025. doi:10.1016/j.cell.2025.03.050."),
 ]

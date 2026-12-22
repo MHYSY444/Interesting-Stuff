@@ -155,6 +155,18 @@ ul.pts li::before { content: "\\2192"; position: absolute; left: 0; top: 0; colo
 .frycite { font-size: 7.1pt; line-height: 1.26; margin: 0 0 0.9mm 0; color: #2b2b2b; }
 .rubric { display: block; font-weight: 400; font-style: italic; font-size: 7pt;
           color: #6f6a5e;}
+.twolists { display: grid; grid-template-columns: 1fr 1fr; gap: 7mm; margin-top: 2mm; }
+.twolists table { width: 100%; border-collapse: collapse; }
+.tlhead { font-weight: 600; font-size: 8.4pt; letter-spacing: 0.4pt;
+          text-transform: uppercase; color: var(--muted);
+          border-bottom: 0.6pt solid var(--ink); padding-bottom: 1mm; margin-bottom: 1.2mm; }
+.tlrank { width: 7mm; font-size: 7.2pt; color: #8a8375; text-align: right;
+          padding: 0.42mm 1.6mm 0.42mm 0; font-variant-numeric: tabular-nums;
+          vertical-align: baseline; }
+.tlrank.on { color: var(--rust); font-weight: 700; }
+.tlname { font-size: 7.6pt; line-height: 1.22; padding: 0.42mm 0; vertical-align: baseline; }
+.tlsec { font-size: 6.9pt; font-weight: 600; letter-spacing: 0.2pt; color: var(--moss);
+         padding: 1.9mm 0 0.7mm 0; border-top: 0.3pt solid var(--rule); }
 .refs { font-size: 9.2pt; line-height: 1.45; }
 .pagerefs { position: absolute; left: 18mm; right: 18mm; bottom: 13.5mm;
             border-top: 0.5pt solid var(--rule); padding-top: 1.6mm;
@@ -375,12 +387,13 @@ def attach_refs(html):
 CHAPTERS = [
     dict(
         section_num=1, section_title="LD50 is not accurate",
-        title="Thirty snakes in thirty jars",
-        blurb="One of them is going to bite you, and you do not get to choose which. Because "
-              "each bites exactly once, how often a species is met in the world cancels out, "
-              "and the only question left is what the bite does. Each page keeps the published "
-              "murine figure and asks where the species sits once the recipient is a human "
-              "being, counting what survivors are left with as well as who dies."),
+        title="Ten snakes, and twenty others",
+        blurb="Thirty jars, one bite, no treatment, and no choice about which jar. Because "
+              "each snake bites exactly once, how often a species is met in the world cancels "
+              "out and the only question left is what the bite does. Ten of the thirty can be "
+              "ordered by that question. The other twenty cannot, and they divide instead into "
+              "those the mouse assay overstates and those carrying a reputation their record "
+              "does not support."),
     dict(
         section_num=2, section_title="False danger",
         title="Wagler's pit viper",
@@ -416,6 +429,7 @@ def chapter_plan():
     by_adj = sorted(SPECIES, key=lambda s: JARS[s["rank"]])
     ch1 = [
         ("The measurement", [
+            ("What this book changes", two_lists),
             ("What LD50 measures", method),
             ("The paper the whole list comes from", the_route),
             ("What the assay does in a rat, and in you", four_bloods),
@@ -430,22 +444,17 @@ def chapter_plan():
             ("Why elapids crowd the list and vipers are missing", why_elapids)]),
         ("The top ten", [("Ten snakes, in order", open_top_ten)]
                         + _species_items(_named(TOP_TEN))),
-        ("Just outside the ten", [("Dangerous, and not in the ten", open_outside)]
-                        + _species_items(_named(OUTSIDE_TEN))),
-        ("Potent in a mouse, mild in a person",
-                        [("Snakes with low murine LD50s that are not extremely "
-                          "dangerous to humans", open_lowld50)]
-                        + _species_items(_named(LOW_LD50_MILD))),
-        ("Bad reputations that rarely kill", [
+        ("Dangerous to mice not to men",
+                        [("Twelve the assay overstates", open_lowld50)]
+                        + _species_items(_named(DANGEROUS_TO_MICE))),
+        ("Reputations larger than their fangs", [
             ("The snakes nobody has been killed by", reputation_1),
             ("The model promotes them anyway", reputation_2)]
-                        + _species_items(_named(BAD_REPUTATION))),
-        ("Too little known to place",
-                        [("Four that the record cannot rank", open_unknown)]
-                        + _species_items(_named(TOO_LITTLE_KNOWN))),
+                        + _species_items(_named(BIG_REPUTATIONS))),
         ("Mechanisms", [(e["title"], epage(e)) for e in MECHANISM_PAGES]
                         + [("Ours is not the receptor the assay used", the_receptor),
-                           ("Trading one paralysis for another", traded_paralysis)]),
+                           ("Trading one paralysis for another", traded_paralysis),
+                           ("Self-immunisation", self_immunisation)]),
         ("The answer", [
             ("Which one do you least want it to be", ledger_page),
             ("Three orderings, one list of snakes", summary)]),
@@ -861,7 +870,7 @@ def dry_bite():
 {run('The dry bite', CURRENT_PART[0])}
 <p class="kicker">The variable the jars question removes</p>
 <h2>How often a bite is a bite at all</h2>
-<p class="lede" style="font-size:10.4pt;">Thirty snakes in thirty jars assumes the bite is a
+<p class="lede" style="font-size:10.4pt;">Thirty jars and one bite assumes the bite is a
 wet one, which is the only way to compare venoms rather than temperaments. In the world that
 assumption is wrong a great deal of the time, and the proportion varies more between species
 than almost anything else in this book. This page puts the variable back.</p>
@@ -1061,39 +1070,29 @@ TOP_TEN = [
     "King cobra", "Malayan krait", "Common krait", "Cape cobra",
     "Eastern brown snake", "Common death adder",
 ]
-OUTSIDE_TEN = [
-    "Beaked sea snake", "Tiger snakes", "Eastern diamondback rattlesnake",
-    "Saw-scaled viper",
-]
-LOW_LD50_MILD = [
+DANGEROUS_TO_MICE = [
     "Dubois' sea snake", "Yellow-bellied sea snake", "Peron's sea snake",
-    "Black-banded sea krait", "Monocled cobra", "Indian cobra", "Russell's viper",
+    "Black-banded sea krait", "Beaked sea snake", "Tiger snakes", "Russell's viper",
+    "Monocled cobra", "Indian cobra", "Gwardar", "Lowland copperhead", "Dugite",
 ]
-BAD_REPUTATION = [
-    "Red-bellied black snake", "Mulga snake", "Lowland copperhead", "Gwardar", "Dugite",
-]
-TOO_LITTLE_KNOWN = [
-    "Banded krait", "Rough-scaled snake", "Spotted black snake", "Collett's snake",
+BIG_REPUTATIONS = [
+    "Rough-scaled snake", "Spotted black snake", "Collett's snake", "Mulga snake",
+    "Banded krait", "Red-bellied black snake", "Saw-scaled viper",
+    "Eastern diamondback rattlesnake",
 ]
 
 SECTION_OF = {}
 for _i, _n in enumerate(TOP_TEN, start=1):
     SECTION_OF[_n] = ("top", _i)
-for _n in OUTSIDE_TEN:
-    SECTION_OF[_n] = ("outside", None)
-for _n in LOW_LD50_MILD:
-    SECTION_OF[_n] = ("lowld50", None)
-for _n in BAD_REPUTATION:
+for _n in DANGEROUS_TO_MICE:
+    SECTION_OF[_n] = ("mice", None)
+for _n in BIG_REPUTATIONS:
     SECTION_OF[_n] = ("reputation", None)
-for _n in TOO_LITTLE_KNOWN:
-    SECTION_OF[_n] = ("unknown", None)
 
 SECTION_LABEL = {
     "top":        "The top ten",
-    "outside":    "Just outside the ten",
-    "lowld50":    "Potent in a mouse, mild in a person",
-    "reputation": "Bad reputations that rarely kill",
-    "unknown":    "Too little known to place",
+    "mice":       "Dangerous to mice not to men",
+    "reputation": "Reputations larger than their fangs",
 }
 
 
@@ -1194,10 +1193,10 @@ def adjusted_ranking():
     return f"""<section class="page">
 {run('The adjusted ranking', TITLE)}
 <p class="kicker">The result, before the reasoning</p>
-<h2>Thirty snakes, reordered for a human</h2>
+<h2>Ten in order, twenty in two groups</h2>
 <p class="lede" style="font-size:11pt; margin-bottom:2.5mm;">The standard ranking rescored
-against human rather than murine physiology. Thirteen of the twenty move; the reasoning for each
-is on that species' page.</p>
+against human rather than murine physiology, and then cut where the evidence stops supporting an
+order. The reasoning for each species is on its own page.</p>
 <div class="cols2">
 <table class="rank rank2">
 <tr><th>Adj</th><th>Species</th><th>Murine</th><th>Move</th></tr>
@@ -1310,7 +1309,7 @@ def contents():
 
     def assemble(n_contents):
         plan = chapter_plan()
-        names = {sp["name"] for sp in SPECIES}
+        names = set(TOP_TEN)   # only the ranked ten get their own heading
         pagenum = n_contents + 1     # cover = 1, then the contents pages
         items = []                   # (html, weight)
         last_section = None
@@ -1844,49 +1843,46 @@ from it inherits the preference without inheriting the caveat. The paired route 
 
 def reputation_1():
     return attach_refs(f"""<section class="page">
-{run('Fearsome reputation, mild reality', TITLE)}
-<p class="kicker">Fearsome reputation, mild reality &middot; one</p>
+{run('Reputations larger than their fangs', TITLE)}
+<p class="kicker">Reputations larger than their fangs &middot; one</p>
 <h2>The snakes nobody has been killed by</h2>
-<p class="small" style="margin-bottom:3.5mm;">Five of the thirty carry a public reputation out
-of all proportion to their clinical record, and they are not the ones with thin data. These are
-the best-evidenced species in the book. The record says they are not dangerous, and it says so
-with a denominator.</p>
+<p class="small" style="margin-bottom:3.5mm;">These eight are the mirror image of the previous
+section. Their murine figures are unremarkable &mdash; every one is above 1.3 mg/kg, and two
+are above six &mdash; and their human death records are thin or empty. What they have instead
+is a name.</p>
 
 <div class="cols2">
 <h3>Red-bellied black snake</h3>
 <p class="small">About a hundred documented bites and no deaths [Hen26]. One to two per cent
-untreated, which is a figure derived from a real series rather than inferred from mechanism. It
-is large, common across populated eastern Australia, conspicuously coloured and well known to
-everyone who lives there. It is also reluctant to bite and delivers a venom that is myotoxic
-and anticoagulant rather than neurotoxic or procoagulant. The lasting harm in survivors is
-weeks of muscle pain.</p>
+untreated, from a real series rather than from inference. Large, common across populated
+eastern Australia, unmistakably coloured, and known to everyone who lives there. It is also
+reluctant to bite, and its venom is myotoxic and anticoagulant rather than procoagulant or
+neurotoxic. Survivors get weeks of muscle pain.</p>
 
 <h3>Mulga snake</h3>
-<p class="small">Still widely called the king brown, which is the source of most of the
-trouble: it is not a brown snake, and the name borrows a reputation built by a different genus.
-It yields more venom than any other Australian snake, 180 mg in a milking, and that yield is
-why it is feared and why this book's model ranks it where it does. Tens of recorded bites, no
-deaths, five to ten per cent untreated.</p>
+<p class="small">Still widely called the king brown, which is most of the trouble: it is not a
+brown snake, and the name borrows a reputation built by another genus entirely. It yields more
+venom than any other Australian snake, 180 mg in a milking. Tens of recorded bites, no deaths,
+five to ten per cent untreated.</p>
 
-<h3>Lowland copperhead</h3>
-<p class="small">The name is imported. American copperheads are a different genus on a
-different continent, and the association does the Australian animal's reputation no favours.
-About one per cent untreated, a few recorded bites, no deaths, and survivors usually make a
-full recovery.</p>
+<h3>Banded krait</h3>
+<p class="small">The largest krait and the least potent of them, carrying a genus reputation
+earned by its smaller relatives. Markedly reluctant to bite even when handled roughly.</p>
 
-<h3>Gwardar and dugite</h3>
-<p class="small">Both are brown snakes, and both inherit the eastern brown's standing without
-having earned it. Each sits at about ten per cent untreated against the eastern brown's thirty
-to fifty. The dugite has tens of recorded bites and at most one death. Their clinical problem
-is kidney injury in a minority, not sudden collapse.</p>
+<h3>Rough-scaled, spotted black and Collett&rsquo;s snakes</h3>
+<p class="small">Three Australian species with almost no clinical literature between them;
+fewer than five recorded bites for Collett&rsquo;s. The rough-scaled snake is the one worth
+watching, at ten to twenty per cent untreated on a thin record.</p>
 
-<h3>What they have in common</h3>
-<p class="small">Not harmlessness &mdash; every one of them can put a person in hospital, and
-the mulga snake can put them on dialysis. What they share is that the gap between what people
-expect of them and what they do is the widest on the list, and that the gap is measured rather
-than assumed.</p>
+<h3>The two that are genuinely dangerous</h3>
+<p class="small">The saw-scaled viper and the eastern diamondback do not belong here on
+mildness and are not placed here for it. Each is ten to twenty per cent fatal untreated, and
+the saw-scaled viper kills more people than anything else alive. But that toll is earned by
+abundance and encounter rate, not by per-bite lethality, and the diamondback&rsquo;s worst harm
+is tissue loss and amputation rather than death. Measured one bite at a time, both are smaller
+than their names.</p>
 </div>
-{foot('Fearsome reputation, mild reality')}
+{foot('Reputations larger than their fangs')}
 </section>""")
 
 
@@ -1947,6 +1943,100 @@ the red-bellied black snake, or by never having been tested against one, which i
 happened to the snake at the top of the list.</p>
 </div>
 {foot('Fearsome reputation, mild reality')}
+</section>""")
+
+
+def two_lists():
+    """The published murine ordering beside the arrangement this book ends with."""
+    by_rank = sorted(SPECIES, key=lambda s: s["rank"])
+    left = "".join(
+        f'<tr><td class="tlrank">{s["rank"]}</td><td class="tlname">{s["name"]}</td></tr>'
+        for s in by_rank)
+
+    rows = []
+    for i, n in enumerate(TOP_TEN, start=1):
+        rows.append(f'<tr><td class="tlrank on">{i}</td><td class="tlname">{n}</td></tr>')
+    rows.append('<tr><td colspan="2" class="tlsec">Dangerous to mice not to men</td></tr>')
+    for n in DANGEROUS_TO_MICE:
+        rows.append(f'<tr><td class="tlrank">&mdash;</td><td class="tlname">{n}</td></tr>')
+    rows.append('<tr><td colspan="2" class="tlsec">Reputations larger than their fangs'
+                '</td></tr>')
+    for n in BIG_REPUTATIONS:
+        rows.append(f'<tr><td class="tlrank">&mdash;</td><td class="tlname">{n}</td></tr>')
+    right = "".join(rows)
+
+    return attach_refs(f"""<section class="page">
+{run('The measurement', TITLE)}
+<p class="kicker">The measurement &middot; the two lists side by side</p>
+<h2>What this book changes</h2>
+<p class="small" style="margin-bottom:3mm;">On the left, the thirty in the order the published
+murine figures put them [Bro79]. On the right, where they end up once the question is which
+one you least want to be bitten by, untreated, assuming the bite is wet. Only ten are ranked,
+because below ten the evidence stops supporting an order.</p>
+
+<div class="twolists">
+  <div><div class="tlhead">The published list</div><table>{left}</table></div>
+  <div><div class="tlhead">This book</div><table>{right}</table></div>
+</div>
+{foot('The measurement')}
+</section>""")
+
+
+def self_immunisation():
+    """The hyperimmune donor, and what his antibodies did to the antivenom problem."""
+    return attach_refs(f"""<section class="page">
+{run('Mechanisms', TITLE)}
+<p class="kicker">Mechanisms &middot; the myth that is almost true</p>
+<h1 style="margin-bottom:2mm;">Self-immunisation</h1>
+<p class="small" style="margin-bottom:3.5mm;">That a person can make themselves immune to
+snakebite is one of the oldest claims in the subject and one of the most reliably ridiculed.
+It is also, in a narrow and recent sense, correct.</p>
+
+<div class="cols2">
+<h3>What was actually done</h3>
+<p class="small">Over eighteen years Tim Friede, an American snake keeper, self-immunised more
+than 850 times with escalating doses of venom from nineteen species, and took 202 bites from
+live snakes [Gla25]. Press accounts of the figures differ &mdash; sixteen species and some six
+hundred doses are also reported &mdash; but the order of magnitude is not in dispute, and
+neither is the fact that several of the species involved would reliably kill a horse.</p>
+
+<p class="small">A vaccine company in San Francisco was looking for exactly such a person. Its
+founder has said he had been telephoning vivaria in the hope of finding a researcher with
+repeated accidental exposures, and found Friede instead.</p>
+
+<h3>What came out of it</h3>
+<p class="small">Two broadly neutralising antibodies isolated from his blood, combined with
+varespladib &mdash; the small-molecule phospholipase inhibitor that appears elsewhere in this
+book &mdash; protected mice against whole venom from thirteen of nineteen species tested,
+among them the black mamba, the king cobra and the tiger snakes [Gla25]. All three are in this
+book, two of them in the top ten.</p>
+
+<p class="small">Antivenom manufacture has barely changed in a century: a horse or a sheep is
+immunised with venom from one species, and its antibodies are harvested. The result is
+protection across a narrow taxonomic range, which is why the saw-scaled viper has antivenoms
+that work for some populations and not others, and why no antivenom tested fully protected
+against South African black mamba venom. A single preparation covering thirteen species across
+two continents is a different kind of object.</p>
+
+<h3>The qualifications</h3>
+<p class="small">It is not universal. Six of the nineteen were not protected, and the vipers
+&mdash; which account for most of the world&rsquo;s snakebite deaths &mdash; are the stated
+next problem rather than a solved one.</p>
+
+<p class="small">And it was demonstrated in mice. A human-derived antibody, raised in the only
+human who could have raised it, was validated by survival of laboratory rodents given laboratory
+doses. The argument of this book is not that such experiments are worthless. It is that what
+they measure has to be stated precisely, and that the step from a mouse surviving a measured
+dose to a person surviving a bite is a step, not an identity.</p>
+
+<h3>What the myth gets wrong</h3>
+<p class="small">The folk version holds that exposure confers protection on the person. It does
+not, dependably: the donor sustained serious injuries in the course of this, and the
+investigators have been emphatic that nobody should repeat it and that nothing further is
+needed from anyone. What his exposure produced was not personal invulnerability but a set of
+molecules, and the molecules are the useful part.</p>
+</div>
+{foot('Mechanisms')}
 </section>""")
 
 
@@ -2012,134 +2102,53 @@ def open_top_ten():
         "The top ten")
 
 
-def open_outside():
-    return _opener(
-        "Just outside the ten",
-        "Dangerous, and not in the ten",
-        "Four species that kill people reliably enough to be taken seriously and sit just "
-        "below the line. In each case something specific keeps them out, and it is worth "
-        "saying what.",
-        [("Beaked sea snake",
-          "Thirty to fifty per cent untreated, which would place it inside the ten. It is "
-          "excluded because the figure is pooled across what are now known to be two "
-          "convergent species, so nobody can say which animal it describes."),
-         ("Tiger snakes",
-          "Thirty to forty per cent untreated on a good Australian record. The entry merges "
-          "four forms whose published potencies span nearly threefold, so the single "
-          "position is an average of animals that differ."),
-         ("Eastern diamondback rattlesnake",
-          "Ten to twenty per cent untreated, with by far the largest venom yield of any "
-          "species here. Its harm is tissue destruction and amputation more often than "
-          "death, which is exactly the distinction the ranking quantity cannot see."),
-                  ("Saw-scaled viper",
-          "Ten to twenty per cent untreated, and probably the deadliest snake alive by body "
-          "count. One published figure covers populations whose clinical behaviour ranges "
-          "from an authenticated series with no deaths to a leading cause of snakebite "
-          "mortality."),
-         ("What the four have in common",
-          "Each is excluded for a defect in the evidence rather than for mildness. Two are "
-          "single names covering more than one animal, one merges four forms, and one does "
-          "its worst damage to tissue rather than to life. None of them is excluded because "
-          "a bite is safe."),
-         ("How firm the line is",
-          "Not very. The beaked sea snake and the common death adder are both recorded at "
-          "thirty to fifty per cent untreated; one is inside the ten and one is outside it, "
-          "separated by the quality of the record rather than by the venom. Read the ten as "
-          "a group of roughly fourteen with four of them flagged."),
-         ("Where the deaths actually are",
-          "Two of these four, the saw-scaled viper and, just below them, Russell&rsquo;s "
-          "viper, account for more human deaths than everything in the top ten put "
-          "together. That is the clearest demonstration in the book that per-bite lethality "
-          "and body count are different quantities measured on different things.")],
-        "Just outside the ten")
-
-
 def open_lowld50():
     return _opener(
-        "Potent in a mouse, mild in a person",
-        "Snakes with low murine LD50s that are not extremely dangerous to humans",
-        "Seven species whose venom is among the most potent ever measured in a mouse and "
-        "which do not kill people at anything like the rate that implies. This is the "
-        "book&rsquo;s argument in its purest form: the assay is not wrong about the mouse.",
-        [("The four sea snakes",
-          "Dubois&rsquo; sea snake has the second lowest murine LD50 on the entire list, "
-          "0.044 mg/kg. Peron&rsquo;s, the yellow-bellied sea snake and the black-banded "
-          "sea krait are all below 0.12. Between the four of them there is no documented "
-          "human envenoming at all. Their venoms are refined against fish."),
+        "Dangerous to mice not to men",
+        "Twelve the assay overstates",
+        "Every snake on this page has a murine LD50 below 0.7 mg/kg, which is the range the "
+        "1979 paper treats as formidable, and none of them kills people at anything like "
+        "the rate that implies. The assay is not wrong about the mouse. It is being read as "
+        "a statement about us.",
+        [("The four with no record at all",
+          "Dubois&rsquo; sea snake has the second lowest murine figure on the whole list, "
+          "0.044 mg/kg. Peron&rsquo;s sea snake, the yellow-bellied sea snake and the "
+          "black-banded sea krait all sit below 0.12. Between the four of them there is not "
+          "one documented human envenoming. Their venom is refined against fish, and a fish "
+          "is not a small mammal."),
+         ("The two that do kill, and are still here",
+          "The beaked sea snake and the tiger snakes have the highest untreated mortality "
+          "on this page, thirty to fifty and thirty to forty per cent. They are here rather "
+          "than in the ten because what each name covers is not one animal: the beaked sea "
+          "snake is two convergent species, and the tiger snake entry merges four forms "
+          "whose published potencies span nearly threefold. Treated, both are survived by "
+          "almost everyone."),
          ("The cobras",
-          "The monocled cobra and the Indian cobra have potent venoms and deliver many "
-          "lethal doses in a wet bite, and both kill only twenty to thirty per cent of "
-          "untreated patients. Much of the delivered venom is cytotoxic and destroys tissue "
-          "rather than killing, and human receptors are specifically resistant to the "
-          "alpha-neurotoxin fraction."),
+          "The monocled cobra delivers about eleven lethal doses in a wet bite on this "
+          "book&rsquo;s own figures and kills twenty to thirty per cent of untreated "
+          "patients. Most of its venom mass is cytotoxic and destroys tissue rather than "
+          "life &mdash; in one Thai series of 485 patients, five of the nine deaths were "
+          "from wound infection. The Indian cobra behaves the same way. And human receptors "
+          "carry an evolved resistance to precisely the alpha-neurotoxins both of them rely "
+          "on."),
          ("Russell&rsquo;s viper",
-          "Potent, abundant and responsible for an enormous share of the world&rsquo;s "
+          "Potent, abundant, and responsible for an enormous share of the world&rsquo;s "
           "snakebite deaths, and still only fifteen to twenty-five per cent fatal "
           "untreated. It kills through the kidneys and the pituitary, over days. Slow "
-          "deaths are survivable deaths."),
-                  ("The distinction being drawn",
-          "Not dangerous and rarely encountered are different claims, and so are not "
-          "dangerous and kills few people. Russell&rsquo;s viper is in this section and is "
-          "one of the most lethal animals on earth. What it is not is a snake whose single "
-          "bite is usually fatal."),
-         ("The pattern underneath",
-          "Three different reasons produce the same result. The sea snakes carry venom "
-          "shaped for fish, which a mammal is not. The cobras spend most of their venom "
-          "mass on tissue, and the one fraction aimed at the nervous system meets a human "
-          "receptor that has evolved to resist it. Russell&rsquo;s viper kills by a "
-          "mechanism slow enough to be outlived. None of these is visible in a figure that "
-          "records how much venom kills half a cage of mice."),
-         ("What it does to the 1979 list",
-          "Of the ten most potent venoms in that paper measured by the subcutaneous route, "
-          "several belong to animals with no human death on record anywhere. That is not a "
-          "flaw in the measurement. It is a measurement of something else, read as though "
-          "it were a measurement of danger to us."),
-         ("The one that does not fit here",
-          "The inland taipan has the lowest murine LD50 of all and has killed nobody, which "
-          "is the shape of every entry on this page. It is in the top ten instead, because "
-          "its twelve recorded bites were all treated and because its venom is built like "
-          "the coastal taipan&rsquo;s. That is an argument from mechanism, and it is the "
-          "weakest placement in the book.")],
-        "Potent in a mouse, mild in a person")
-
-
-def open_unknown():
-    return _opener(
-        "Too little known to place",
-        "Four that the record cannot rank",
-        "These four are on the list because a Melbourne laboratory held their venom in "
-        "1979. The clinical literature on them is too thin to place them anywhere, and the "
-        "positions the model computes for them are arithmetic rather than knowledge.",
-        [("Banded krait",
-          "Twenty to thirty per cent untreated on weak evidence. The largest krait and the "
-          "least potent, markedly reluctant to bite even when handled roughly."),
-         ("Rough-scaled snake",
-          "Ten to twenty per cent untreated, which is comparable to the saw-scaled viper, "
-          "and the model places it twenty-ninth of thirty. That inversion is not a close "
-          "call; it is a yield estimate overwhelming a clinical figure."),
-         ("Spotted black snake and Collett&rsquo;s snake",
-          "A handful of recorded bites between them, fewer than five for Collett&rsquo;s. "
-          "No deaths, which given those denominators means nothing in either direction."),
-                  ("Why they are not simply cut",
-          "Because their presence is the evidence. A list of the world&rsquo;s most "
-          "venomous snakes that contains four animals nobody can say anything about is a "
-          "list assembled by venom availability, and removing them would hide that."),
-         ("What would settle any of them",
-          "Very little, and that is the point. A few dozen documented bites with recorded "
-          "outcomes would place all four within a year. None of these species is rare in "
-          "the sense of being endangered; they are rare in the sense of living where few "
-          "people are bitten and fewer are written up."),
-         ("The same defect, higher up",
-          "The inland taipan has about twelve bites on record and sits third in this "
-          "book&rsquo;s ordering. Collett&rsquo;s snake has fewer than five and sits here. "
-          "The difference in the evidence is a factor of two or three. The difference in "
-          "treatment is the whole structure of the list, and it comes from the potency "
-          "figure rather than from anything anyone has observed in a person."),
-         ("Absence of deaths is not evidence of safety",
-          "Nor is it evidence of danger. With denominators this small the correct answer is "
-          "that nothing is known, and the discipline this section is trying to keep is "
-          "saying so rather than letting an arithmetic rank stand in for an observation.")],
-        "Too little known to place")
+          "deaths are survivable deaths, and its death toll is a fact about how many people "
+          "it meets."),
+         ("The three brown-snake relatives",
+          "The gwardar, the dugite and the lowland copperhead all have potent venom by the "
+          "assay and all sit at ten per cent untreated or below. The copperhead is at about "
+          "one per cent. Their clinical problem, where there is one, is kidney injury in a "
+          "minority rather than sudden collapse."),
+         ("The distinction this page is drawing",
+          "Not dangerous, rarely encountered, and kills few people are three different "
+          "claims. Russell&rsquo;s viper is on this page and is one of the most lethal "
+          "animals alive. What it is not is a snake whose single bite usually kills, and "
+          "that is the only question a list of venom potencies was ever in a position to "
+          "answer.")],
+        "Dangerous to mice not to men")
 
 
 def problems(groups, part, nparts):
