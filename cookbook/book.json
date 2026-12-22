@@ -23,11 +23,13 @@
       "folders": [
         "21-japan",
         "22-sandwiches",
-        "23-tex-mex"
+        "23-tex-mex",
+        "24-southeast-asia",
+        "25-italy"
       ],
       "further": {
         "name": "Further cuisines",
-        "style": "Southeast Asian, European and more"
+        "style": "Korean, Levantine and more"
       }
     }
   ]

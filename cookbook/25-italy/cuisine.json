@@ -1,0 +1,14 @@
+{
+  "glyph": "意",
+  "name": "Italy",
+  "style": "Cucina italiana",
+  "pages": [
+    {
+      "file": "00-opener.html"
+    },
+    {
+      "file": "01-tuna-puttanesca.html",
+      "toc": "Spaghetti alla puttanesca with tuna"
+    }
+  ]
+}
