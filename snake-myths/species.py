@@ -1312,4 +1312,30 @@ REFERENCES = [
     ("Zde25",
      "Zdenek CN, et al. X marks the clot: evolutionary and clinical implications of divergences "
      "in procoagulant Australian elapid snake venoms. 2025. PMC12390032."),
+    ("Jon25", "Jones L, Lay M, Seneci L, Hodgson WC, Koludarov I, Senoner T, Soria R, Fry BG. "
+              "Neurotoxic sleight of fang: differential antivenom efficacy against mamba "
+              "(Dendroaspis spp.) venom spastic-paralysis presynaptic/synaptic vs. "
+              "flaccid-paralysis postsynaptic effects. Toxins. 2025;17(10):481."),
+    ("Mor25", "Morecroft H, Zdenek CN, Chowdhury A, Dunstan N, Hay C, Fry BG. X marks the "
+              "clot: evolutionary and clinical implications of divergences in procoagulant "
+              "Australian elapid snake venoms. Toxins. 2025;17(8):417."),
+    ("You22", "Youngman NJ, Llinas J, Haworth M, Gillett A, Jones L, Walker AA, Fry BG. "
+              "Untangling interactions between Bitis vipers and their prey using "
+              "coagulotoxicity against diverse vertebrate plasmas. Toxicon. 2022."),
+    ("Zde23", "Zdenek CN, Rodrigues CFB, Bourke LA, Tanaka-Azevedo AM, Monagle P, Fry BG. "
+              "Children and snakebite: snake venom effects on adult and paediatric plasma. "
+              "Toxins. 2023;15(2):158."),
+    ("Uq25",  "University of Queensland. Some snake venoms behave very differently in humans. "
+              "UQ News, 15 October 2025. Reports a thromboelastography study of Asian pit "
+              "viper thrombin-like enzymes across human, rodent, avian and amphibian plasmas; "
+              "the primary paper has not been read. See Open questions."),
+    ("Uku13", "Ukuwela KDB, de Silva A, Mumpuni, Fry BG, Lee MSY, Sanders KL. Molecular "
+              "evidence that the deadliest sea snake Enhydrina schistosa (Elapidae: "
+              "Hydrophiinae) consists of two convergent species. Mol Phylogenet Evol. "
+              "2013;66(1):262\u2013269."),
+    ("Rog17", "Rogalski A, Soerensen C, op den Brouw B, Lister C, Dashevsky D, Arbuckle K, "
+              "Gloria A, Zdenek CN, Casewell NR, Gutierrez JM, Wuster W, Ali SA, Masci P, "
+              "Rowley P, Frank N, Fry BG. Differential procoagulant effects of saw-scaled "
+              "viper (Serpentes: Viperidae: Echis) snake venoms on human plasma and the "
+              "narrow taxonomic ranges of antivenom efficacies. Toxicol Lett. 2017;280:159\u2013170."),
 ]

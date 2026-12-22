@@ -1064,9 +1064,7 @@ enough that the first sign can be collapse.</p>
 recovery, with no other neurological deficits recorded [Tod19].</p>
 
 <h3>What it demonstrates</h3>
-<p class="small">The scale problem in its sharpest form. A 12 kg child receives the same
-delivered dose as a 70 kg adult, so the effective dose per kilogram is roughly six times
-higher. Sutherland's review of the 1981 to 1991 deaths included two infants who received
+<p class="small">The scale problem in its sharpest form. A 12 kg child receives the same delivered dose as a 70 kg adult. Body mass puts that at roughly six times the dose per kilogram; blood volume, which is the denominator that matters for a toxin acting on the circulation, puts a child of this age at about a fifth of an adult's and so at roughly five times the concentration [Zde23]. Either way it is the dilution that differs and not the blood itself: tested against adult and paediatric plasma, most venoms are equipotent on both [Zde23]. Sutherland's review of the 1981 to 1991 deaths included two infants who received
 unwitnessed massive envenomations [Sut92], and unwitnessed is the operative word: a toddler
 cannot report a bite, and a brown snake leaves little to see.</p>
 <p class="small">An assay conducted on 18 to 21 g mice and reported in milligrams per kilogram

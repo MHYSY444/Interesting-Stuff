@@ -415,6 +415,8 @@ def chapter_plan():
     ch1 = [
         ("The measurement", [
             ("What LD50 measures", method),
+            ("What the assay does in a rat, and in you", four_bloods),
+            ("What a species name is hiding", one_name_two_venoms),
             *_std_pages(),
             ("In defence of the list, and against it", standard_list_notes),
             ("What a person is worth in mice", derive_method),
@@ -426,7 +428,8 @@ def chapter_plan():
         ("The first ten jars", _species_items(by_adj[:10])),
         ("Jars eleven to twenty", _species_items(by_adj[10:20])),
         ("Jars twenty-one to thirty", _species_items(by_adj[20:])),
-        ("Mechanisms", [(e["title"], epage(e)) for e in MECHANISM_PAGES]),
+        ("Mechanisms", [(e["title"], epage(e)) for e in MECHANISM_PAGES]
+                        + [("Trading one paralysis for another", traded_paralysis)]),
         ("The answer", [
             ("Which one do you least want it to be", ledger_page),
             ("Three orderings, one list of snakes", summary)]),
@@ -1488,6 +1491,159 @@ PROBLEMS = [
    "revised in place rather than rewritten, and the seams show."),
  ]),
 ]
+
+
+def four_bloods():
+    """The prey-plasma work: the same venom doing different things in different bloods."""
+    return attach_refs(f"""<section class="page">
+{run('The measurement', TITLE)}
+<p class="kicker">The measurement &middot; the same venom in four bloods</p>
+<h2>What the assay does in a rat, and in you</h2>
+<p class="small" style="margin-bottom:3.5mm;">Everything so far in this chapter has argued from
+the outside: that a murine figure ought not to transfer, because the receptors differ, because
+the clotting factors differ, because the prey differs. The argument can be made from the inside
+as well, by taking one venom and putting it into several bloods at the same dose.</p>
+
+<div class="cols2">
+<h3>Four plasmas, one venom</h3>
+<p class="small">Thromboelastography measures not just how fast blood clots but how strong the
+clot is, which a clotting time alone cannot see. Run across amphibian, avian, rodent and human
+plasma, it shows that a venom is not one thing with one potency. Youngman and colleagues found
+that <i>Bitis caudalis</i> accelerated clotting and produced strong stable clots in amphibian
+plasma, accelerated clotting but produced weak unstable clots in lizard plasma, and did
+different things again elsewhere &mdash; the same venom, the same dose, three descriptions
+[You22].</p>
+
+<p class="small">The authors drew the conclusion this book is built on, and drew it from their
+own data rather than from first principles: that extrapolating animal results to human
+envenoming is extremely limited, and that venom activity has to be studied on the model that
+is actually relevant [You22].</p>
+
+<h3>Not a difference of degree</h3>
+<p class="small">A potency difference can be corrected with a factor, which is what this
+chapter has tried to do. A difference of kind cannot. Work from the same laboratory on Asian
+pit viper venoms found several that acted in a thrombin-like way on human plasma and, at the
+same doses, did not act in a thrombin-like way on rodent, avian or amphibian plasma. What
+looked procoagulant or anticoagulant in an animal behaved differently in human plasma, which
+means the animal result was not a scaled version of the human one. It was a different
+answer [Uq25].</p>
+
+<h3>And in the Australian elapids</h3>
+<p class="small">The same method applied to a taxonomically diverse panel of Australian elapids
+against cane toad, chicken, rat and human plasma found the red-bellied black snake
+proportionally much slower on rodent plasma than on the others, which fits an animal that
+specialises in frogs [Mor25]. Its published murine figure is therefore a measurement taken in
+the one prey class its venom is least refined against. The book ranks it twenty-ninth of
+thirty. The clinical record agrees with the low rank, but the murine figure and the clinical
+record agree here by accident rather than because the first predicts the second.</p>
+
+<p class="small">This is the part of the argument that does not depend on the model built later
+in this chapter. Whatever a human lethal dose is, it is not the murine figure times a constant,
+because in at least some venoms the mechanism itself changes with the blood it is put into.</p>
+</div>
+{foot('The measurement')}
+</section>""")
+
+
+def traded_paralysis():
+    """Antivenom that reverses one mechanism and reveals another."""
+    return attach_refs(f"""<section class="page">
+{run('Mechanisms', TITLE)}
+<p class="kicker">Mechanisms &middot; what antivenom does and does not reach</p>
+<h2>Trading one paralysis for another</h2>
+<p class="small" style="margin-bottom:3.5mm;">This book has leaned on a distinction between
+postsynaptic blockade, which antivenom reverses, and presynaptic damage, which it does not. The
+distinction holds. What it does not do is guarantee that reversing the first leaves nothing
+behind.</p>
+
+<div class="cols2">
+<h3>The mambas</h3>
+<p class="small">Mamba venoms were understood to produce flaccid paralysis by postsynaptic
+blockade, with the eastern green mamba the odd one out in causing spastic paralysis instead.
+Testing five venoms against three African antivenoms found that the antivenoms neutralised the
+postsynaptic flaccid component to some degree in every species, and consistently failed against
+a presynaptic component that produces spastic paralysis &mdash; and that this second component
+is present in the black mamba, the western green mamba and Jameson's mamba too, where it had
+been masked by the first [Jon25].</p>
+
+<p class="small">The authors put the clinical consequence plainly: antivenom may trade one type
+of paralysis for another. They connect it to a reported black mamba bite in which generalised
+fasciculations persisted through two doses of antivenom [Jon25]. It accounts for a pattern
+clinicians had no explanation for, in which a patient improves on antivenom, regains tone and
+movement, and then begins to spasm.</p>
+
+<h3>What it costs this book</h3>
+<p class="small">The black mamba is third in the jars ordering, and it is there on delivered
+dose against a lethal dose derived from a postsynaptic mechanism. If part of its venom acts
+presynaptically and is not neutralised, the treated outcome is worse than the ledger in this
+book records, and the untreated outcome is not what the treated one implies.</p>
+
+<p class="small">The geography is worse again. Neutralisation differed between Kenyan and South
+African black mamba venom, and no antivenom fully protected against the South African sample
+[Jon25]. One species name, two venoms, and an antivenom raised on a mixture of unstated
+composition &mdash; which is the saw-scaled viper problem, in the snake this book places
+third.</p>
+
+<h3>Spastic paralysis is not exotic</h3>
+<p class="small">The coral snake chapter treats calliotoxin's spastic paralysis as an anomaly,
+a toxin doing something the assay has no category for. Three mamba species do spastic paralysis
+too, by a different route, and nobody noticed until an antivenom was used to strip the louder
+mechanism away.</p>
+</div>
+{foot('Mechanisms')}
+</section>""")
+
+
+def one_name_two_venoms():
+    """Species whose single published figure covers more than one venom."""
+    return attach_refs(f"""<section class="page">
+{run('The measurement', TITLE)}
+<p class="kicker">The measurement &middot; one name, two venoms</p>
+<h2>What a species name is hiding</h2>
+<p class="small" style="margin-bottom:3.5mm;">A murine LD50 is one number per species, which
+assumes a species is one thing. Four of the thirty are now known not to be, and in each case
+the split was found after the figure this book uses had been in circulation for decades.</p>
+
+<div class="cols2">
+<h3>The eastern brown snake</h3>
+<p class="small">Thromboelastography across every Australian brown snake species found a deep
+geographic divide inside <i>Pseudonaja textilis</i>. Snakes from the temperate south build a
+strong, stable clot &mdash; the authors call it taipan-like. Those from Queensland, and every
+other brown snake species, build clots that form with remarkable speed and then shred almost
+at once [Mor25]. Both kill. They do not kill the same way, and the southern populations eat
+more reptiles than the northern ones, which is where the divergence appears to have come
+from.</p>
+
+<p class="small">Three things follow for this book. The figure the eastern brown is ranked on
+is a figure for two venoms. The antivenom is raised on a pool of unstated geographic origin.
+And the Australian series that supply this book's envenoming and collapse rates record brown
+snake bites together, without locality, so the difference is invisible in precisely the data
+the eastern brown's pages rely on [Mor25].</p>
+
+<h3>The saw-scaled viper</h3>
+<p class="small">One figure covers an animal whose Sri Lankan population killed nobody in an
+authenticated series of forty-eight bites, while populations in India and West Africa are among
+the leading causes of snakebite death on earth. The authors of that series suggest it may not
+be the same subspecies [Gna12], and procoagulant effects differ across the genus with
+antivenoms that work only across narrow taxonomic ranges [Rog17].</p>
+
+<h3>The black mamba</h3>
+<p class="small">Antivenom neutralisation differs between Kenyan and South African venom, and
+no antivenom tested fully protected against the South African sample [Jon25].</p>
+
+<h3>The beaked sea snake</h3>
+<p class="small">The deadliest sea snake is two species that converged on the same appearance
+[Uku13]. Every yield figure, every LD50 and every death attributed to it is pooled across two
+lineages that were not distinguished until 2013.</p>
+
+<h3>What it does to a ranking</h3>
+<p class="small">In each case the direction of the error is unknown, because the published
+figure is a measurement of whichever population the venom came from, and that is rarely
+recorded. The honest position is that four of the thirty positions have a second number that
+nobody has measured, and that the list cannot show it.</p>
+</div>
+{foot('The measurement')}
+</section>""")
 
 
 def problems(groups, part, nparts):

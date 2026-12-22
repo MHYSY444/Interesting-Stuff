@@ -804,13 +804,9 @@ on a concrete area outside her house near Malacca. She was bitten by a young spe
 the base of the thumb and the first finger, and she died before reaching hospital
 [Har57, Lim70].</p>
 
-<p class="small">Two details in that sentence pull against each other. A child of that age
-weighs about twelve kilograms, so a given quantity of venom reaches her at roughly six times
-the dose per kilogram it would reach an adult. But the animal was a juvenile, and the quantity
+<p class="small">Two details in that sentence pull against each other. The relevant denominator for a circulating toxin is blood volume rather than body mass, and a three-year-old carries about a fifth of an adult's, so a given quantity of venom reaches a child of that age at roughly five times the concentration [Zde23]. But the animal was a juvenile, and the quantity
 a juvenile carries is a fraction of the 150 mg an adult yields in a milking. The product of a
-sixfold concentration and an unknown reduction is unknown. What the two details establish
-together is only that this case cannot be scaled to an adult in either direction, which is
-precisely what seventy years of citation has done with it.</p>
+sixfold concentration and an unknown reduction is unknown. What the two details establish together is only that this case cannot be scaled to an adult in either direction, which is precisely what seventy years of citation has done with it. The dilution argument is the whole of it, incidentally: tested against adult and paediatric plasma, most venoms are equipotent on both, so a child's disadvantage is that the same dose is less diluted, not that a child's blood is more susceptible [Zde23].</p>
 
 <h3>A description, at second hand</h3>
 <p class="small">Lim and Abu Bakar describe no clinical signs at all, and cite no institutional
