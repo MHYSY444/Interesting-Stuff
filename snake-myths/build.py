@@ -460,6 +460,7 @@ def chapter_plan():
         ("The measurement", [
             ("What Broad actually measured", broad_table),
             ("Saline or albumin", which_column),
+            ("One snake, one laboratory", one_laboratory),
             ("The list nobody published", what_was_spliced),
             ("They said it first", broad_caveats),
             ("Table 2, and what was done with it", kill_n_men),
@@ -2654,6 +2655,63 @@ survives the change, but the order inside it does not: the coastal taipan and th
 trade places, as do the common krait and the monocled cobra, and two sea snakes move within the
 sequence. Those swaps are small, they are between species whose confidence limits overlap, and
 not one of them is a biological finding.</p>
+</div>
+{foot('The measurement')}
+</section>""")
+
+
+def one_laboratory():
+    """Where every figure for the top-ranked snake comes from."""
+    return attach_refs(f"""<section class="page">
+{run('The measurement', TITLE)}
+<p class="kicker">The measurement &middot; one snake, one laboratory</p>
+<h2>The rank is safe. The number is not.</h2>
+<p class="small" style="margin-bottom:3.5mm;">A reader comparing this book&rsquo;s table with the
+1979 one will not find the snake at the top of Broad&rsquo;s list anywhere in ours. It is there.
+It is first in both. Only the name has changed.</p>
+
+<div class="cols2">
+<h3>Two names, one animal</h3>
+<p class="small">Broad&rsquo;s <i>Parademansia microlepidotus</i>, the small-scaled snake, is the
+inland taipan, <i>Oxyuranus microlepidotus</i>. <i>Parademansia</i> was erected for it when it was
+thought distinct enough to stand alone, and sunk back into <i>Oxyuranus</i> with the other taipans
+in 1981 [Cov81]. The common name went with the genus. The most-quoted animal in toxinology
+spent its most-quoted decade under a name no one now uses.</p>
+
+<h3>Every figure, one laboratory</h3>
+<p class="small">The three numbers that circulate for this species &mdash; 0.010 in albumin, 0.025
+in saline, 0.013 intravenously &mdash; are usually given as though they were three findings. The
+two subcutaneous figures are Broad&rsquo;s two columns. The intravenous figure is referenced to
+Sutherland&rsquo;s <i>Australian Animal Toxins</i> [Sut83], and Sutherland is Broad&rsquo;s second
+author. One laboratory, the Commonwealth Serum Laboratories, one group, one decade. A companion paper
+on this venom appeared the same year, in the <i>Memoirs of the Queensland Museum</i>, under four
+authors drawn from the same two institutions [Bro79b]. More papers, not more laboratories.</p>
+<p class="small">The one later measurement that looks like a replication is not one. A 2014
+antivenom study reports 0.0225 mg/kg for this venom, which is close enough to Broad to look like
+confirmation, but it was an intraperitoneal dose level chosen as three quarters of an anticipated
+LD50 of 0.03 taken from the literature, with four mice to a level and no statistics; the authors
+call the result semi-quantitative and note that the end point for this venom was not clear
+[Bar14]. Forty-seven years after Broad, no second laboratory has run the subcutaneous assay.</p>
+
+<h3>What the two columns do and do not unsettle</h3>
+<p class="small">Not the rank. Both columns place this snake first, and in both the gap to the
+eastern brown snake is wide with no overlap at all: 0.020&ndash;0.029 against 0.041&ndash;0.065 in
+saline, 0.007&ndash;0.014 against 0.033&ndash;0.051 in albumin. Whichever diluent is read, the
+animal wins by two to four times, and no choice between the columns can move it.</p>
+<p class="small">The number, entirely. Two values differing by two and a half times are both
+offered as the lethal dose of the most venomous snake in the world, and the popular figure is the
+one its own authors treated as an artefact.</p>
+
+<h3>The interval is narrower than the uncertainty</h3>
+<p class="small">Twenty mice carried this venom: five dose levels, four animals to a level, read
+once at forty-eight hours, from a single pool, on a single occasion, in 1979. The interval printed
+beside 0.025 describes how precisely that one experiment located its own midpoint. It says nothing
+about a different pool, a different season, a different colony or a different laboratory, and the
+same substance assayed in two laboratories has been found to differ by three to elevenfold.</p>
+<p class="small">Broad&rsquo;s own pair of columns is the demonstration. Changing nothing but the
+diluent moved the answer two and a half times, further than the confidence limits on either
+reading, in one laboratory on one venom. The published interval is not wrong. It is answering a
+narrower question than the one it is quoted for.</p>
 </div>
 {foot('The measurement')}
 </section>""")

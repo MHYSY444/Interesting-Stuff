@@ -1033,6 +1033,24 @@ SPECIES = [
 ]
 
 REFERENCES = [
+    ("Cov81", "Covacevich J, McDowell SB, Tanner C, Mengden GA. The relationship of the "
+              "taipan, Oxyuranus scutellatus, and the small-scaled snake, Oxyuranus "
+              "microlepidotus (Serpentes: Elapidae). In: Banks CB, Martin AA, editors. "
+              "Proceedings of the Melbourne Herpetological Symposium. Melbourne: "
+              "Zoological Board of Victoria; 1981. p. 160\u2013168."),
+    ("Bro79b", "Broad AJ, Sutherland SK, Tanner C, Covacevich J. Electrophoretic, enzyme, "
+               "and preliminary toxicity studies of the venom of the small-scaled snake, "
+               "Parademansia microlepidota (Serpentes: Elapidae), with additional data on "
+               "its distribution. Mem Queensl Mus. 1979;19:319\u2013329."),
+    ("Sut83", "Sutherland SK. Australian Animal Toxins: the creatures, their toxins and care "
+              "of the poisoned patient. Melbourne: Oxford University Press; 1983."),
+    ("Bar14", "Barber CM, Madaras F, Turnbull RK, Morley T, Dunstan N, Allen L, Kuchel T, "
+              "Mirtschin P, Hodgson WC. Comparative studies of the venom of a new taipan "
+              "species, Oxyuranus temporalis, with other members of its genus. Toxins. "
+              "2014;6(7):1979\u20131995."),
+    ("Ham80", "Hamilton RC, Broad AJ, Sutherland SK. Effects of Australian eastern brown "
+              "snake (Pseudonaja textilis) venom on the ultrastructure of nerve terminals "
+              "on the rat diaphragm. Aust J Exp Biol Med Sci. 1980;58(5):491\u2013500."),
     ("Avi25", "Afroz A, Jackson TNW, Watt AD. Trends in injury hospitalisations due to contact "
               "with snakes in Australia, 2002 to 2020: a registry data analysis for the "
               "Australian Venomous Injuries Project (AVIP). PLoS Negl Trop Dis. "
