@@ -429,6 +429,9 @@ def chapter_plan():
         ("The first ten jars", _species_items(by_adj[:10])),
         ("Jars eleven to twenty", _species_items(by_adj[10:20])),
         ("Jars twenty-one to thirty", _species_items(by_adj[20:])),
+        ("Fearsome reputation, mild reality", [
+            ("The snakes nobody has been killed by", reputation_1),
+            ("The model promotes them anyway", reputation_2)]),
         ("Mechanisms", [(e["title"], epage(e)) for e in MECHANISM_PAGES]
                         + [("Ours is not the receptor the assay used", the_receptor),
                            ("Trading one paralysis for another", traded_paralysis)]),
@@ -1543,8 +1546,7 @@ answer [Uq25].</p>
 against cane toad, chicken, rat and human plasma found the red-bellied black snake
 proportionally much slower on rodent plasma than on the others, which fits an animal that
 specialises in frogs [Mor25]. Its published murine figure is therefore a measurement taken in
-the one prey class its venom is least refined against. The book ranks it twenty-ninth of
-thirty. The clinical record agrees with the low rank, but the murine figure and the clinical
+the one prey class its venom is least refined against. The book ranks it twenty-seventh of thirty, one place higher than the published list put it. The clinical record agrees with the low rank, but the murine figure and the clinical
 record agree here by accident rather than because the first predicts the second.</p>
 
 <p class="small">This is the part of the argument that does not depend on the model built later
@@ -1762,6 +1764,114 @@ been awarded on a methodological preference, defensible but unstated, and the bo
 from it inherits the preference without inheriting the caveat. The paired route and carrier figures quoted here are as compiled in the standard listings of this data; the 1979 paper itself has not been read, and verifying the table against it is listed in the open questions.</p>
 </div>
 {foot('The measurement')}
+</section>""")
+
+
+def reputation_1():
+    return attach_refs(f"""<section class="page">
+{run('Fearsome reputation, mild reality', TITLE)}
+<p class="kicker">Fearsome reputation, mild reality &middot; one</p>
+<h2>The snakes nobody has been killed by</h2>
+<p class="small" style="margin-bottom:3.5mm;">Five of the thirty carry a public reputation out
+of all proportion to their clinical record, and they are not the ones with thin data. These are
+the best-evidenced species in the book. The record says they are not dangerous, and it says so
+with a denominator.</p>
+
+<div class="cols2">
+<h3>Red-bellied black snake</h3>
+<p class="small">About a hundred documented bites and no deaths [Hen26]. One to two per cent
+untreated, which is a figure derived from a real series rather than inferred from mechanism. It
+is large, common across populated eastern Australia, conspicuously coloured and well known to
+everyone who lives there. It is also reluctant to bite and delivers a venom that is myotoxic
+and anticoagulant rather than neurotoxic or procoagulant. The lasting harm in survivors is
+weeks of muscle pain.</p>
+
+<h3>Mulga snake</h3>
+<p class="small">Still widely called the king brown, which is the source of most of the
+trouble: it is not a brown snake, and the name borrows a reputation built by a different genus.
+It yields more venom than any other Australian snake, 180 mg in a milking, and that yield is
+why it is feared and why this book's model ranks it where it does. Tens of recorded bites, no
+deaths, five to ten per cent untreated.</p>
+
+<h3>Lowland copperhead</h3>
+<p class="small">The name is imported. American copperheads are a different genus on a
+different continent, and the association does the Australian animal's reputation no favours.
+About one per cent untreated, a few recorded bites, no deaths, and survivors usually make a
+full recovery.</p>
+
+<h3>Gwardar and dugite</h3>
+<p class="small">Both are brown snakes, and both inherit the eastern brown's standing without
+having earned it. Each sits at about ten per cent untreated against the eastern brown's thirty
+to fifty. The dugite has tens of recorded bites and at most one death. Their clinical problem
+is kidney injury in a minority, not sudden collapse.</p>
+
+<h3>What they have in common</h3>
+<p class="small">Not harmlessness &mdash; every one of them can put a person in hospital, and
+the mulga snake can put them on dialysis. What they share is that the gap between what people
+expect of them and what they do is the widest on the list, and that the gap is measured rather
+than assumed.</p>
+</div>
+{foot('Fearsome reputation, mild reality')}
+</section>""")
+
+
+def reputation_2():
+    return attach_refs(f"""<section class="page">
+{run('Fearsome reputation, mild reality', TITLE)}
+<p class="kicker">Fearsome reputation, mild reality &middot; two</p>
+<h2>The model promotes them anyway</h2>
+<p class="small" style="margin-bottom:3.5mm;">This is the uncomfortable part. The ranking built
+in chapter one does not demote these animals. It promotes two of them, and it does so for a
+reason that is structural rather than accidental.</p>
+
+<div class="cols2">
+<h3>What moved, and by how much</h3>
+<p class="small">The published murine list put the mulga snake twenty-fifth. This book's
+ordering puts it twentieth, a gain of five places. The published list put the red-bellied black
+snake twenty-eighth; this book puts it twenty-seventh. Both snakes have a clinical record
+running to tens or hundreds of bites with no deaths in it, and both were moved up.</p>
+
+<h3>Why</h3>
+<p class="small">The ranking quantity is delivered dose divided by human lethal dose. Low
+potency can be compensated by large volume, which is the correct principle and the reason the
+ordering is worth building at all. But these two species are exactly the case where the
+principle misfires: their potency is low and their yield is very large &mdash; 180 mg for the
+mulga snake, 37 mg for the red-bellied black &mdash; so the volume term carries them upward
+past snakes with smaller glands and worse venom.</p>
+
+<p class="small">Nothing in the arithmetic is wrong. What is wrong is the assumption underneath
+it, that a milligram of myotoxic anticoagulant venom and a milligram of procoagulant or
+presynaptic venom are commensurable once each has been divided by its own lethal dose. The
+clinical record says they are not. A mulga snake bite is a long, painful, sometimes
+kidney-damaging illness that people survive. The model has no term for that distinction and so
+it prices the two the same.</p>
+
+<h3>The honest conclusion</h3>
+<p class="small">When a model disagrees with a hundred documented bites, the model is wrong.
+These five species are not evidence that the murine list needs a better correction factor. They are evidence that delivered dose over lethal dose is the wrong shape of answer for the
+bottom third of the list, where the question stops being whether a bite can kill and becomes
+what kind of illness it is.</p>
+
+<h3>The sixth case, which does not belong here</h3>
+<p class="small">The snake with the widest gap of all between reputation and recorded harm is
+the inland taipan. It is first on every list, it is routinely called the most venomous snake in
+the world, and it has killed nobody: about twelve bites are on record and all twelve patients
+lived.</p>
+
+<p class="small">It is kept out of this section deliberately, because its record is the
+opposite kind. The five above have been bitten into tens or hundreds of times and have not
+killed anyone, which is a measurement. The inland taipan has twelve bites, every one of them
+treated, in a remote part of Australia where almost nobody encounters it. Zero deaths out of
+twelve treated bites is not evidence of mildness. It is evidence of scarcity and of good
+antivenom, and the honest reading is that nobody knows what this animal does to an untreated
+person.</p>
+
+<p class="small">That distinction is the one worth holding on to. A reputation can outrun the
+evidence in two directions: by being contradicted by a record, which is what has happened to
+the red-bellied black snake, or by never having been tested against one, which is what has
+happened to the snake at the top of the list.</p>
+</div>
+{foot('Fearsome reputation, mild reality')}
 </section>""")
 
 
