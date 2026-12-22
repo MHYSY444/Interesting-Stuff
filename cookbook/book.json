@@ -5,8 +5,8 @@
   "note": "Each cuisine opens with its own page, followed by its recipes. Quantities are metric, with spoon measures where a cook would naturally reach for a spoon.",
   "parts": [
     {
-      "label": "Part one · The eight great cuisines of China",
-      "zh": "八大菜系",
+      "label": "Part one · The cuisines of China",
+      "zh": "八大菜系 · 琼菜",
       "folders": [
         "01-shandong",
         "02-sichuan",
@@ -15,7 +15,8 @@
         "05-fujian",
         "06-zhejiang",
         "07-hunan",
-        "08-anhui"
+        "08-anhui",
+        "09-hainan"
       ]
     },
     {

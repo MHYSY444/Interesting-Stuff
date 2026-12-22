@@ -5,11 +5,6 @@
   "pages": [
     {
       "file": "00-opener.html"
-    },
-    {
-      "file": "01-chicken-rice.html",
-      "toc": "One bird, two dishes",
-      "zh": "海南鸡饭"
     }
   ]
 }
