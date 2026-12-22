@@ -11,7 +11,7 @@ Each cuisine has its own folder, so recipes can be added or revised one at a tim
 book.json                   order of the parts and cuisine folders; front pages; contents note
 00-front/                   cover.pdf, kitchen-notes.html; contents-N.html (generated)
 01-shandong/ … 09-hainan/   the cuisines of China (part one)
-21-japan/ … 27-levant/      other kitchens (part two)
+21-southeast-asia/ … 25-sandwiches-salads/   other kitchens (part two)
 99-back/index.html          the index (generated)
 shared/                     book.css and the contents and index templates
 build.py                    assembles the PDFs

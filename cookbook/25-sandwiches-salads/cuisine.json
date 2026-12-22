@@ -1,7 +1,7 @@
 {
   "glyph": "三",
-  "name": "Sandwiches",
-  "style": "Sānmíngzhì",
+  "name": "Sandwiches and Salads",
+  "style": "Sānmíngzhì and shālā",
   "pages": [
     {
       "file": "00-opener.html"
@@ -9,6 +9,10 @@
     {
       "file": "01-tuna-melt.html",
       "toc": "Tuna melt"
+    },
+    {
+      "file": "02-caesar-salad.html",
+      "toc": "Caesar salad"
     }
   ]
 }

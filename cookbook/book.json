@@ -22,13 +22,11 @@
     {
       "label": "Part two · Other kitchens",
       "folders": [
-        "21-japan",
-        "22-sandwiches",
-        "23-tex-mex",
-        "24-southeast-asia",
-        "25-italy",
-        "26-korea",
-        "27-levant"
+        "21-southeast-asia",
+        "22-japan",
+        "23-italy",
+        "24-tex-mex",
+        "25-sandwiches-salads"
       ]
     }
   ],
