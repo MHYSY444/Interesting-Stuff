@@ -1,0 +1,192 @@
+\FloatBarrier\appendix
+\renewcommand{\parttitle}{Appendices}\renewcommand{\chapword}{appendix}
+\bchapter{Constants}
+\begin{center}\tabfont
+\begin{tabular}{@{}lrr@{}}\toprule
+ & ML-KEM & ML-DSA\\\midrule
+$q$ & 3329 & 8380417\\
+Lane width $w$ & 16 & 32\\
+Root of unity $\zeta$, and its order & 17, 256 & 1753, 512\\
+$q^{-1}\bmod 2^w$ & 62209 & 58728449\\
+The same as a signed number & $-3327$ & 58728449\\
+$2^{w}\bmod^{\pm}q$ & $-1044$ & $-4186625$\\
+$2^{2w}\bmod q$ & 1353 & 2365951\\
+Final constant of the inverse, $2^{2w}/2^{\text{layers}}$ & 1441 & 41978\\
+Barrett constant & 20159, shift 26 & shift 23\\
+Largest multiple of $q$ in a lane & $9q$ & $256q$\\
+Constant for division by $q$ in compression & 20642679, shift 36 &\\\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Keccak}
+Rotation distances $r[x,y]$:
+\begin{center}\tabfont
+\begin{tabular}{@{}lrrrrr@{}}\toprule
+ & $x=0$ & $x=1$ & $x=2$ & $x=3$ & $x=4$\\\midrule
+$y=0$ & 0 & 1 & 62 & 28 & 27\\
+$y=1$ & 36 & 44 & 6 & 55 & 20\\
+$y=2$ & 3 & 10 & 43 & 25 & 39\\
+$y=3$ & 41 & 45 & 15 & 21 & 8\\
+$y=4$ & 18 & 2 & 61 & 56 & 14\\\bottomrule
+\end{tabular}
+\end{center}
+Rotation debts $p[x,y]$ of the loop on AArch64, where $A=\operatorname{rol}(S,p)$:
+\begin{center}\tabfont
+\begin{tabular}{@{}lrrrrr@{}}\toprule
+ & $x=0$ & $x=1$ & $x=2$ & $x=3$ & $x=4$\\\midrule
+$y=0$ & 0 & 42 & 21 & 22 & 36\\
+$y=1$ & 29 & 42 & 3 & 43 & 39\\
+$y=2$ & 63 & 48 & 26 & 30 & 18\\
+$y=3$ & 49 & 36 & 8 & 57 & 57\\
+$y=4$ & 40 & 56 & 61 & 41 & 0\\\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Generating the tables}
+All tables of constants follow from $q$ and $\zeta$. The Montgomery pair for a constant $z$ and the Barrett pair are, in Python:
+\begin{lstlisting}[language=Python]
+def cen(x, q):                       # symmetric residue
+    x %= q
+    return x - q if x > q // 2 else x
+def wrap(x, w):                      # as a signed w-bit number
+    return ((x + (1 << (w - 1))) % (1 << w)) - (1 << (w - 1))
+def mont_pair(z, q, w):
+    c = cen(z << w, q)
+    return wrap(c * pow(q, -1, 1 << w), w), c
+def barrett_pair(z, q, w):
+    c = cen(z, q)
+    return c, (2 * c * 2**(w - 1) + q) // (2 * q)
+\end{lstlisting}
+
+\bchapter{The Source Code}
+The listings are taken from a complete library. It builds with GCC or Clang on Linux and macOS, and has no dependencies.
+
+\begin{center}\tabfont
+\begin{tabularx}{\linewidth}{@{}lX@{}}\toprule
+\code{src/} & Portable C: Keccak, ML-KEM, ML-DSA, constants, dispatch\\
+\code{x86/} & AVX2 and AVX-512 assembly, scalar assembly, samplers\\
+\code{arm/} & Neon and SHA3 assembly, scalar assembly, samplers\\
+\code{tools/} & Generators for constants and Keccak kernels, and scripts for \code{llvm-mca}\\
+\code{test/} & Kernel tests, NIST vectors, timing test, benchmarks, profiler\\\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{center}\tabfont
+\begin{tabularx}{\linewidth}{@{}lX@{}}\toprule
+\code{make check} & Tests every kernel against portable C and replays the NIST vectors\\
+\code{make bench} & Times every kernel and every operation, in counter cycles on x86-64 and in nanoseconds elsewhere\\
+\code{make scalar} & Compares the three scalar transforms for ML-DSA\\
+\code{make ct} & Runs the test for secret-dependent branches, which needs Valgrind\\
+\code{make arm} & On an x86-64 Linux system, cross-compiles for AArch64 and tests in an emulator\\
+\code{make gen} & Generates the tables and Keccak kernels again from the Python programs\\\bottomrule
+\end{tabularx}
+\end{center}
+
+A complete key exchange with the public interface looks like this:
+\begin{lstlisting}[language=CC]
+#include "pq.h"
+
+uint8_t ek[1568], dk[3168], ct[1568], k1[32], k2[32];
+
+pq_select_best();                              /* once, at start-up */
+if (mlkem_keypair(&mlkem1024, ek, dk)) abort();
+if (mlkem_encaps(&mlkem1024, ct, k1, ek)) abort();   /* bad key     */
+if (mlkem_decaps(&mlkem1024, k2, dk, ct)) abort();   /* bad key     */
+/* k1 and k2 are now equal */
+\end{lstlisting}
+
+\bchapter{Instructions Used}
+\begin{center}\fontsize{8.6}{10.8}\selectfont
+\begin{tabularx}{\linewidth}{@{}lX@{}}\toprule
+\multicolumn{2}{@{}l}{\textbf{x86-64}}\\\midrule
+\code{andn d, a, b} & $\lnot a\wedge b$\\
+\code{rorx d, a, n} & rotate right, leaving the flags unchanged\\
+\code{vpmullw}, \code{vpmulhw} & low and high halves of sixteen 16-bit products\\
+\code{vpmulhrsw} & $\round{ab/2^{15}}$ on 16-bit lanes\\
+\code{vpmaddwd} & sums of adjacent 16-bit products, in 32 bits\\
+\code{vpmuldq} & 64-bit products of the even 32-bit lanes\\
+\code{vpblendd}, \code{vpblendw} & select 32-bit or 16-bit lanes from two sources by a constant\\
+\code{vpunpcklqdq}, \code{vpunpckhqdq} & interleave low or high 64-bit elements within each half\\
+\code{vperm2i128} & select 128-bit halves from two sources\\
+\code{vmovshdup} & copy the odd 32-bit lanes to the even ones\\
+\code{vpshufb}, \code{vpermd} & byte shuffle within each half; free permutation of 32-bit lanes\\
+\code{vpmovmskb}, \code{vmovmskps} & sign bits of all lanes to a general register\\
+\code{vprolq} & rotate 64-bit lanes left (AVX-512)\\
+\code{vpternlogq} & any function of three inputs, given by its truth table (AVX-512)\\\midrule
+\multicolumn{2}{@{}l}{\textbf{AArch64}}\\\midrule
+\code{eor d, a, b, ror \#n} & $a\oplus(b\ggg n)$\\
+\code{bic d, a, b, ror \#n} & $a\wedge\lnot(b\ggg n)$\\
+\code{madd d, a, b, c} & $ab+c$\\
+\code{mul}, \code{mls} & low product; low product subtracted from the destination\\
+\code{sqdmulh}, \code{sqrdmulh} & $\floor{2ab/2^w}$ and $\round{2ab/2^w}$, with saturation\\
+\code{smull}, \code{smlal}, \code{smlsl} & widening product, added or subtracted; suffix 2 for the upper lanes\\
+\code{srshr} & arithmetic right shift with rounding\\
+\code{trn1}, \code{trn2} & even or odd elements of two sources, interleaved\\
+\code{uzp1}, \code{uzp2} & even or odd elements of two sources, concatenated\\
+\code{ld2}, \code{ld3} & load and separate every second or third element\\
+\code{tbl} & byte table lookup\\
+\code{shl}, \code{sri} & shift left; shift right and insert, which together rotate\\
+\code{eor3}, \code{bcax} & $a\oplus b\oplus c$; $a\oplus(b\wedge\lnot c)$ (SHA3)\\
+\code{rax1}, \code{xar} & $a\oplus\operatorname{rol}(b,1)$; $\operatorname{ror}(a\oplus b,n)$ (SHA3)\\\bottomrule
+\end{tabularx}
+\end{center}
+
+\input{appD}\input{appE}\input{appF}
+
+\begin{thebibliography}{Bec22a}\fontsize{8.4}{10.2}\selectfont\RaggedRight\setlength{\itemsep}{1pt}\setlength{\parsep}{0pt}
+\bibitem[Abd24]{Abd24} Abdulrahman A, Becker H, Kannwischer MJ, Klein F. Fast and clean: auditable high-performance assembly via constraint solving. IACR Trans Cryptogr Hardw Embed Syst. 2024;2024(1):87--132.
+\bibitem[Abe19]{Abe19} Abel A, Reineke J. uops.info: characterizing latency, throughput, and port usage of instructions on Intel microarchitectures. In: ASPLOS 2019. New York: ACM; 2019. p. 673--86.
+\bibitem[Alk16]{Alk16} Alkim E, Ducas L, P\"oppelmann T, Schwabe P. Post-quantum key exchange -- a new hope. In: USENIX Security 2016. Berkeley: USENIX Association; 2016. p. 327--43.
+\bibitem[Ant26a]{Ant26} Anthropic. Four papers on lattices, and a Lean 4 formalization [software and preprints]. 2026 Nov 30. Available from: \url{https://github.com/anthropics/formal-math/tree/main/lattices}
+\bibitem[Ant26b]{Ant26b} Anthropic. crypto-notes: notes 000003, 000004 and 000015 [software and preprints]. 2026 Dec 22. Available from: \url{https://github.com/anthropics/crypto-notes}
+\bibitem[Arm24]{Arm24} Arm Limited. Arm architecture reference manual for A-profile architecture. DDI 0487. Cambridge: Arm; 2024.
+\bibitem[Aze25]{Aze25} Azevedo-Oliveira P, Beraud J, Goubin L. An attack on ML-DSA using an implicit hint. In: SAC 2025. Cham: Springer; 2025. Also: Cryptology ePrint Archive, Paper 2025/606.
+\bibitem[Bar87]{Bar87} Barrett P. Implementing the Rivest Shamir and Adleman public key encryption algorithm on a standard digital signal processor. In: CRYPTO '86. LNCS 263. Berlin: Springer; 1987. p. 311--23.
+\bibitem[Bec22a]{Bec22a} Becker H, Hwang V, Kannwischer MJ, Yang BY, Yang SY. Neon NTT: faster Dilithium, Kyber, and Saber on Cortex-A72 and Apple M1. IACR Trans Cryptogr Hardw Embed Syst. 2022;2022(1):221--44.
+\bibitem[Bec22b]{Bec22b} Becker H, Kannwischer MJ. Hybrid scalar/vector implementations of Keccak and SPHINCS+ on AArch64. In: INDOCRYPT 2022. LNCS 13774. Cham: Springer; 2022. p. 272--93.
+\bibitem[Ber11]{Ber11} Bertoni G, Daemen J, Peeters M, Van Assche G. The Keccak reference. Version 3.0; 2011.
+\bibitem[Ber23]{Ber23} Bernstein DJ. Another way to botch the security analysis of Kyber-512 [Internet]. cr.yp.to blog; 2023 Nov 25. Available from: \url{https://blog.cr.yp.to/20231125-kyber.html}
+\bibitem[Ber25]{Ber25} Bernstein DJ, Bhargavan K, Bhasin S, Chattopadhyay A, Chia TK, Kannwischer MJ, et al. KyberSlash: exploiting secret-dependent division timings in Kyber implementations. IACR Trans Cryptogr Hardw Embed Syst. 2025;2025(2):209--34.
+\bibitem[Bos16]{Bos16} Bos J, Costello C, Ducas L, Mironov I, Naehrig M, Nikolaenko V, et al. Frodo: take off the ring! Practical, quantum-secure key exchange from LWE. In: ACM CCS 2016. New York: ACM; 2016. p. 1006--18.
+\bibitem[Bos18]{Bos18} Bos J, Ducas L, Kiltz E, Lepoint T, Lyubashevsky V, Schanck JM, et al. CRYSTALS -- Kyber: a CCA-secure module-lattice-based KEM. In: IEEE EuroS\&P 2018. Los Alamitos: IEEE; 2018. p. 353--67.
+\bibitem[Che24a]{Che24} Chen Y. Quantum algorithms for lattice problems. Cryptology ePrint Archive, Paper 2024/555; 2024. Claim withdrawn April 2024.
+\bibitem[Che24b]{Che24b} Chen B, Wang Y, Shome P, Fletcher CW, Kohlbrenner D, Paccagnella R, et al. GoFetch: breaking constant-time cryptographic implementations using data memory-dependent prefetchers. In: USENIX Security 2024. Berkeley: USENIX Association; 2024.
+\bibitem[Cir26]{Cir26} Cryptography Incident Review Group. Initial assessment of Anthropic's findings on lattice cryptography [Internet]. 2026 Nov 30. Available from: \url{https://cirg.org/}
+\bibitem[Coo65]{Coo65} Cooley JW, Tukey JW. An algorithm for the machine calculation of complex Fourier series. Math Comput. 1965;19(90):297--301.
+\bibitem[Cra16]{Cra16} Cramer R, Ducas L, Peikert C, Regev O. Recovering short generators of principal ideals in cyclotomic rings. In: EUROCRYPT 2016. LNCS 9666. Berlin: Springer; 2016. p. 559--85.
+\bibitem[Cra17]{Cra17} Cramer R, Ducas L, Wesolowski B. Short Stickelberger class relations and application to Ideal-SVP. In: EUROCRYPT 2017. LNCS 10210. Cham: Springer; 2017. p. 324--48.
+\bibitem[DAn20]{DAn20} D'Anvers JP, Rossi M, Virdia F. (One) failure is not an option: bootstrapping the search for failures in lattice-based encryption schemes. In: EUROCRYPT 2020. LNCS 12107. Cham: Springer; 2020. p. 3--33.
+\bibitem[DAn22]{DAn22} D'Anvers JP, Batsleer S. Multitarget decryption failure attacks and their application to Saber and Kyber. In: PKC 2022. LNCS 13177. Cham: Springer; 2022. p. 3--33.
+\bibitem[Duc18]{Duc18} Ducas L, Kiltz E, Lepoint T, Lyubashevsky V, Schwabe P, Seiler G, et al. CRYSTALS-Dilithium: a lattice-based digital signature scheme. IACR Trans Cryptogr Hardw Embed Syst. 2018;2018(1):238--68.
+\bibitem[Duc23]{Duc23} Ducas L, Pulles LN. Does the dual-sieve attack on Learning with Errors even work? In: CRYPTO 2023. LNCS 14083. Cham: Springer; 2023. p. 37--69.
+\bibitem[Fuj99]{Fuj99} Fujisaki E, Okamoto T. Secure integration of asymmetric and symmetric encryption schemes. In: CRYPTO '99. LNCS 1666. Berlin: Springer; 1999. p. 537--54.
+\bibitem[Gen66]{Gen66} Gentleman WM, Sande G. Fast Fourier transforms: for fun and profit. In: AFIPS Fall Joint Computer Conference. AFIPS Conference Proceedings, vol. 29. Washington (DC): Spartan Books; 1966. p. 563--78.
+\bibitem[Gro18]{Gro18} Groot Bruinderink L, Pessl P. Differential fault attacks on deterministic lattice signatures. IACR Trans Cryptogr Hardw Embed Syst. 2018;2018(3):21--43.
+\bibitem[Gue16]{Gue16} Gueron S, Schlieker F. Speeding up R-LWE post-quantum key exchange. In: NordSec 2016. LNCS 10014. Cham: Springer; 2016. p. 187--98.
+\bibitem[Guo26]{Guo26} Guo Q, Nabokov D, Johansson T. Unlocking the true potential of decryption failure oracles: a hybrid adaptive-LDPC attack on ML-KEM using imperfect oracles. In: USENIX Security 2026. Berkeley: USENIX Association; 2026. p. 2405--23.
+\bibitem[Har14]{Har14} Harvey D. Faster arithmetic for number-theoretic transforms. J Symb Comput. 2014;60:113--9.
+\bibitem[Hof17]{Hof17} Hofheinz D, H\"ovelmanns K, Kiltz E. A modular analysis of the Fujisaki-Okamoto transformation. In: TCC 2017. LNCS 10677. Cham: Springer; 2017. p. 341--71.
+\bibitem[Hua22]{Hua22} Huang J, Zhang J, Zhao H, Liu Z, Cheung RCC, Ko\c{c} \c{C}K, et al. Improved Plantard arithmetic for lattice-based cryptography. IACR Trans Cryptogr Hardw Embed Syst. 2022;2022(4):614--36.
+\bibitem[Int22]{Int22} Intel Corporation. Data operand independent timing instruction set architecture (ISA) guidance [Internet]. Santa Clara: Intel; 2022. Available from: \url{https://www.intel.com/content/www/us/en/developer/articles/technical/software-security-guidance/best-practices/data-operand-independent-timing-isa-guidance.html}
+\bibitem[Lan10]{Lan10} Langley A. ctgrind [software]. 2010. Available from: \url{https://github.com/agl/ctgrind}
+\bibitem[Lan15]{Lan15} Langlois A, Stehl\'e D. Worst-case to average-case reductions for module lattices. Des Codes Cryptogr. 2015;75(3):565--99.
+\bibitem[Lyu09]{Lyu09} Lyubashevsky V. Fiat-Shamir with aborts: applications to lattice and factoring-based signatures. In: ASIACRYPT 2009. LNCS 5912. Berlin: Springer; 2009. p. 598--616.
+\bibitem[Lyu13]{Lyu13} Lyubashevsky V, Peikert C, Regev O. On ideal lattices and learning with errors over rings. J ACM. 2013;60(6):43.
+\bibitem[Mat22]{Mat22} MATZOV. Report on the security of LWE: improved dual lattice attack. Israel Defence Forces, Center of Encryption and Information Security; 2022. doi:10.5281/zenodo.6412487
+\bibitem[Mon85]{Mon85} Montgomery PL. Modular multiplication without trial division. Math Comput. 1985;44(170):519--21.
+\bibitem[Nat15]{Nat15} National Institute of Standards and Technology. SHA-3 standard: permutation-based hash and extendable-output functions. FIPS 202. Gaithersburg: NIST; 2015.
+\bibitem[Nat24a]{Nat24a} National Institute of Standards and Technology. Module-lattice-based key-encapsulation mechanism standard. FIPS 203. Gaithersburg: NIST; 2024.
+\bibitem[Nat24b]{Nat24b} National Institute of Standards and Technology. Module-lattice-based digital signature standard. FIPS 204. Gaithersburg: NIST; 2024.
+\bibitem[Nat26]{Nat26} National Institute of Standards and Technology. ACVP-Server [software]. 2026. Available from: \url{https://github.com/usnistgov/ACVP-Server}
+\bibitem[PQC26]{PQC26} PQ Code Package. mlkem-native [software]. 2026. Available from: \url{https://github.com/pq-code-package/mlkem-native}
+\bibitem[Pla21]{Pla21} Plantard T. Efficient word size modular arithmetic. IEEE Trans Emerg Top Comput. 2021;9(3):1506--18.
+\bibitem[Pur24]{Pur24} Purnal A. clangover [software]. 2024. Available from: \url{https://github.com/antoonpurnal/clangover}
+\bibitem[Reg09]{Reg09} Regev O. On lattices, learning with errors, random linear codes, and cryptography. J ACM. 2009;56(6):34.
+\bibitem[Rep17]{Rep17} Reparaz O, Balasch J, Verbauwhede I. Dude, is my code constant time? In: DATE 2017. Los Alamitos: IEEE; 2017. p. 1697--702.
+\bibitem[Rus26a]{Rus26a} RustCrypto. Timing side-channel in ML-DSA decomposition. CVE-2026-22705, advisory GHSA-hcp2-x6j4-29j7; 2026.
+\bibitem[Rus26b]{Rus26b} RustSec. LLVM introduces timing-vulnerable optimizations into ML-KEM and ML-DSA operations intended to be constant-time [orion crate]. Advisory RUSTSEC-2026-0426, also GHSA-r7wm-4vf2-h44w; 2026 Oct 30.
+\bibitem[Sch26]{Sch26} Schubert C, M\"uller NJ, Seifert JP, Margraf M. Descent into broken trust: uncovering ML-DSA subkeys with scarce leakage and local optimization. In: SAC 2026. Cham: Springer; 2026. Also: Cryptology ePrint Archive, Paper 2026/472.
+\bibitem[Sei18]{Sei18} Seiler G. Faster AVX2 optimized NTT multiplication for Ring-LWE lattice cryptography. Cryptology ePrint Archive, Paper 2018/039; 2018.
+\bibitem[Sym26]{Sym26} Symbolic Software. Making sense of Anthropic's crypto dump [Internet]. 2026 Dec 23. Available from: \url{https://symbolic.software/blog/2026-12-23-anthropic-crypto-dump/}
+\end{thebibliography}
+\printindex

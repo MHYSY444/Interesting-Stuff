@@ -1,0 +1,129 @@
+\bchapter{FrodoKEM: the Same Scheme Without the Ring}\label{ch:frodo}
+\begin{points}
+\item FrodoKEM is the construction of Chapter~5 with the ring taken away: the matrix becomes $n\times n$ integers and the polynomial degree becomes one.
+\item Every piece of arithmetic in Part~II disappears. The modulus is a power of two, so reduction is what the hardware does anyway, and there is no transform.
+\item Generating the public matrix is 83 per cent of an encapsulation when SHAKE makes it and 34 per cent when AES does.
+\item At the same security category it costs about fifty times as much as ML-KEM, and the public key is twelve times larger.
+\end{points}
+
+\section{Taking the ring away}
+Chapter~1 described module learning with errors as the middle ground between plain LWE, where the matrix is a large array of integers, and ring-LWE, where it is a single polynomial. ML-KEM sits in the middle with a $k\times k$ matrix of polynomials of degree 256. FrodoKEM \cite{Bos16} sits at the plain end: its matrix $A$ is $n\times n$ integers, with $n$ between 640 and 1344, and there is no polynomial anywhere.
+
+It is tempting to call this a generalisation of ML-KEM, and the term is worth resisting. The scheme is the same one. The public key is still $B = AS+E$, the ciphertext is still a pair $(B', C)$ with $B' = S'A+E'$ and $C = S'B + E'' + \mathrm{encode}(\mu)$, and the Fujisaki--Okamoto transform on top is the one in Section~5.3, with implicit rejection and a re-encryption. What has changed is only that the ring has become $\mathbb{Z}$: degree one, rank $n$. Everything that Part~II built to exploit the ring therefore has nothing to act on.
+
+\begin{table}[h]\tabfont\centering
+\caption{The same scheme at two points on the structure axis. $\bar n$ is the number of columns of the secret, fixed at 8 in every FrodoKEM parameter set.}\label{tab:frodo}
+\begin{tabularx}{\linewidth}{@{}lXX@{}}\toprule
+ & ML-KEM & FrodoKEM\\\midrule
+Ring & $\mathbb{Z}_q[X]/(X^{256}+1)$ & $\mathbb{Z}_q$\\
+Matrix $A$ & $k\times k$ polynomials & $n\times n$ integers\\
+Secret & $k$ polynomials & $n\times\bar n$ integers\\
+Modulus & prime 3329 & $2^{15}$ or $2^{16}$\\
+Reduction & Montgomery and Barrett & none\\
+Multiplication & number theoretic transform & schoolbook\\
+Message carrier & 256 coefficients, 1 bit each & 64 entries, 2 to 4 bits each\\
+$A$ from & SHAKE128, rejection & AES-128 or SHAKE128, no rejection\\
+Public key at category 1 & 800 bytes & 9616 bytes\\\bottomrule
+\end{tabularx}\end{table}
+
+\begin{boxout}{Where the other candidates sit}
+Saber used a power-of-two modulus like FrodoKEM but kept the ring, and multiplied with Toom--Cook and Karatsuba rather than a transform, because a power-of-two modulus has no roots of unity. NTRU and NTRU~Prime keep a ring but change its shape, which rules out the clean split of Chapter~3 and sends them to the same Karatsuba machinery. HQC, the code-based KEM standardised alongside these, replaces the lattice entirely but keeps the Fujisaki--Okamoto wrapper of Section~5.3 unchanged --- the comparison, the implicit rejection and their constant-time requirements carry over without a word of difference.
+\end{boxout}
+
+\section{The parameters}
+\snip{CC}{frodo-frodo-h-params}{frodo/frodo.h}
+
+Three dimensions give the three security categories, and each comes in an AES and a SHAKE variant that differ only in how $A$ is generated. The secret has $\bar n = 8$ columns in all of them, so the message is carried by a $8\times8$ block of entries with 2, 3 or 4 bits in each: 128, 192 or 256 bits.
+
+\section{Arithmetic that is not there}
+The modulus is $2^{15}$ or $2^{16}$. Addition and multiplication of \code{uint16\_t} are already arithmetic modulo $2^{16}$, so for the larger sets there is no reduction at all, and for $q=2^{15}$ a single mask at the end of each product suffices. Chapter~2, Chapter~3 and the whole of Chapters~15 and~16 have nothing to do here.
+
+What remains is the noise. ML-KEM's centred binomial distribution is cheap because it is a bit count; FrodoKEM wants a distribution closer to a discrete Gaussian, and gets it by table lookup against a cumulative distribution scaled to~$2^{15}$.
+
+\snip{CC}{frodo-frodo-c-sample}{frodo/frodo.c}
+
+The comparison is the subtraction trick of Section~10.1 in another guise: \code{(cdf[j] - prnd) >> 15} is 1 exactly when the table entry is below the sample, and the sum of those bits is the magnitude. The loop runs over the whole table for every sample, as it must, since the number of iterations would otherwise reveal the value.
+
+\begin{boxout}{A power-of-two modulus is not free}
+It costs security per bit of ciphertext, which is why Saber and FrodoKEM round their ciphertexts hard, and it costs one subtlety: with $q = 2^{15}$ the top bit of a \code{uint16\_t} is not part of the value, so every comparison, every pack and every equality test has to mask first. The reference implementation leaves products unreduced until packing, which is correct and reads as though something has been forgotten. This library masks at each boundary instead, which costs nothing measurable and removes the question.
+\end{boxout}
+
+\section{Packing, encoding and the message}
+With no coefficients to compress, packing is a plain bit stream of $\log q$ bits per entry.
+
+\snip{CC}{frodo-frodo-c-pack}{frodo/frodo.c}
+
+The message sits in the top bits of the 64 entries of $C$, and comes back by rounding to the nearest multiple of $q/2^{B}$.
+
+\snip{CC}{frodo-frodo-c-encode}{frodo/frodo.c}
+
+This is the same decision as \code{compress} in Section~10.4, with $2^B$ regions instead of two, and it is made the same way: a shifted addition and a shift, with no division and no branch.
+
+\section{The matrix, one row at a time}
+$A$ has $n^2$ entries: 409\,600 for the smallest set and 1.8 million for the largest, which is 3.6 megabytes if it is held at once. It need not be. Both of the products that use it touch each row once.
+
+\snip{CC}{frodo-frodo-c-genrow}{frodo/frodo.c}
+
+In the AES variant each 16-byte block of a row is the encryption of a block holding the row index and the column index, so the row can be built and encrypted in place. In the SHAKE variant the whole row is one squeeze of $2n$ bytes from a seed that includes the row index. Either way the row is independent of every other row, which is what makes the row-at-a-time schedule possible --- and, incidentally, what would let a matrix be generated in parallel on as many cores as one cares to use.
+
+\snip{CC}{frodo-frodo-c-matmul}{frodo/frodo.c}
+
+The two products look different and are the same computation transposed. $AS$ takes a dot product of the row against each of the eight columns of $S$; $S'A$ adds a multiple of the row into each of the eight rows of the output. The first reads the row eight times and writes eight words; the second reads it eight times and writes $8n$ words. Neither needs $A$ to exist for more than one row.
+
+\begin{boxout}{The path the test could not ask for}
+The AES here is a table-based block cipher with an AES-NI path beside it, chosen inside \code{aes\_ecb} by a processor feature test. On an Intel machine the FIPS~197 vectors passed. On AArch64, which has no such path, the FrodoKEM known-answer tests failed in every field of every case.
+
+The fault was in the portable core, in one character. Doubling in $\mathrm{GF}(2^8)$ is a shift and a conditional exclusive-or with \code{0x1b}; the code combined the two with \code{|} instead of \verb|^|. The two agree whenever the shifted byte and \code{0x1b} share no bits, which is most bytes, so the cipher was right about half the time and the key schedule was right as far as the first set bit. The AES-NI path was correct and took every test run on the machine where the tests were written.
+
+A fast path selected inside the function it replaces is not a path a test can address. Everything else in this library is reached through the back-end table of Chapter~9, and the tests walk that table entry by entry, portable C included; AES was the one kernel that dispatched privately. It now exports \code{aes\_ecb\_c} beside \code{aes\_ecb}, and the test runs the vectors through both.
+\end{boxout}
+
+\section{Vectors}
+Without modular reduction, the vector kernel is as short as a vector kernel gets.
+
+\snip{CC}{frodo-frodo-c-avx2}{frodo/frodo.c}
+
+Sixteen lanes of \code{vpmullw} and \code{vpaddw}, and nothing else: no high product, no Montgomery constant, no Barrett estimate. Compare the butterfly of Section~15.1, which needs seven instructions to multiply by one known constant. All of that machinery exists to work modulo a prime; modulo a power of two the hardware is already doing it.
+
+The dot-product form loads each row once and uses it for all eight columns, so the ratio of arithmetic to loads is eight to one. The rank-one form is bound by the stores into $B'$ instead. On the measurement machine the vector kernels take the arithmetic of a FrodoKEM-640 encapsulation from 747\,000 cycles to 667\,000 --- a disappointing eleven per cent, and the reason is the next section.
+
+\section{Where the time goes}
+\begin{table}[h]\tabfont\centering
+\caption{FrodoKEM on Emerald Rapids, in thousands of counter cycles, with the AVX-512VL Keccak back end. The last column is the cost of generating $A$, obtained by removing the generation and measuring what is left.}\label{tab:frodores}
+\begin{tabular}{@{}llrrr@{}}\toprule
+ & & Total & Arithmetic & $A$\\\midrule
+FrodoKEM-640-AES & key generation & 777 & 415 & 362 (47\,\%)\\
+ & encapsulation & 1011 & 667 & 344 (34\,\%)\\
+ & decapsulation & 1024 & 674 & 350 (34\,\%)\\\addlinespace
+FrodoKEM-640-SHAKE & key generation & 3663 & 409 & 3254 (89\,\%)\\
+ & encapsulation & 3904 & 663 & 3242 (83\,\%)\\
+ & decapsulation & 3914 & 675 & 3239 (83\,\%)\\\addlinespace
+FrodoKEM-976-AES & encapsulation & 2117 & & \\
+FrodoKEM-1344-AES & encapsulation & 3689 & & \\\bottomrule
+\end{tabular}\end{table}
+
+Two things stand out. The first is that the scheme is not an arithmetic problem at all. In the SHAKE variants, five sixths of the work is generating a matrix that is then used once and thrown away, and no improvement to the multiplication can touch that. In the AES variants it is a third, and the AES is running on AES-NI.
+
+The second is the ratio between the two variants of the same parameter set: 3.9 at encapsulation, 4.7 at key generation. The specification presents AES and SHAKE as an implementation choice, and on this processor it is a factor of four. Published measurements of an independently written FrodoKEM report 78 to 87 per cent of cycles in the SHAKE matrix expansion and a three- to five-fold gap between the variants \cite{Ant26b}; the figures here were reached without reference to them and agree.
+
+\begin{boxout}{The squeeze that cost thirty per cent}
+The first version of this chapter's measurements had FrodoKEM-640-SHAKE encapsulation at 5.6 million cycles rather than 3.9. The difference was not in FrodoKEM. The sponge in Section~9.2 squeezed one byte at a time, which is invisible when a caller asks for 32 bytes and ruinous when it asks for 1280 bytes 640 times over. Adding the whole-lane path that the absorbing side already had --- six lines --- removed 30 per cent of the running time of the whole scheme. The profile of Chapter~13 says to look at the code nobody thinks about, and this is what that looks like when the scheme changes underneath it.
+\end{boxout}
+
+\section{What the ring is worth}
+Against ML-KEM at the same security category, with the same Keccak and on the same machine:
+
+\begin{center}\tabfont
+\begin{tabular}{@{}lrrr@{}}\toprule
+Encapsulation & ML-KEM & FrodoKEM-AES & Ratio\\\midrule
+Category 1 & 17.6\,k & 1011\,k & 57\\
+Category 3 & 27.2\,k & 2117\,k & 78\\
+Category 5 & 35.6\,k & 3689\,k & 104\\\bottomrule
+\end{tabular}
+\end{center}
+
+Fifty to a hundred times the work, and twelve times the key. That is the price of the structure, and it is the reason the standards are structured.
+
+It is not the whole account. Appendix~\ref{app:crypt} describes the one asymptotic result that distinguishes module lattices from general ones, and it has no purchase here: FrodoKEM has no ring to exploit, so the ideal-lattice line of work and the quasi-polynomial quantum algorithm of November 2026 pass it by entirely. ANSSI and the BSI recommend FrodoKEM for exactly this reason, and a hybrid of a structured scheme with an unstructured one is the hedge that CIRG's recommendations point at. Whether an application can afford a millisecond and ten kilobytes to buy that hedge is a question with different answers in a data centre and on a smartcard.
+
+One last observation, which belongs to Appendix~\ref{app:design} as much as here. Everything this chapter does that is worth doing --- generating the matrix a row at a time, choosing AES over SHAKE where the processor has AES-NI, loading a row once for eight columns, fixing a squeeze loop that nobody had profiled --- is a microarchitectural decision about a scheme whose mathematics could not be simpler. Take the ring away and the algebra becomes trivial. The engineering does not.

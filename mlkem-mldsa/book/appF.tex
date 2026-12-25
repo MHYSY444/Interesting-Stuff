@@ -1,0 +1,86 @@
+\bchapter{Who Should Design These Schemes}\label{app:design}
+\begin{points}
+\item ML-KEM's modulus, degree, sampling structure and domain conventions were all chosen so that the scheme would vectorise. A designer who did not know the register widths would have chosen differently.
+\item ML-DSA costs three to four times as much per polynomial multiplication, almost entirely because 8380417 does not fit in a 16-bit lane.
+\item The rotation pattern in Chapter~14 was found by testing 100\,000 combinations, and the Keccak kernels in this book are 4551 lines of assembly printed by 312 lines of Python.
+\item A machine-checked proof that code is constant-time is a proof about a model of the processor, and the published models leave out the effects that have broken constant-time code in practice.
+\end{points}
+
+\section{Four design decisions that are microarchitectural}
+It is tempting to read a scheme specification as mathematics with the engineering left as an exercise. For these two schemes that reading is wrong. Several of the decisions that define them were made by people who knew what a vector register looks like.
+
+\subsection{The modulus}
+ML-KEM's $q = 3329$ is twelve bits. The reason it is not fourteen or sixteen is that a signed 16-bit lane must hold not just a residue but a residue that has been added to several times: $9q = 29961$ fits in \code{int16\_t} and $16q$ would not. That single inequality is what lets the forward transform in Chapter~15 run seven layers without a reduction, and it is why sixteen ML-KEM coefficients fit in a 256-bit register.
+
+ML-DSA's $q = 2^{23}-2^{13}+1$ is chosen for a different microarchitectural reason --- its closeness to a power of two makes the reduction in Section~11.1 a shift, an addition and a multiply-subtract, with no Barrett constant at all. But twenty-three bits means 32-bit lanes, half the throughput, and on AVX2 it means something worse: there is no 32-bit high-multiply instruction, so every butterfly takes the detour through 64-bit products described in Section~15.6. Table~15.1 shows the result. The ML-KEM transform is 221 cycles and the ML-DSA transform is 731, a factor of 3.3 for the same number of coefficients.
+
+Neither choice is a mistake. They are different trades, made knowingly, and the second one is the price of a signature scheme that needs a large mask. The point is that the cost is set by the instruction set and not by the algebra.
+
+\subsection{Stopping the transform early}
+$3329 - 1 = 2^8\cdot 13$, so there are 256th roots of unity but no 512th roots, and the transform cannot be completed. An earlier version of Kyber used $q = 7681$, which does have the roots. The change was made to save bandwidth, and the incomplete transform that came with it turned out to be \emph{faster}: a layer of 128 butterflies is saved in every transform, the base multiplication costs four products per pair of coefficients once the multiplication cache of Section~10.3 is in hand, and the cached vector is reused $k$ times across a matrix row. A constraint that looks like a defect in the algebra is a gain in the arithmetic, and it was only visible to someone counting instructions.
+
+\subsection{Four streams, not one}
+Each polynomial of the matrix and each noise polynomial is derived from its own SHAKE stream, distinguished by index bytes. Nothing in the mathematics requires this; one long stream would be simpler to specify. The reason is that four streams of equal length run through the same sequence of operations on different data, which is precisely what a 256-bit register wants. Chapter~17 shows what it buys: four states in 1208 cycles against 554 for one, and 582 with AVX-512. A design that squeezed one stream would have given up a factor approaching four on the operation that Chapter~13 shows is more than half the running time.
+
+\subsection{The domain the matrix lives in}
+Both standards specify that the matrix is sampled directly in the transformed domain. This is legitimate because the transform is a bijection, and it saves $k^2$ or $k\ell$ transforms in every single operation --- 56 of them in ML-DSA-87 signing. It is also a decision that only makes sense if you have already worked out that transforms are expensive and sampling is free to redefine.
+
+\section{The control case}
+The argument would be weak without a scheme that did not make these choices, and Chapter~\ref{ch:frodo} is about one. FrodoKEM uses plain LWE with no ring structure at all, a deliberate hedge against exactly the structural risk Appendix~\ref{app:crypt} describes. Its matrix is generated from a seed by either AES or SHAKE, and the specification treats the two as interchangeable.
+
+They are not. Table~\ref{tab:frodores} puts the SHAKE matrix expansion at 83 per cent of an encapsulation and the AES one at 34 per cent, a factor of 3.9 between two variants of the same parameter set. A choice presented in the specification as a free option is decided entirely by which primitive the processor has in hardware.
+
+\section{Why this is a security argument}
+It would be easy to read the above as a performance argument wearing a security costume. It is not, for two reasons.
+
+The first is that performance decides deployment, and deployment decides security. A scheme that is too slow for a TLS handshake is not used, and the thing used instead is usually worse. Within a scheme, the parameter set that gets deployed is the fast one: ML-KEM-768 is the common default rather than ML-KEM-1024, and ML-KEM-512, whose margin Appendix~\ref{app:crypt} shows to be the most disputed of the three, exists because somebody wanted something cheaper still. A designer who makes the strong parameter set three times more expensive than it needed to be has made a security decision, whatever was intended.
+
+The second is sharper. The constant-time requirement is a constraint on which operations may touch a secret, and it is a microarchitectural constraint: no division, no variable shift, no secret-derived address, nothing whose latency varies. A scheme whose specification requires an operation with no constant-time implementation on the target --- a division by a non-constant, a modular reduction by an awkward modulus, a table lookup indexed by a secret --- cannot be implemented safely at all. Both of these schemes avoid that, and avoiding it was a design activity. The two timing failures in Appendix~\ref{app:impl} happened in the places where the specification's arithmetic came closest to needing a division, and the fix in both cases was to use a constant that the designers had made available.
+
+\section{What machine search does better than people}
+The second half of this appendix concerns who should do the optimisation, and here the evidence in this book is direct.
+
+\subsection{Exhaustive enumeration}
+Section~14.3 needs a pattern of rotation debts that one round of Keccak maps to itself. The search space is $5^5$ choices of first lane and $2^5$ orderings of the $D$ operands, 100\,000 combinations, each giving five linear congruences. The program that checks all of them is the eighteen lines printed in that section, and it finds 117 solutions in under a second. A person would find one solution, by hand, and would not know it was one of 117 or whether the one found was the best of them. The program ranks them by how many of the resulting instructions need no rotation at all, and picks the winner.
+
+This is the shape of the thing. The space is combinatorial, the objective is checkable, and a person would stop at the first workable answer.
+
+\subsection{Generated code}
+The two Keccak files in this book are 2707 and 1844 lines of assembly, and they are printed by a 312-line Python program. The constant tables are 1587 lines, printed by 145 lines that derive every entry from $q$ and one root of unity. One consequence is that the x86 round, the AArch64 scalar round, the Neon round and the SHA3 round are four lists of instructions produced by four short functions, and the mixed kernel of Chapter~18 is the ten-line \code{weave} function applied to two of those lists. Writing the mixed kernel by hand would mean maintaining 373 interleaved instructions in which two trains of thought alternate line by line. Generating it means maintaining two short lists and one function, and changing the interleaving policy is a one-line change.
+
+The same applies to register allocation. Changing which lane spends the round on the stack is one line of the generator and a rebuild.
+
+\subsection{Scheduling}
+SLOTHY \cite{Abd24} takes readable assembly and a model of the processor and uses a constraint solver to find an instruction order and register allocation with no stalls. For an in-order core such as the Cortex-A55, where Table~16.1 shows this book's Neon transforms losing badly to the dependency chains, that is a substantial and entirely mechanical gain. A human scheduler doing the same job is slower, less reliable, and produces a result that nobody can review.
+
+\subsection{The published evidence}
+Two recent sets of implementations, attributed by their repository to a Claude model, bear directly on this \cite{Ant26b}. One covers SHA-3, ML-KEM and ML-DSA on x86-64 and AArch64, and reports a median speedup of about 1.5 times over twenty-five existing libraries, rising to 2.3--2.4 times with precomputed keys. The individual kernel figures are the interesting ones: 565 cycles per Keccak block on Granite Rapids with AVX-512 against 760 before, and 32.5 cycles per round for three AArch64 states against 65 for an implementation using the SHA3 instructions alone. The techniques named are the ones this book argues for --- scheduling serial hashes into otherwise idle sampler lanes, a register layout that avoids regrouping, searched instruction mixes, reduced-reduction arithmetic. The accompanying profile, that Keccak is 73 to 84 per cent of ML-KEM-768 key generation, is the same finding as Figure~13.1 here, reached independently.
+
+The second covers FrodoKEM and reports 1.5 to 4.6 times the speed of liboqs on eleven servers for the AES parameter sets. Buried in it is the kind of result that argues the case best: applying Winograd's inner-product identity modulo $2^{16}$, to move work onto vector adders that were sitting idle while the multiplier ports saturated, is worth 17 to 25 per cent on Zen 4 and Zen 5. That is a classical algebraic trick chosen for a port-utilisation reason, on a specific microarchitecture, and finding it requires holding both halves in mind at once.
+
+So the affirmative case is: where the task is to search a large space of equivalent programs for the fastest one, against a measurable objective, with a test that catches wrong answers, machine generation and search beat hand-writing, and the published margins are tens of per cent to small multiples.
+
+\section{What it does not do better}
+It would be dishonest to stop there, and the same body of work supplies the counterweight.
+
+\subsection{The model is not the processor}
+The implementations above come with machine-checked proofs of correctness and of constant-time behaviour, built on a Lean model of x86-64 and AArch64 \cite{Ant26b}. The model is substantial --- hundreds of decoder patterns, co-simulated against hardware on twelve processors with no mismatches. Its own stated limitations are that timing security is an unproved assumption over a set of observer rules, and that speculation, data-dependent prefetchers and certain load hazards are excluded.
+
+An independent review tested the compiled code on the hardware and reported that the excluded effects were present: the Apple M2's prefetcher acting on the decrypted ML-KEM message in a quarter of trials with data-independent timing enabled, and ML-DSA signing on Zen 5 running measurably faster on sparse keys \cite{Sym26}. The proofs were sound and the security claim was not, because the processor is not the model. That review is one firm's critique and the firm sells review services, so it should be read as such; but the gap it names is the gap the model's own documentation names.
+
+This is the strongest form of the first half of this appendix. The failure was not a failure of search or of proof. It was a failure to know what the hardware does, encoded into a model and then proved about with perfect rigour.
+
+\subsection{Knowing what to verify}
+Section~12.3 of this book describes an AVX2 transform that passed every kernel comparison and then failed one NIST vector in 855. The code was wrong because its contract was wrong: the test checked $|x|\le q$ and the caller needed $|x|<q$. No amount of search would have found that, because search optimises against the objective it is given, and the objective was the thing that was broken. The vector that caught it was written by NIST for a different purpose entirely.
+
+\subsection{Knowing when to stop}
+In December 2026, 222 cryptography notes were published in a single commit. An independent review of all of them found that the pure mathematics largely checked out and that a number of the applied notes carried proof badges over claims the fine print did not support, naming ten. Volume is cheap now and attention is not. The constraint on this kind of work has moved from producing results to checking them, and checking is still done by people who care whether the answer is right.
+
+\section{A division of labour}
+What falls out of the above is not a contest but an allocation.
+
+Scheme design needs people who know both the algebra and the machine, and the evidence that these two schemes had them is in every chapter of Part~III. That requirement has not weakened; if anything Appendix~\ref{app:crypt} strengthens it, because the one asymptotic result against module lattices argues for scaling along the rank, which is the axis that costs an implementation the most.
+
+Optimisation --- choosing instruction orders, allocating registers, searching equivalent formulations, generating thousands of lines of correct assembly from a short specification --- is work at which machines are now straightforwardly better, and the gap is widening.
+
+What remains stubbornly human-shaped is deciding what the thing must do, what would count as evidence that it does it, and what the model being proved about has left out. The last of these is where the failures in this appendix come from, and it is not a gap that more computation closes.

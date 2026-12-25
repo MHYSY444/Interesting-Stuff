@@ -1,0 +1,274 @@
+\bchapter{The Number Theoretic Transform}
+\begin{points}
+\item The transform replaces one multiplication of large polynomials with many multiplications of tiny ones.
+\item It is a repeated application of the Chinese remainder theorem. Each layer splits every factor of $X^{256}+1$ into two.
+\item ML-DSA splits all the way down to 256 linear factors. ML-KEM stops at 128 quadratic ones.
+\item Matrix entries are sampled directly in the transformed domain, so each operation needs only a few transforms.
+\end{points}
+
+\section{Splitting a polynomial ring}
+Multiplying two polynomials of 256 coefficients in the obvious way takes $65536$ multiplications. The \term{number theoretic transform} brings this down to about three and a half thousand. It works by finding a ring that is isomorphic to $R_q$ and in which multiplication is easy.
+
+Suppose that $\gamma$ is an element of $\Zq$ with $\gamma^2=\delta$. Then $X^{2m}-\delta = (X^m-\gamma)(X^m+\gamma)$, and by the Chinese remainder theorem a polynomial modulo the left side is determined by its two remainders modulo the factors on the right. The remainders are easy to compute. Split $f$ into a low half $f_0$ and a high half $f_1$, each with $m$ coefficients, so that $f=f_0+X^mf_1$. Modulo $X^m-\gamma$ we may replace $X^m$ by $\gamma$, and modulo $X^m+\gamma$ by $-\gamma$:
+\[ f \longmapsto \left(f_0+\gamma f_1,\; f_0-\gamma f_1\right). \]
+The two outputs use the same product $\gamma f_1$. For each pair of coefficients the cost is therefore one multiplication, one addition and one subtraction. This operation is the Cooley--Tukey \term{butterfly} \cite{Coo65}.
+
+Starting from $X^{256}+1 = X^{256}-\zeta^{128}$, where $\zeta$ is a root of unity with $\zeta^{128}=-1$, the splitting can be repeated on both halves, and again on the four quarters. Each round is a \term{layer} of 128 butterflies. It ends when the factors are linear, or when the required square roots run out.
+
+\begin{figure}[b]\centering
+\begin{tikzpicture}[font=\footnotesize,level distance=11mm,
+ level 1/.style={sibling distance=52mm},level 2/.style={sibling distance=26mm},level 3/.style={sibling distance=12mm},
+ every node/.style={inner sep=2pt},edge from parent/.style={draw=acc,line width=0.6pt}]
+\node{$X^{256}-\zeta^{128}$}
+ child{node{$X^{128}-\zeta^{64}$} child{node{$X^{64}-\zeta^{32}$} child{node{$\vdots$}} child{node{$\vdots$}}} child{node{$X^{64}-\zeta^{160}$} child{node{$\vdots$}} child{node{$\vdots$}}}}
+ child{node{$X^{128}-\zeta^{192}$} child{node{$X^{64}-\zeta^{96}$} child{node{$\vdots$}} child{node{$\vdots$}}} child{node{$X^{64}-\zeta^{224}$} child{node{$\vdots$}} child{node{$\vdots$}}}};
+\end{tikzpicture}
+\caption{The factor tree for ML-KEM, where $\zeta=17$ has order 256 and $-1=\zeta^{128}$. The exponent at each node is halved for the left child, and halved and increased by 128 for the right child, because $-\gamma=\gamma\zeta^{128}$.}\label{fig:tree}
+\end{figure}
+
+\subsection{A worked example}
+Take $q=17$ and $f=1+2X+3X^2+4X^3$ modulo $X^4+1$. The element 2 has order 8, so $2^4=16=-1$ and $X^4+1=(X^2-4)(X^2+4)$. The first layer uses $\gamma=4$:
+\[ \bigl(1+4\cdot3\bigr)+\bigl(2+4\cdot4\bigr)X = 13+X, \qquad \bigl(1-12\bigr)+\bigl(2-16\bigr)X = 6+3X. \]
+For the second layer, $X^2-4=(X-2)(X+2)$, and since $8^2=64=13=-4$, $X^2+4=(X-8)(X+8)$. The outputs are
+\[ 13+2=15,\quad 13-2=11,\quad 6+8\cdot3=13,\quad 6-8\cdot3=16. \]
+These are the values of $f$ at $2$, $-2$, $8$ and $-8$, as direct substitution confirms. The transform evaluates $f$ at the four primitive eighth roots of unity. Multiplying two transformed polynomials position by position multiplies their values, which is the same as multiplying the polynomials.
+
+\section{Bit-reversed order}
+The outputs in the example appear at $2,-2,8,-8$, which are $2^1, 2^5, 2^3, 2^7$. Written in binary, the exponents $1,5,3,7$ show a pattern: apart from the final 1 bit, the bits run in reverse. This is a consequence of the recursion. Which child a coefficient goes to at the first layer determines the top bit of its position, but the lowest free bit of its exponent.
+
+The constants inherit the pattern. If the nodes of the tree are numbered from 1 down the layers and across each layer, then node $i$ of the ML-DSA transform uses
+\[ \zeta_i = 1753^{\brv_8(i)} \bmod 8380417, \]
+where $\brv_8$ reverses eight bits. ML-KEM uses $17^{\brv_7(i)}\bmod 3329$. Stored in that order, the constants are read from first to last during a forward transform. No reordering of coefficients is required either, because both standards define their transformed polynomials to be in bit-reversed order.
+
+\section{Stopping one layer early}
+Modulo 3329 the tree ends at $X^2-\zeta^{2\brv_7(i)+1}$. The product in each of the 128 quadratic rings is computed directly. For $a_0+a_1X$ and $b_0+b_1X$ modulo $X^2-\gamma$,
+\[ c_0 = a_0b_0+a_1b_1\gamma, \qquad c_1 = a_0b_1+a_1b_0. \]
+This \term{base multiplication} takes five modular multiplications for two coefficients, where a complete transform would take two. Against that, a layer of 128 butterflies has been saved in each transform. In matrix arithmetic the balance is better still. The product $b_1\gamma$ depends only on $b$, and in $A\hat s$ each $\hat s_j$ is used $k$ times, once for each row. Computing $b_1\gamma$ once and keeping it leaves four products for each pair. The sum over a row can be accumulated in double width and reduced once. Becker and others call this asymmetric multiplication \cite{Bec22a}. The cached vector will be called the \term{multiplication cache} here.
+
+\begin{boxout}{Transforms of other shapes}
+ML-DSA splits all the way to linear factors and ML-KEM stops one layer short, but neither is forced. A transform can stop two layers early and multiply cubics, which trades 128 more butterflies for a more expensive base case; implementations for very small processors sometimes do, because the saved layer is also saved stack. NTTRU chose its ring so that a complete transform exists over a modulus small enough for 16-bit lanes. Saber and NTRU have power-of-two moduli, which have no roots of unity at all, and multiply with Karatsuba and Toom--Cook instead: asymptotically worse, and competitive at degree 256.
+\end{boxout}
+
+\section{Going back}
+The inverse butterfly recovers the inputs from $x=f_0+\gamma f_1$ and $y=f_0-\gamma f_1$:
+\[ 2f_0 = x+y, \qquad 2f_1 = (x-y)\gamma^{-1}. \]
+This is the Gentleman--Sande form \cite{Gen66}, in which the multiplication comes after the subtraction. The factors of 2 are left to pile up, one for each layer, and are removed at the end by a multiplication by $2^{-7}$ for ML-KEM or $2^{-8}$ for ML-DSA.
+
+\begin{figure}[t]\centering
+\begin{tikzpicture}[font=\footnotesize,>=Stealth,line width=0.7pt,every node/.style={inner sep=2.5pt}]
+\begin{scope}
+\node(a) at (0,1.5){$a$};\node(b) at (0,0){$b$};\node[draw=acc,circle](m) at (1.4,0){$\times$};\node[above=6pt of m,yshift=-3pt](z){$\gamma$};
+\node(x) at (4.6,1.5){$a+\gamma b$};\node(y) at (4.6,0){$a-\gamma b$};
+\draw[->,acc](z)--(m);\draw(b)--(m);\coordinate(p) at (2.2,1.5);\coordinate(r) at (2.2,0);
+\draw[->](a)--(x);\draw(m)--(r);\draw[->](r)--(y);\draw(p)--(3.6,0);\draw(r)--(3.6,1.5);
+\node[text=sub] at (2.3,-0.8){Cooley--Tukey, forward};
+\end{scope}
+\begin{scope}[xshift=6.6cm]
+\node(a) at (0,1.5){$x$};\node(b) at (0,0){$y$};\node[draw=acc,circle](m) at (2.7,0){$\times$};\node[above=6pt of m,yshift=-3pt](z){$\gamma^{-1}$};
+\node(x) at (4.8,1.5){$x+y$};\node(y) at (4.8,0){$(x-y)\gamma^{-1}$};
+\draw[->,acc](z)--(m);\draw[->](a)--(x);\draw(b)--(m);\draw[->](m)--(y);\draw(0.6,1.5)--(2,0);\draw(0.6,0)--(2,1.5);
+\node[text=sub] at (2.3,-0.8){Gentleman--Sande, inverse};
+\end{scope}
+\end{tikzpicture}
+\caption{The two butterflies. In the forward direction the product is small and the sums grow by one bound per layer. In the inverse direction the sums double at each layer, while the products are small again.}\label{fig:bf}
+\end{figure}
+
+The two forms differ in how coefficients grow. In a forward layer each output is an input plus or minus one freshly reduced product, so the bound rises by $q$ per layer. In an inverse layer the sum output has twice the bound of its inputs. After three layers a coefficient that has only been summed is bounded by $8q$, which is as far as 16 bits allow. The inverse transform for ML-KEM therefore needs intermediate reductions, but only on coefficients that have been on the sum side every time. The products come out below $q$ and start again. For ML-DSA the inverse runs through all eight layers without a reduction, because an input below $q$ grows to at most $256q$, and $256q=2145386752$ is just less than $2^{31}$.
+
+\section{Factors of \texorpdfstring{$R$}{R}}
+Montgomery multiplication divides by $R$. Rather than undoing this each time, it is best to fix for every function which power of $R$ goes in and which comes out. The convention used here is the following.
+
+\begin{center}\tabfont
+\begin{tabular}{@{}lll@{}}\toprule
+Function & Input & Output\\\midrule
+Forward transform & $f$ & $\hat f$\\
+Base or pointwise multiplication & $\hat f$, $\hat g$ & $\hat f\hat g\,R^{-1}$\\
+Inverse transform & $\hat f\hat g\,R^{-1}$ & $fg$\\\bottomrule
+\end{tabular}
+\end{center}
+
+The forward transform introduces no factor because its constants are stored as $\zeta_iR$. The inverse transform multiplies by $R/128$ or $R/256$ at the end, a multiplication it needed anyway, and this absorbs the $R^{-1}$ at no cost. The convention has a second merit. It says nothing about how multiplications by constants are done inside a transform, so a Montgomery transform on one machine and a Barrett transform on another can be exchanged freely.
+
+One place needs an extra step. In ML-KEM key generation $\hat t=A\hat s+\hat e$ is never transformed back, so $A\hat s$ must be multiplied by $R^2$ in Montgomery form before $\hat e$ is added.
+
+\section{Merging layers}
+A layer that reads and writes all 256 coefficients does two memory operations for each butterfly operand. With enough registers, several layers can be done between one load and one store. Eight registers that hold coefficients $j, j+32, j+64,\ldots, j+224$ contain everything that three layers need. Merging $m$ layers divides the number of loads and stores by $m$.
+
+The number of registers decides the grouping. ML-KEM has seven layers and divides naturally as $3+4$. ML-DSA has eight and divides as $3+5$ when the last three or two layers take place inside registers, which is what happens in vector code. In scalar code with sixteen general registers the practical limit is two layers at a time.
+
+\section{How many transforms}
+Both standards sample the matrix directly in the transformed domain. This is legitimate because the transform is a bijection, so the image of a uniformly random polynomial is uniformly random. It saves $k^2$ or $k\ell$ transforms in every operation. ML-KEM also transmits $\hat t$ and stores $\hat s$ in transformed form. The number of transforms left over is small, as Table~\ref{tab:count} shows.
+
+\begin{table}[h]\tabfont\centering
+\caption{Transforms per operation. The signing row counts a single pass of the rejection loop that reaches the end, with secret-key transforms listed separately.}\label{tab:count}
+\begin{tabular}{@{}lccc@{}}\toprule
+Operation & Forward & Inverse & At the largest size\\\midrule
+ML-KEM key generation & $2k$ & 0 & $8+0$\\
+ML-KEM encapsulation & $k$ & $k+1$ & $4+5$\\
+ML-KEM decapsulation & $2k$ & $k+2$ & $8+6$\\
+ML-DSA key generation & $\ell$ & $k$ & $7+8$\\
+ML-DSA signing, setup & $\ell+2k$ & 0 & $23+0$\\
+ML-DSA signing, one pass & $\ell+1$ & $\ell+3k$ & $8+31$\\
+ML-DSA verification & $\ell+k+1$ & $k$ & $16+8$\\\bottomrule
+\end{tabular}\end{table}
+
+\bchapter{Randomness from Keccak}
+\begin{points}
+\item Every random value in both schemes is the output of SHAKE, SHA3-256 or SHA3-512, all built on one permutation.
+\item The permutation is a sequence of 24 rounds on 25 lanes of 64 bits, using only XOR, AND-NOT and rotation.
+\item Matrix entries and noise polynomials are independent streams, so they can be generated four at a time.
+\item Public values are sampled by rejection. Secret values must be sampled in a way whose timing reveals nothing about them.
+\end{points}
+
+\section{The permutation}
+\ix{Keccak}The state of Keccak-$f[1600]$ is a $5\times5$ array of 64-bit lanes $A[x,y]$, where the indices are taken modulo 5. A round has five steps \cite{Nat15,Ber11}:
+\begin{align*}
+\theta:&\quad C[x]=\textstyle\bigoplus_{y}A[x,y],\quad D[x]=C[x-1]\oplus\operatorname{rol}(C[x+1],1),\quad A[x,y]\mathrel{\oplus}=D[x]\\
+\rho,\pi:&\quad B[y,2x+3y]=\operatorname{rol}(A[x,y],r[x,y])\\
+\chi:&\quad A[x,y]=B[x,y]\oplus(\lnot B[x+1,y]\wedge B[x+2,y])\\
+\iota:&\quad A[0,0]\mathrel{\oplus}=RC_i
+\end{align*}
+
+Counting operations is instructive. $\theta$ needs 20 XORs for the columns, 5 rotations and 5 XORs for $D$, and 25 XORs to apply it. $\rho$ needs 24 rotations, as one lane is not rotated. $\pi$ only renames lanes. $\chi$ needs 25 AND-NOTs and 25 XORs. Together with $\iota$ this comes to 130 operations a round and 3120 for the permutation, before a single value has been moved between memory and registers. An instruction set that combines two of these operations into one can save a great deal, and much of the optimisation of both schemes consists of looking for such combinations.
+
+\section{Sponges}
+A \term{sponge} turns the permutation into a hash function with output of any length. Of the 1600 bits, a part called the rate is combined with input or read as output, and the rest, the capacity, is never touched directly. The rates in bytes are 168 for SHAKE128, 136 for SHAKE256 and SHA3-256, and 72 for SHA3-512. One permutation is needed for every block of that size.
+
+The number of permutations can be read from the parameters. Table~\ref{tab:perm} lists it for the largest sets. Most of the permutations in ML-KEM go into the matrix, and in ML-DSA key generation and verification the proportion is over 80 per cent.
+
+\begin{table}[h]\tabfont\centering
+\caption{Calls to Keccak-$f[1600]$ in the usual case, where no stream needs an additional block. In the signing row the matrix is generated once per signature and the remainder is the cost of each pass.}\label{tab:perm}
+\begin{tabular}{@{}lcccc@{}}\toprule
+ & Matrix & Noise or mask & Other hashing & Total\\\midrule
+ML-KEM-1024 key generation & 48 & 8 & 13 & 69\\
+ML-KEM-1024 encapsulation & 48 & 9 & 13 & 70\\
+ML-KEM-1024 decapsulation & 48 & 9 & 25 & 82\\
+ML-DSA-87 key generation & 280 & 30 & 21 & 331\\
+ML-DSA-87 signing, each pass & (280) & 35 & 10 & 45\\\bottomrule
+\end{tabular}\end{table}
+
+\section{Uniform polynomials by rejection}\ix{rejection sampling}
+A coefficient modulo 3329 is made from 12 bits of SHAKE128 output. If the 12-bit number is 3329 or more it is thrown away, so 81.3 per cent are kept. Three blocks of 168 bytes contain 336 candidates, and 273 of them are accepted on average. The chance that fewer than 256 are accepted is about 0.8 per cent for each polynomial. A fourth block is therefore needed regularly, and the code that fetches it has to be tested.
+
+For ML-DSA each candidate has 23 bits, taken from three bytes, and is accepted with probability 0.999. Five blocks contain 280 candidates. The probability that they are not enough is around $10^{-40}$. The code for the sixth block has to exist, but no test with honest inputs will ever reach it.
+
+The matrix is public, so the time taken by rejection does not matter for security.
+
+\section{Small polynomials}
+ML-KEM draws its noise from the \term{centred binomial distribution}. A coefficient is the number of ones among $\eta$ random bits minus the number of ones among another $\eta$ bits. Each coefficient uses exactly $2\eta$ bits, without rejection, so the computation always follows the same path.
+
+ML-DSA draws $s_1$ and $s_2$ uniformly from $[-\eta,\eta]$ by rejection from 4-bit values. For $\eta=2$ the value 15 is refused and the rest are reduced modulo 5. For $\eta=4$ the values 9 to 15 are refused. Here the time does depend on the output of a function of the secret seed. What it reveals is how many candidates were refused and where in the stream they stood. The refused candidates are independent of the accepted ones, so this information does not help to find the coefficients. The value of an accepted candidate, on the other hand, must never select a branch or an address.
+
+The mask $y$ is taken directly from 18 or 20 bits for each coefficient, without rejection, because its range is a power of two.
+
+\section{Streams side by side}
+Each polynomial has its own stream, distinguished by an index or a counter at the end of the seed. This was a deliberate decision by the designers in favour of vector processors. Four streams run through the same sequence of operations on different data, so four copies of the state can be stored lane by lane in 256-bit registers and permuted together. The seeds have equal length, and the streams stay in step for as long as all of them are being squeezed.
+
+The hashes of keys, messages and ciphertexts are different. Each is one long sequence of dependent permutations, and four vector lanes are of no use to it. The two schemes therefore need two implementations of Keccak, one that is fast for a single state and one that is fast for several.
+
+\bchapter{ML-KEM}
+\begin{points}
+\item ML-KEM wraps a public-key encryption scheme in a hash-based transformation that defeats chosen-ciphertext attacks.
+\item Decapsulation decrypts, encrypts again, and compares. It costs more than encapsulation for that reason.
+\item A bad ciphertext produces a pseudorandom key and no error message. Nothing may reveal which case occurred.
+\item Two input checks are mandatory: one on the encapsulation key and one on the decapsulation key.
+\end{points}
+
+\section{The encryption scheme}
+Key generation takes a 32-byte seed $d$ and computes $(\rho,\sigma)=\mathrm{G}(d\,\|\,k)$, where G is SHA3-512. The byte $k$ separates the parameter sets from each other. The matrix $\hat A$ comes from $\rho$ and the vectors $s$ and $e$ from $\sigma$. The encapsulation key is the encoding of $\hat t=\hat A\hat s+\hat e$ followed by $\rho$.
+
+Encryption of a 32-byte message $m$ with randomness $r$ computes
+\[ u = \operatorname{NTT}^{-1}(\hat A^{T}\hat y)+e_1, \qquad v=\operatorname{NTT}^{-1}(\hat t^{T}\hat y)+e_2+\operatorname{Decompress}_1(m), \]
+and outputs both parts in compressed form. The matrix is transposed here. Since its entries are generated from $\rho$ and two index bytes, transposing it means nothing more than exchanging the two bytes.
+
+\section{Compression}
+\ix{compression}A coefficient of the ciphertext does not need all of its twelve bits. The standard defines
+\[ \operatorname{Compress}_d(x)=\round{2^{d}x/q}\bmod 2^{d},\qquad \operatorname{Decompress}_d(y)=\round{qy/2^{d}}. \]
+Going there and back moves $x$ by at most $\round{q/2^{d+1}}$. For $d=10$ this is 2, which is about the size of the noise. For $d=4$ it is 104, and $v$ can afford that because a message bit is decided with a margin of $q/4=832$.
+
+$\operatorname{Compress}_1$ is the decision itself. It sends the coefficients between 833 and 2496 to 1 and all others to 0. Decryption computes $v-s^{T}u$ and applies this function to every coefficient. The probability that a coefficient lands on the wrong side was given in Table~\ref{tab:kem}. It is small enough that no honest user will ever see a failure, and it had to be, because decryption failures help an attacker to learn the secret.
+
+\section{From encryption to key encapsulation}
+An attacker who may submit ciphertexts of his own choice, and observe whether they decrypt as expected, can recover the secret of the bare encryption scheme in a few thousand queries. The \term{Fujisaki--Okamoto transform} \cite{Fuj99,Hof17} prevents this by removing all freedom from the sender. The randomness is itself derived from the message,
+\[ (K, r) = \mathrm{G}(m\,\|\,\mathrm{H}(ek)), \]
+and so to each message there belongs exactly one valid ciphertext. The receiver decrypts to obtain $m'$, derives $r'$ in the same way, encrypts $m'$ again and compares. If the comparison fails, the ciphertext was not made honestly, and the receiver returns
+\[ \bar K = \mathrm{J}(z\,\|\,c), \]
+where $z$ is a secret random value and J is SHAKE256 with 32 bytes of output. This is \term{implicit rejection}: a sender of a malformed ciphertext gets a key that looks random and learns nothing further.
+
+\begin{figure}[t]\centering
+\begin{tikzpicture}[font=\footnotesize,>=Stealth,line width=0.6pt,
+ bx/.style={draw=acc,fill=pale,rounded corners=1.5pt,minimum height=6.5mm,minimum width=17mm,inner sep=3pt},io/.style={inner sep=2pt}]
+\node[io](c) at (0,0){$c$};
+\node[bx](dec) at (2.1,0){Decrypt};\node[bx](g) at (5,0){G};\node[bx](enc) at (7.9,0){Encrypt};\node[bx](cmp) at (10.7,0){Compare};
+\node[bx](j) at (2.1,-1.5){J};\node[bx](sel) at (10.7,-1.5){Select};
+\node[io](dk) at (2.1,1.1){$\hat s$};\node[io](h) at (5,1.1){$\mathrm{H}(ek)$};\node[io](ek) at (7.9,1.1){$ek$};\node[io](z) at (0,-1.5){$z$};
+\node[io](k) at (10.7,-2.6){shared secret};
+\draw[->](c)--(dec);\draw[->](dec)--node[above]{$m'$}(g);\draw[->](g)--node[above]{$r'$}(enc);\draw[->](enc)--node[above]{$c'$}(cmp);
+\draw[->](dk)--(dec);\draw[->](h)--(g);\draw[->](ek)--(enc);\draw[->](z)--(j);\draw[->](0.45,0)|-(1.24,-1.35);
+\draw[->](j)--node[below,pos=0.12]{$\bar K$}(sel);\draw[->](g.south)|-node[above,pos=0.75]{$K'$}([yshift=1.8mm]sel.west);
+\draw[->](cmp)--node[right]{equal?}(sel);\draw[->](sel)--(k);
+\draw[->](0.45,0)--(0.45,1.75)-|(cmp.north);
+\end{tikzpicture}
+\caption{Decapsulation. Every arrow except $c$, $ek$ and $\mathrm H(ek)$ carries a secret, including the result of the comparison.}\label{fig:dec}
+\end{figure}
+
+\section{What has to be secret}
+\ix{decapsulation}In decapsulation the values $m'$, $r'$ and $c'$ are secret, as is the outcome of the comparison. This holds even when the ciphertext is invalid, because an attacker who can tell where $c'$ first differs from $c$ has the oracle that the transformation was meant to remove. All 32 bytes of the key must be computed in both cases, the comparison must run to the end, and the selection must be done by arithmetic. Unlike a decryption failure in TLS, a rejected ciphertext is not an event to be logged by the library.
+
+\section{Input checks}
+FIPS~203 requires that input from outside be checked. An encapsulation key must have the right length, and each of its 12-bit fields must be less than $q$. This is the \emph{modulus check}\ix{modulus check}. A decapsulation key must have the right length, and the hash of $ek$ stored inside it must be correct. This is the \emph{hash check}. A ciphertext is checked only for its length. Both checks may be done once when a key is loaded, instead of at every use, provided that the key cannot change in between.
+
+\bchapter{ML-DSA}
+\begin{points}
+\item A signature is a hash commitment, a masked response and a list of hints.
+\item Signing repeats until the response is safe to publish. The average is between four and five attempts.
+\item Rounding removes low-order bits from the public key, and hints repair the carries that this causes.
+\item Verification handles only public data. It may branch freely, and it must accept only canonical encodings.
+\end{points}
+
+\section{Keys}
+Key generation expands a 32-byte seed into $\rho$, which generates the matrix, $\rho'$, which generates the secrets, and $K$, which is used later in signing. It computes $t=As_1+s_2$ and splits each coefficient as
+\[ t = t_1 2^{13} + t_0, \qquad -2^{12}<t_0\le2^{12}. \]
+Only $t_1$ goes into the public key, which becomes 13 bits shorter for each coefficient. The value $t_0$ is kept in the private key. It is kept there for the signer's use and not to hide it, since the security argument assumes that the attacker knows all of $t$.
+
+The private key also contains $tr$, a 64-byte hash of the public key. The message enters the scheme only through
+\[ \mu = \mathrm H(tr\,\|\,M'), \qquad M' = \mathtt{0}\,\|\,|ctx|\,\|\,ctx\,\|\,M. \]
+The leading zero byte says that the message is signed directly. A one, together with an object identifier, says that a hash of the message is signed. The context string of up to 255 bytes separates applications that share a key. As $\mu$ has a fixed length, it can be computed in one place and signed in another, which is useful when the private key is held in a small device.
+
+\section{High bits and low bits}
+Let $\alpha=2\gamma_2$. Every $r$ in $[0,q)$ is written as $r=r_1\alpha+r_0$ with $-\gamma_2<r_0\le\gamma_2$. There is one awkward case. Because $q-1$ is a multiple of $\alpha$, values of $r$ close to $q$ would get an $r_1$ of their own, one step above the last regular one. These are joined to $r_1=0$ instead, with $r_0$ reduced by 1. The result is that $r_1$ takes 44 values for ML-DSA-44 and 16 for the others.
+
+\begin{figure}[t]\centering
+\begin{tikzpicture}[font=\footnotesize,>=Stealth,x=1.5cm]
+\draw[line width=0.8pt](0,0)--(7.6,0);
+\foreach \i in {0,...,3}{\fill[acc!18] (\i*1.7-0.6*0-0.0,-0.12) rectangle (\i*1.7,0.12);}
+\foreach \i/\l in {0/0,1/1,2/2}{\draw[acc,line width=1.2pt](\i*1.7+0,-0.18)--(\i*1.7,0.18);\node[below] at (\i*1.7,-0.2){$\l\cdot2\gamma_2$};}
+\foreach \i in {0,1,2}{\draw[dashed,sub](\i*1.7+0.85,-0.35)--(\i*1.7+0.85,0.75);}
+\node at (4.6,0.3){$\cdots$};
+\draw[acc,line width=1.2pt](5.6,-0.18)--(5.6,0.18);\node[below] at (5.6,-0.2){$q-1-2\gamma_2$};
+\draw[dashed,sub](6.45,-0.35)--(6.45,0.75);
+\draw[acc,line width=1.2pt](7.3,-0.18)--(7.3,0.18);\node[below] at (7.3,-0.2){$q-1$};
+\node at (0.35,0.5){$r_1=0$};\node at (1.7,0.5){$r_1=1$};\node at (3.4,0.5){$r_1=2$};\node at (5.6,0.5){$r_1=\max$};\node at (7.05,0.5){$r_1=0$};
+\draw[<->,s2!80!black](5.62,1.0)--node[above]{$r_0$ stays clear of the dashed lines by $\beta$}(6.43,1.0);
+\end{tikzpicture}
+\caption{The decomposition. Each solid mark is a multiple of $2\gamma_2$, and values between two dashed lines share their high bits. The last interval, next to $q-1$, belongs to $r_1=0$.}\label{fig:dcmp}
+\end{figure}
+
+\section{The signing loop}
+A single attempt proceeds as follows. The mask $y$ is expanded from a secret seed $\rho''$ and a counter. Then $w=Ay$ is computed, and $w_1$ is its high part. The commitment hash is $\tilde c=\mathrm H(\mu\,\|\,w_1)$, which is expanded to the challenge polynomial $c$ with $\tau$ coefficients of $\pm1$. The response is $z=y+cs_1$. Two tests follow:
+\[ \lVert z\rVert_\infty<\gamma_1-\beta, \qquad \lVert \mathrm{LowBits}(w-cs_2)\rVert_\infty<\gamma_2-\beta. \]
+Since every coefficient of $cs_1$ and $cs_2$ is at most $\beta=\tau\eta$ in absolute value, the first test guarantees that the distribution of $z$ is independent of $s_1$. The second guarantees that $w-cs_2$ has the same high bits as $w$, so that the verifier will obtain the same $w_1$, and it hides $s_2$ in the same way.
+
+\ix{expected number of attempts}The probability of passing can be estimated by treating the coefficients as uniform and independent:
+\[ \left(1-\frac{\beta}{\gamma_1}\right)^{256\ell}\left(1-\frac{\beta}{\gamma_2}\right)^{256k}\approx\exp\left(-256\,\beta\left(\frac{\ell}{\gamma_1}+\frac{k}{\gamma_2}\right)\right). \]
+Its reciprocal is the expected number of attempts: 4.25 for ML-DSA-44, 5.1 for ML-DSA-65 and 3.85 for ML-DSA-87 \cite{Nat24b}. The number is geometrically distributed. One signature in a hundred with ML-DSA-65 takes more than twenty attempts, and any limit on signing time has to take that into account.
+
+The number of attempts is visible from outside, and this is harmless. A rejected attempt used a fresh $y$, and whether it was rejected does not depend on the secret in any usable way. It is also acceptable to stop at the first coefficient that fails. Which coefficient it was reveals nothing about the final signature, but its value and sign must be kept secret.
+
+\section{Hints}
+The verifier computes $Az-ct_12^{13}=w-cs_2+ct_0$. The term $ct_0$ is larger than the noise that the second test allows for, and now and then it carries the value across a boundary into the next interval. For each coefficient the signer adds one bit, the \term{hint}, that says whether this has happened. If the bit is set, the verifier moves $r_1$ one step up or down, depending on the sign of $r_0$. The rule works only if $\lVert ct_0\rVert_\infty<\gamma_2$, and it is only worthwhile if there are not too many hints, so the signer tests both conditions as well. They fail rarely.
+
+A signature stores the positions of at most $\omega$ hints, in ascending order, with a count for each polynomial. Several byte strings could describe the same set. A verifier therefore rejects positions out of order, counts that decrease or exceed $\omega$, and unused bytes that are not zero. Without these checks a signature could be changed into another valid one for the same message.
+
+\section{Randomised and deterministic signing}
+The seed for the mask is $\rho''=\mathrm H(K\,\|\,rnd\,\|\,\mu)$. \ix{hedged signing}In the \emph{hedged} variant, which is the default, $rnd$ is 32 fresh random bytes. In the deterministic variant it is zero. Deterministic signing needs no random source, but it computes exactly the same intermediate values each time a message is signed again. This helps an attacker who measures power consumption or induces faults. The hedged variant remains secure if the random source fails, because then it degrades to the deterministic one. There is seldom a reason to use anything else.

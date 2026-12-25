@@ -1,0 +1,209 @@
+\bchapter{Vectors for Keccak and Sampling}
+\begin{points}
+\item Four states in 256-bit registers cost little more than twice as much as one state in general registers.
+\item Instruction sets with rotate and three-input logic halve the work again.
+\item Rejection sampling can be vectorised with a comparison, a mask and a table of 256 permutations.
+\item After the kernels, the largest gains come from the plainest code: packing, copying and clearing.
+\end{points}
+
+\section{Four states with AVX2}
+The four-way permutation is the scalar one with every 64-bit operation replaced by a 256-bit one. Lane $i$ of the four states occupies one register, and the program that prints the code hardly changes. Two things are lost. There is no rotate instruction, so each rotation takes two shifts and an OR. There are only sixteen registers, so the state stays in memory.
+
+A round needs 219 instructions, and the permutation takes 1208 counter cycles for four states. One state on the scalar side takes 554. Four states in the vector unit therefore cost 2.2 times as much as one in general registers.
+
+The states arrive one after another, and the kernel wants them interleaved. Rearranging them is a series of $4\times4$ transpositions.
+
+\snip{CC}{x86-backend_x86-c-transpose}{x86/backend\_x86.c}
+
+This raises the total from 1208 to 1291 cycles. The seven per cent buys an interface that leaves callers free of any layout.
+
+\section{Better instructions}
+\ix{AVX-512}AVX-512 repairs both weaknesses even at a width of 256 bits. It has 32 registers, a rotate instruction, and \code{vpternlogq}, which computes any Boolean function of three inputs. The state stays in registers, a column parity takes two instructions instead of four, and $\chi$ takes one per lane. A round shrinks to 111 instructions, and the permutation to 582 cycles, which is almost what a single state costs in scalar code. In 512-bit registers eight states take around 900.
+
+\ix{SHA3 extension}The SHA3 extension for Armv8 goes further still. \code{eor3} adds three values. \code{rax1} performs the whole of the $D$ step. \code{xar} combines an exclusive-or with a rotation and thus does $\theta$ and $\rho$ together, and \code{bcax} is $\chi$. A round for two states has 76 instructions, compared with 159 in plain Neon.
+
+Whether this pays depends on the core. Apple's processors can execute these instructions in all of their vector pipelines, and mlkem-native uses them there but not on Arm's own cores \cite{PQC26}. In LLVM's model of the Neoverse~N2 only one pipeline can, and the model predicts 768 cycles per state with the extension on that core and 955 without it. For the Neoverse~V1 it predicts 768 with and 552 without. This is why the presence of the feature bit alone must not decide.
+
+\begin{table}[h]\tabfont\centering
+\caption{Keccak-$f[1600]$ on x86-64, in counter cycles.}\label{tab:kec}
+\begin{tabular}{@{}lrrr@{}}\toprule
+Kernel & Instructions per round & Cycles & Cycles per state\\\midrule
+C, one state & & 876 & 876\\
+Scalar assembly, one state & 185 & 554 & 554\\
+AVX2, four states & 219 & 1208 & 302\\
+AVX-512VL, four states & 111 & 582 & 146\\
+AVX-512, eight states & 111 & 895 & 112\\\bottomrule
+\end{tabular}\end{table}
+
+\section{Rejection sampling with vectors}\ix{rejection sampling}
+The scalar loop has a branch that depends on random data. For ML-KEM it goes the less likely way in 19 per cent of cases, too often to be predicted well and too seldom to be ignored. Vector code has no such branch. It processes a group of candidates and then moves the accepted ones together. Gueron and Schlieker introduced the method for lattice schemes \cite{Gue16}.
+
+\snip{CC}{x86-backend_x86-c-rejkem}{x86/backend\_x86.c}
+
+A byte shuffle spreads 24 bytes over sixteen fields. Comparison with $q$ yields a mask of ones for each accepted field, and \code{vpmovmskb} collects it as a number in a general register. This number does two jobs. It selects a row of a table that holds, for each of the 256 patterns, the shuffle that moves the accepted fields to the front. Its population count says how far the output pointer advances.
+
+The store always writes eight fields, including the useless ones at the end. The next store overwrites them. There must be room for them, so the vector loop stops while sixteen positions are still free, and scalar code does the rest.
+
+The table is indexed by public data. A sampler for secrets must not be built in this way.
+
+For ML-DSA eight candidates of 23 bits fill one register, and \code{vpermd} moves whole 32-bit elements across it.
+
+\snip{CC}{x86-backend_x86-c-rejdsa}{x86/backend\_x86.c}
+
+On 504 bytes the ML-KEM sampler takes 158 cycles instead of 506. On 840 bytes the ML-DSA sampler takes 96 instead of 495.
+
+\section{The same on Arm}
+Neon has no instruction that turns a vector mask into bits. The usual replacement is to AND each lane with its own power of two and to add up all lanes.
+
+\snip{CC}{arm-backend_arm-c-rejkem}{arm/backend\_arm.c}
+
+The result of \code{addv} is in a vector register and has to be moved to a general register before it can form an address. The count could be derived from the mask with a population count, but on base Armv8 the scalar registers have no such instruction. It would have to go back to the vector side and return again. Counting on the vector side in the first place, by shifting the comparison mask to ones and adding, saves a round trip.
+
+\code{ld3} separates every third byte while loading, and makes the assembly of the 12-bit fields simple.
+
+\section{Intrinsics or assembly}
+These samplers are written with intrinsics and the transforms in assembly. The dividing line is register pressure. Where a function needs few registers, the compiler's allocation is as good as anyone's, and intrinsics are shorter and easier to check. In a transform that occupies all sixteen registers, a compiler tends to spill at the wrong moment, and a different version of it may do so differently. For code that handles secrets there is a further argument: a compiler may introduce a branch, while an assembler will not.
+
+\section{Everything else}
+Compression, packing, decomposition and the norm test all consist of independent operations on 256 coefficients, without branches. A compiler can vectorise most of them. What it needs is loops of fixed length, no aliasing that it cannot rule out, and constants that are known at compile time. Before writing a vector version by hand, it is worth looking at the compiler's report on why it did not vectorise a loop. The cause is often a type that is wider than necessary.
+
+Beyond that the usual advice applies. Copying blocks out of the sponge can be avoided by letting the sampler read the state directly. Clearing buffers is necessary but need not be done twice. A large array that is fully overwritten does not have to be initialised first.
+
+\bchapter{Mixing Scalar and Vector Code}
+\begin{points}
+\item A core has two sets of registers and two sets of execution units. Code that uses only one leaves half the machine idle.
+\item Work can be divided in three ways: by handing results over, by assigning roles, and by running independent streams side by side.
+\item A mixed Keccak kernel adds a fifth state to four vector states at 63 per cent of the price of doing it separately with AVX-512VL, but at 87 per cent with AVX2.
+\item Mixing pays when the front end has slots to spare and the two halves do not compete for the same ports.
+\end{points}
+
+\section{Two machines in one}
+A processor core is commonly described as if one had to choose between scalar and vector code. In fact both kinds of instruction pass through the same front end and are then executed by units that are largely separate, on register files that are entirely separate. While a vector multiplication is in progress, the integer units can add, load and branch. The question is how to give them something useful to do.
+
+There are three patterns, in order of increasing ambition.
+
+\section{Handing over}
+In the simplest pattern, each side does what it is good at and passes the result to the other. Rejection sampling is an example. The vector unit extracts and compares sixteen candidates. The mask crosses to a general register, where scalar instructions turn it into an address and a count. The shuffle pattern then travels back to the vector unit by way of a load.
+
+\ix{crossing between register files}Every crossing has a price. On recent Intel cores moving a mask to a general register has a latency of about three to five cycles, and the opposite direction is similar. On Arm cores the move from a vector to a general register is often the slowest link in the loop. Throughput does not suffer as long as the result of a crossing is not needed for the next iteration. In the sampler only the output pointer is carried from one iteration to the next. The input pointer advances by a fixed amount, so the extraction and comparison of the next group can begin before the count of the previous one is known. An out-of-order core will overlap several groups without any effort on the programmer's part.
+
+The rule is to keep crossings out of the chain that connects one iteration to the next.
+
+\ix{store forwarding}Memory can also serve as the bridge, but with care. If a program stores eight 32-bit numbers with scalar instructions and then loads them as one 256-bit vector, the load cannot be served from the store buffer. It has to wait until all the stores have reached the cache, which takes ten to twenty cycles. The opposite direction, a vector store followed by scalar loads of its parts, is handled well by current cores.
+
+\section{Assigning roles}
+In the second pattern a single computation is divided by type of work. Addresses, loop counters and constants are the natural business of the scalar side, and in most vector code this is already so. The idea can be taken further when the vector side is short of something the scalar side has in plenty.
+
+In-order Arm cores provide an example. On a Cortex-A55 a 128-bit load into a vector register occupies the load pipeline for two cycles. Two 64-bit loads, one to a vector and one to a general register, followed by an insertion, occupy it no longer, but they allow other instructions to be issued at the same time. Becker and others used such sequences in their transforms for small cores \cite{Bec22a,Abd24}. On a large out-of-order core the same change achieves nothing, or makes matters worse.
+
+Another example is Keccak itself. The round constants are the same for all states and arrive one per round. Keeping the pointer in a general register and broadcasting the constant from memory costs one scalar and one vector instruction, and no vector register is tied up.
+
+\section{Independent streams}
+The third pattern runs two complete computations at the same time, one in general registers and the other in vector registers. They share nothing but the loop counter. Since neither depends on the other, their instructions can be interleaved in any manner that preserves the order within each stream.
+
+\snip{Python}{tools-gen_keccak-py-weave}{tools/gen\_keccak.py}
+
+The function spreads the shorter stream evenly through the longer. This is not an optimal schedule. On an out-of-order core it does not have to be. The processor looks ahead over several hundred instructions, and it is enough that both kinds are always present in that window. If instead a complete vector round were followed by a complete scalar round, the window would see long runs of only one kind.
+
+The generic parts of a mixed kernel are soon described:
+\begin{enumerate}[leftmargin=1.6em]
+\item Write each stream as a plain list of instructions, tested separately.
+\item Give the streams disjoint registers. Vector and general registers are disjoint by nature. Pointers and counters are not, and must be assigned deliberately.
+\item Give them separate scratch memory.
+\item Decide how many units of the one match a unit of the other, so that both finish at about the same time.
+\item Interleave, test for equality with the separate versions, and measure.
+\end{enumerate}
+
+\begin{figure}[t]\centering
+\begin{tikzpicture}[font=\footnotesize,x=0.29cm,y=0.42cm]
+\begin{scope}
+\node[anchor=west] at (0,5.1){One after the other};
+\foreach \c in {0,...,9}{\foreach \r in {0,1,2}\fill[s1](\c,\r) rectangle +(0.86,0.82);\foreach \r in {3}\fill[black!10](\c,\r) rectangle +(0.86,0.82);}
+\foreach \c in {10,...,15}{\foreach \r in {0,1,2,3}\fill[s2](\c,\r) rectangle +(0.86,0.82);}
+\draw[->,sub](0,-0.45)--(16.4,-0.45)node[right]{cycles};
+\end{scope}
+\begin{scope}[xshift=7cm]
+\node[anchor=west] at (0,5.1){Interleaved};
+\foreach \c in {0,...,11}{\foreach \r in {0,1}\fill[s1](\c,\r) rectangle +(0.86,0.82);\foreach \r in {2,3}\fill[s2](\c,\r) rectangle +(0.86,0.82);}
+\foreach \c in {12}{\foreach \r in {0,1,2}\fill[s1](\c,\r) rectangle +(0.86,0.82);\fill[black!10](\c,3) rectangle +(0.86,0.82);}
+\foreach \c in {13}{\foreach \r in {0,1,2}\fill[s1](\c,\r) rectangle +(0.86,0.82);\fill[black!10](\c,3) rectangle +(0.86,0.82);}
+\draw[->,sub](0,-0.45)--(14.4,-0.45)node[right]{cycles};
+\end{scope}
+\fill[s1](0,-2.1) rectangle +(0.86,0.82);\node[anchor=west] at (1.1,-1.7){vector};
+\fill[s2](6,-2.1) rectangle +(0.86,0.82);\node[anchor=west] at (7.1,-1.7){scalar};
+\fill[black!10](12,-2.1) rectangle +(0.86,0.82);\node[anchor=west] at (13.1,-1.7){unused slot};
+\end{tikzpicture}
+\caption{The principle, on an imaginary core that can start four instructions per cycle, of which three may be vector instructions. The vector stream of 30 instructions cannot use the fourth slot, and the scalar stream of 24 can. Together they take 14 cycles instead of 16.}\label{fig:mix}
+\end{figure}
+
+\section{A fifth state on x86-64}
+The four-way permutation uses the vector registers, and the scalar one uses twelve general registers together with a pointer to its state. The two fit together without spilling, and the result processes five states. It exists in two versions, one with AVX2 and one with AVX-512VL.
+
+\begin{table}[h]\tabfont\centering
+\caption{Four vector states and one scalar state on Emerald Rapids, in counter cycles.}\label{tab:mix}
+\begin{tabular}{@{}lrr@{}}\toprule
+ & AVX2 & AVX-512VL\\\midrule
+Four states, vector only & 1208 & 582\\
+Four states, then one in scalar code & 1742 & 1128\\
+Five states, interleaved & 1671 & 928\\
+\textbf{Saving} & 4\,\% & 18\,\%\\
+Cost of the fifth state, separate & 534 & 546\\
+Cost of the fifth state, interleaved & 463 & 346\\
+Instructions per round, both streams & 404 & 296\\\bottomrule
+\end{tabular}\end{table}
+
+The same idea is worth 18 per cent in one case and only 4 in the other, and the reason can be found by counting. The core delivers at most six instructions per cycle, and runs at about 1.3 cycles for each tick of the counter. The interleaved AVX-512 version takes $928\cdot1.3/24\approx50$ core cycles per round. At six instructions per cycle, its 296 instructions need at least 49. It has reached the limit of the front end, and there is nothing further to be gained by rearranging.
+
+The AVX2 version has 404 instructions and would need 67 cycles at the front end's limit. It takes 90. Something else holds it back. In the vector stream alone, 189 of the 219 instructions compete for three vector ports, which makes 63 cycles at least, and it was measured at 65. The vector stream already saturates its ports. On this family of processors those three ports are also three of the five that execute scalar arithmetic. The scalar stream, with 130 arithmetic instructions of its own, needs some of the slots that the vector stream cannot do without.
+
+This leads to a rule of thumb. \ix{mixed scalar and vector code}Mixing pays when the vector stream is limited by latency or by dependence, or when scalar instructions have ports of their own. It does not pay when the vector stream fills the ports that both have to share.
+
+\subsection{Counting what matters}
+The interleaved kernel should not be judged by its cost per state. With AVX-512VL, five states in 928 cycles are 186 per state, while four take 146 per state. If there are many states to process, the pure vector kernel is better. The mixed kernel is of use where a fifth state exists that would otherwise be done alone. The matrix of ML-KEM-768 has nine entries. Processed as $4+4+1$, the last one costs a full permutation for each block, scalar or vector. Processed as $4+5$, it costs 346 cycles instead of about 550.
+
+\section{Four states on AArch64}
+On Arm the balance is different. Neon holds two states, not four. The scalar unit is relatively stronger, because the lazy rotations make its round shorter than the Neon one: 107 instructions for one state, against 159 for two. And on most cores the integer and vector pipelines share no ports.
+
+\ix{hybrid Keccak}Becker and Kannwischer built their hybrid kernels on this observation \cite{Bec22b}. The version here processes four states. Two of them run in the vector registers from beginning to end. The other two run one after the other in the general registers. The scalar side must therefore go twice as fast, and performs two rounds for each vector round:
+
+\begin{center}
+\begin{tikzpicture}[font=\footnotesize,x=0.72cm,y=0.62cm]
+\fill[s1!75](0,0) rectangle (12,0.85);\node[text=black] at (6,0.42){states 0 and 1, vector, 24 rounds};
+\fill[s2!75](0,1) rectangle (5.95,1.85);\node at (3,1.42){state 2, scalar, 24 rounds};
+\fill[s2!75](6.05,1) rectangle (12,1.85);\node at (9,1.42){state 3, scalar, 24 rounds};
+\draw[->,sub](0,-0.3)--(12.2,-0.3)node[right]{time};
+\end{tikzpicture}
+\end{center}
+
+The loop body contains one vector round and two scalar rounds, 373 instructions in all. It runs twelve times with state 2 in the general registers. Then state 2 is stored, state 3 is loaded, and it runs another twelve times. Halfway through, the vector states are left where they are. They notice nothing of the change.
+
+The scalar stream uses all thirty general registers. No register is left for the vector side's pointer to the round constants, or for a counter. Both live on the stack. The pointer is fetched at the end of the loop body, when the scalar round has finished with its temporaries. The table of constants ends with a zero, and this doubles as the signal to stop, since no round constant is zero.
+
+\begin{table}[h]\tabfont\centering
+\caption{Estimated cycles per state for Keccak-$f[1600]$ on AArch64, from the models in LLVM~18. ``In sequence'' has the same instructions as the mixed kernel, with the two scalar rounds placed before the vector round.}\label{tab:armmix}
+\begin{tabular}{@{}lrrrrr@{}}\toprule
+ & A55 & N1 & N2 & V1 & V2\\\midrule
+Scalar, one state & 1441 & 826 & 620 & 620 & 433\\
+Neon, two states & 3012 & 955 & 955 & 552 & 552\\
+Four states, in sequence & 2232 & 565 & 535 & 311 & 319\\
+Four states, mixed & 2178 & 492 & 480 & 309 & 279\\\bottomrule
+\end{tabular}\end{table}
+
+The estimates suggest a gain of between 23 and 44 per cent over the better of the two pure versions on the four Neoverse cores. Most of it comes from having both kinds of instruction in the same loop, and a smaller part from interleaving them finely. The N1 gains thirteen per cent from interleaving, and the V1, with its much larger window, almost nothing.
+
+The Cortex-A55 shows the opposite. Its vector unit is so narrow that the scalar kernel, used four times, is much faster than anything that involves Neon. On such a core the best four-way kernel is a loop around the one-way kernel. The interface that hides the number of states processed at a time makes it easy to choose this.
+
+\section{Other candidates}
+Keccak is the ideal case, because it can be written equally well for both sides and because several independent states are always available. Other pairs are possible:
+\begin{itemize}
+\item A transform in the vector registers beside a Keccak permutation in the general registers. In ML-KEM key generation the hash of the encapsulation key is one long scalar computation, and the transforms could run during it. In ML-DSA signing, $\mathrm H(\mu\,\|\,w_1)$ could absorb the first rows of $w_1$ while later rows are transformed.
+\item The scalar transform for ML-DSA beside the vector one. A Plantard butterfly needs no vector unit, but the scalar version is slower by a factor of more than two, and its multiplications share a port with vector instructions on Intel cores.
+\item Vector noise sampling beside scalar packing.
+\end{itemize}
+The first of these is attractive on paper, as the two parts are the most expensive in the program. It requires that two functions with quite different structure be merged into one, which then serves only one purpose. The interface that keeps the library simple would be lost. A better solution, where it is available, is to leave the interleaving to the processor and to arrange that independent tasks are close enough together to fall into the same window.
+
+\section{Costs}
+Mixed code has costs that do not appear in a table of cycles. It is larger: the four-way hybrid loop fills about one and a half kilobytes, and an unrolled version would not fit into the first-level instruction cache together with the rest of the program. It is harder to read, because two trains of thought alternate line by line. It depends more strongly on the processor. The reference point should always be the pair of separate kernels run in sequence. If the gain over that is less than ten per cent, it is seldom worth having.
+
+The readability problem has a good solution. The two streams should be kept as separate sources, and a program should interleave them. A reviewer then checks two short, straightforward lists and one function of ten lines. SLOTHY \cite{Abd24} does the same on a larger scale, and also checks that its output has the same data-flow graph as its input.
+

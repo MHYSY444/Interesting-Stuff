@@ -1,0 +1,73 @@
+\bchapter{The Whole Operation}
+\begin{points}
+\item With AVX2 kernels ML-KEM runs 2.1 to 2.5 times as fast as portable C, and ML-DSA 2.2 to 3.2 times.
+\item A better four-way Keccak shortens the time by a further 12 to 28 per cent. In ML-KEM no improvement to the transforms could do as much.
+\item Keeping expanded keys saves the largest single item, the matrix, in every operation after the first.
+\item What cannot be verified should not be deployed, however fast it is.
+\end{points}
+
+\section{Results}
+\begin{table}[h]\tabfont\centering
+\caption{Complete operations on Emerald Rapids, in thousands of counter cycles at 2.1\,GHz. The middle column uses AVX2 only. The last one replaces the four-way Keccak by the AVX-512VL version. Signing is the mean over 2000 messages, with the matrix generated afresh each time.}\label{tab:res}
+\begin{tabular}{@{}llrrrr@{}}\toprule
+ & & C & AVX2 & AVX-512VL Keccak & C / last\\\midrule
+ML-KEM-512 & key generation & 44.7 & 20.8 & 15.9 & 2.8\\
+ & encapsulation & 50.6 & 21.5 & 17.7 & 2.9\\
+ & decapsulation & 66.2 & 27.7 & 24.0 & 2.8\\\addlinespace
+ML-KEM-768 & key generation & 72.7 & 30.7 & 24.0 & 3.0\\
+ & encapsulation & 86.7 & 34.2 & 27.4 & 3.2\\
+ & decapsulation & 106.0 & 43.0 & 36.2 & 2.9\\\addlinespace
+ML-KEM-1024 & key generation & 96.6 & 39.6 & 31.1 & 3.1\\
+ & encapsulation & 112.0 & 45.3 & 35.9 & 3.1\\
+ & decapsulation & 141.3 & 57.5 & 48.3 & 2.9\\\midrule
+ML-DSA-44 & key generation & 152.0 & 68.5 & 53.7 & 2.8\\
+ & signing & 605.3 & 227.2 & 196.6 & 3.1\\
+ & verification & 152.4 & 57.8 & 45.2 & 3.4\\\addlinespace
+ML-DSA-65 & key generation & 279.8 & 123.5 & 95.3 & 2.9\\
+ & signing & 1034.5 & 348.1 & 290.3 & 3.6\\
+ & verification & 260.1 & 94.7 & 69.7 & 3.7\\\addlinespace
+ML-DSA-87 & key generation & 441.6 & 178.6 & 130.8 & 3.4\\
+ & signing & 1222.2 & 387.7 & 342.0 & 3.6\\
+ & verification & 423.4 & 151.8 & 109.7 & 3.9\\\bottomrule
+\end{tabular}\end{table}
+
+Kernels that are between four and fifteen times faster make the whole only three to four times faster. This is Amdahl's law at work. The single-state Keccak improved by a factor of just 1.6, and code outside the kernels did not improve at all.
+
+At the highest level, ML-KEM-1024 encapsulation takes 17 microseconds on this machine and ML-DSA-87 verification takes 52. In a TLS handshake neither will be noticed beside the time that packets spend on the wire.
+
+\section{What is left}
+The remaining time is spread thinly. Further progress will come from several directions, none of them spectacular:
+\begin{itemize}
+\item vector versions of packing, compression, decomposition and the binomial sampler, all of which are regular loops;
+\item samplers that read the sponge state in place;
+\item the fifth-state kernel for ML-KEM-768;
+\item testing $z$ and the low bits in parallel with their computation, so that a hopeless attempt at signing ends sooner.
+\end{itemize}
+
+\section{Doing less}
+The most effective optimisation is not to repeat work. A server that signs with the same ML-DSA key again and again can keep the expanded matrix and the transformed secrets. For ML-DSA-87 this takes 79 kilobytes, and removes 280 of the 327 or so permutations that a signature with a single pass requires. A holder of an ML-KEM key can do the same for decapsulation. The matrix, the transformed secret and the hash of the key amount to about ten kilobytes for ML-KEM-1024.
+
+At the other end, a device with little memory can generate each matrix entry when it is needed, add its product to the accumulator and discard it. The peak memory for ML-DSA-87 falls by almost 56 kilobytes, at no cost in permutations as long as the four-way kernel is not needed.
+
+In signing, a pass can be prepared before the message is known. The mask $y$ and the vector $w$ do not depend on the message in the scheme's algebra, but the standard derives $y$ from $\mu$, so preparation in advance leaves the standard's procedure. The signatures would still verify. A conforming implementation will not do this.
+
+\section{Wider and different vectors}
+AVX-512 at full width doubles the number of coefficients per register and provides 32 registers. The structure of the kernels stays the same, with one more layer inside the register. \code{vpermi2w} and its relatives permute two registers freely and replace the staged splits. Mask registers and the compress instruction \code{vpcompressw} do away with the table in rejection sampling.
+
+\ix{SVE2}SVE2 on Armv9 does not fix the vector length. The butterfly carries over directly, since \code{mul}, \code{sqrdmulh} and \code{mls} all exist there. The layers inside a register are the difficulty. Their number depends on a length that is known only at run time. Most current cores have 128-bit vectors, for which Neon code is already sufficient, and the interest of SVE2 for these schemes is still limited.
+
+\section{Before release}
+The following list covers what has to be true of an implementation before it is used.
+\begin{enumerate}[leftmargin=1.6em]
+\item All official vectors pass, including the invalid ones, with every back end that can be selected.
+\item Each kernel agrees with portable code at the limits of its contract, and the contract states exactly what the callers need.
+\item The checks on keys required by FIPS~203 are performed, and ML-DSA verification refuses every hint encoding but the canonical one.
+\item No secret influences a branch or an address, as confirmed on the machine code for each compiler in use.
+\item No division instruction occurs in any function that handles secrets.
+\item Registers that must be preserved are preserved, including \code{v8} to \code{v15} on Arm.
+\item Secrets are erased from memory after use.
+\item Randomness comes from the operating system, and failure to obtain it is reported to the caller.
+\item The program runs on a processor that lacks every optional extension.
+\end{enumerate}
+
+Projects such as mlkem-native \cite{PQC26} have gone beyond testing, and prove with formal methods that their assembly computes the function specified and that no overflow can occur in the C code around it. For the small set of kernels on which everything else rests, this is becoming the standard to which one should aspire. A table of bounds, a clear contract and code generated from a short program are the first steps in that direction, and they are worthwhile even if one goes no further.

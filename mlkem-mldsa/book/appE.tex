@@ -1,0 +1,90 @@
+\bchapter{Attacks on Implementations}\label{app:impl}
+\begin{points}
+\item Every full key recovery against a correct ML-KEM or ML-DSA implementation published so far has attacked the implementation, not the lattice.
+\item One leaked bit of the ML-DSA mask per signature is enough to recover the signing key.
+\item A single glitch that makes the ciphertext comparison accept turns decapsulation into a plaintext-checking oracle, and the key follows in a few thousand queries.
+\item Three of the timing bugs below were written by the compiler rather than by the author of the code.
+\end{points}
+
+\section{Who the attacker is}
+Countermeasures are expensive and not all of them are needed, so the first question is what the attacker can reach. Four positions, in increasing order of access:
+
+\begin{itemize}
+\item \textbf{Remote.} Measures the wall-clock time of operations over a network. Sees only large, repeatable differences.
+\item \textbf{Co-resident.} Runs code on the same machine: another process, another tenant, another hyperthread. Sees cache state, branch predictors, prefetchers and frequency.
+\item \textbf{Local.} Holds the device and measures power or electromagnetic emission. Sees individual instructions.
+\item \textbf{Invasive.} Injects faults with clock glitches, voltage glitches or lasers. Changes what the device computes.
+\end{itemize}
+
+A server in a data centre faces the first two. A smartcard, a hardware wallet or a car's secure element faces all four. The library in this book is written for the first two, which is why it has no masking; a reader building for the fourth needs the literature in this chapter and not this library.
+
+\section{Timing}
+Four failures are described below. In three of them the C or Rust source was constant-time by inspection and the machine code was not, which is the harder case to defend against.
+
+\term{KyberSlash} \cite{Ber25} was a division by the constant $q$ in the compression of a secret value. Compilers normally turn a division by a constant into a multiplication, as this book does in Section~10.4, but at some optimisation settings they emit a division instruction, whose latency on many cores depends on its operands. Secret keys were recovered from the timing on a Raspberry Pi 2 and a Cortex-M4.
+
+The second was \code{poly\_frommsg} \cite{Pur24}. The reference code built a mask from a message bit in the approved branch-free way; Clang 15 to 18 at several optimisation settings recognised the pattern as a bit test and emitted a conditional branch. A proof-of-concept recovered an ML-KEM-512 key in under ten minutes.
+
+The third is more recent and shows that the problem has not gone away. In January 2026 a timing side channel was found in the \code{Decompose} routine of a Rust ML-DSA implementation \cite{Rus26a}: the code divided a secret-derived value by $2\gamma_2$ with the language's division operator. The fix is the multiply-and-shift sequence given in Section~11.2 of this book, which exists precisely because $2\gamma_2$ is a compile-time constant that no division instruction should ever see. In October 2026 a second advisory \cite{Rus26b} reported that on targets without a conditional-move instruction, LLVM compiled a conditional subtraction used by both ML-KEM and ML-DSA into a branch on secret data.
+
+A pattern worth naming: the dangerous operations are division by $q$, division by $2\gamma_2$, conditional subtraction of $q$, and the extraction of a bit into a mask. All four appear in these schemes, all four have constant-time forms given in Part~II, and three of the four have been turned into variable-time code by a mainstream compiler within the last three years.
+
+\subsection{What may leak}
+Not everything in these schemes is secret, and treating public data as secret costs speed for nothing.
+
+In ML-DSA the number of iterations of the signing loop may be observed. It is geometrically distributed with the mean given in Chapter~6, it depends on the mask and not on the key, and on a Cortex-M0+ an uninstrumented wall clock recovers it at a granularity of one iteration. What must not leak is which norm test failed, which polynomial failed it, or any coefficient's value. An implementation that returns early from the first failing polynomial, as this library does, is fine; one that branches on the index of the first failing \emph{coefficient} is not.
+
+In ML-KEM, rejection sampling of the public matrix may leak freely: the matrix is derived from $\rho$, which is part of the public key. Rejection sampling of $s_1$ and $s_2$ in ML-DSA leaks which candidates were refused, which is independent of the accepted ones, as Chapter~6 explains. The accepted values must not steer anything.
+
+\section{Beyond timing: the microarchitecture}\ix{GoFetch}
+In 2024 GoFetch \cite{Che24b} demonstrated that constant-time programming is not sufficient on Apple M-series processors. These cores contain a data memory-dependent prefetcher, which inspects the \emph{contents} of cached memory for values that look like pointers and prefetches them. Data becomes an address without the program ever using it as one. The authors demonstrated end-to-end attacks against implementations of Kyber and Dilithium among others.
+
+This is the single most important development for anyone writing the kind of code in this book, because it breaks the rule the code is built on. ``No secret in a branch, no secret in an address'' is the discipline of Part~II, and a prefetcher that manufactures addresses out of data voids it. Arm's DIT bit and Intel's DOITM do not disable such a prefetcher on every core that has one.
+
+An independent review of a recent machine-checked implementation reported the concrete consequence \cite{Sym26}: on an Apple M2 a probe caught cache lines pulled in by the prefetcher acting on the decrypted ML-KEM-768 message in 25 to 26 per cent of trials, against 0.2 to 0.9 per cent for a control, with data-independent timing enabled. The same review reported ML-DSA signing on an AMD Zen 5 running up to four cycles faster on constant or sparse secret keys, which points at data-dependent frequency behaviour.
+
+\section{Oracles from decapsulation}
+The Fujisaki--Okamoto transform was designed to deny the attacker a decryption oracle. A side channel gives it back.
+
+The \term{plaintext-checking oracle} is the strongest form: anything that reveals one bit about the decrypted $m'$ for a chosen ciphertext. Given it, the key falls in a few thousand adaptive queries. The leak can come from almost anywhere in the second half of decapsulation --- the message decoding, the re-encryption, the hashing, the comparison, the conditional move. Attacks have been published that recover several bits per trace rather than one, and that work against masked implementations by targeting the comparison.
+
+The \term{decryption-failure oracle} is weaker, revealing only whether the re-encryption matched, and was long thought inefficient by comparison. It is not: with adaptive query generation and belief propagation over an LDPC code, ML-KEM-768 falls in 2950 queries with an oracle that is right 95 per cent of the time, within a factor 1.35 of the Shannon bound \cite{Guo26}.
+
+Two engineering consequences follow. The comparison between $c$ and $c'$ must be constant-time, which this library does with \code{ct\_differ} and \code{ct\_cmov}. And the comparison must also survive faults: a 2026 result showed that a single sub-instruction clock glitch could force the mismatch flag to zero in three separate code bases, making decapsulation accept every ciphertext, after which the standard plaintext-checking attack recovers the key for all three parameter sets. The authors note that the vulnerable step --- turning the comparison result into a Boolean --- was common to all three and had not been the target of any previous countermeasure.
+
+\section{ML-DSA's secrets}
+ML-DSA has more secret intermediate values than ML-KEM and is correspondingly more fragile.
+
+\subsection{The mask}
+The security argument says that $z = y + cs_1$ reveals nothing because $y$ is uniform and unknown. Leak any part of $y$ and the argument is void, with no graceful degradation. A single bit of the masking randomness per signature is enough: recent work recovers subkeys from five thousand to thirty-five thousand informative relations, a factor of 37 to 68 fewer than earlier attacks, and remains practical when each leaked bit is wrong 45 per cent of the time \cite{Sch26}. A related result recovers the key on a desktop computer from knowledge of a single coefficient of $y$ per signature \cite{Aze25}.
+
+\subsection{Everything else}
+The low part $t_0$ is in the private key and not the public one. Leaking its least significant bits from a handful of power traces makes recovery of $s_1$ easier and signature forgery practical on a Cortex-M4. The hint weight of a signature is key-dependent, which is a statistical channel that fixed-iteration signing does not remove. The incomplete NTT in ML-KEM has its own weakness: because the transform stops one layer early, each secret coefficient is used several times in the base multiplication, which a single-trace template attack exploits.
+
+\subsection{Faults}
+Deterministic signing turns a single fault into a key recovery. Two signatures of the same message with the same $y$ but different $c$ give $z-z' = (c-c')s_1$ and linear algebra does the rest \cite{Gro18}. Up to 65 per cent of the signing time was found to be vulnerable to a random fault with this effect. This is the reason FIPS~204 makes the hedged variant the default, and the reason Chapter~6 recommends it.
+
+Hedged signing is not immune. Signature-correction attacks recover the key from roughly 512 to 1024 faulty signatures of ML-DSA-44, each produced by a single fault. The challenge-sampling step has been shown to be a practical fault target. And faults during \emph{verification} can make a verifier accept a forged signature, which matters for secure boot: the check at the end of verification should be written so that a skipped instruction fails closed.
+
+\section{What countermeasures cost}
+Masking splits every secret into shares so that no single intermediate value depends on the secret. It is the only countermeasure with a security proof, and it is expensive, particularly for these schemes because they mix arithmetic modulo $q$ with bitwise operations and the conversions between the two masking types are the costly part.
+
+Published figures give the order of magnitude. A first-order masked ML-KEM decapsulation runs 3.5 to 3.8 times slower than the unprotected version on a Cortex-M4. The masked ML-DSA in the Caliptra root of trust costs about six times the area. In masked ML-DSA the rejection-sampling step alone is around a quarter of the runtime, which has made it a target for specialised countermeasures. Shuffling is far cheaper --- one recent first-order masked design with fine shuffling reports 25 per cent overhead on ML-KEM-768 decapsulation --- but it raises the number of traces required rather than removing the leak.
+
+\section{A checklist}
+What must never depend on a secret, in any build, on any compiler:
+
+\begin{center}\tabfont
+\begin{tabularx}{\linewidth}{@{}lX@{}}\toprule
+Branch & no \code{if}, no \code{\&\&}, no early loop exit on a secret value\\
+Address & no array index, no table lookup, no pointer derived from a secret\\
+Division & none at all on a secret; both schemes' divisors are compile-time constants\\
+Shift & no variable shift count derived from a secret\\
+Comparison & the FO comparison runs to the end and selects by mask\\
+Rejection & accepted sample values steer nothing; counts of refusals may\\
+Faults & the comparison, the norm tests and the verifier's final check fail closed\\
+Erasure & mask, secret polynomials and re-encryption buffers cleared after use\\\bottomrule
+\end{tabularx}
+\end{center}
+
+And one thing that cannot be put in a table. The properties above are properties of machine code. Verify them on the binary your compiler actually produced, for every compiler and every option set you ship, and repeat it when you change either.

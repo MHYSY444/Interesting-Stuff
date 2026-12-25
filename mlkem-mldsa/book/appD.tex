@@ -1,0 +1,85 @@
+\bchapter{Cryptanalysis}\label{app:crypt}
+\begin{points}
+\item Every published security figure for these schemes counts calls to one subroutine, not machine operations. The argument about ML-KEM-512 is an argument about that gap.
+\item The best attack improved by a few bits in a decade, and the improvement was then found to rest on a heuristic that does not hold.
+\item A quantum algorithm published in November 2026 solves Module-LWE in quasi-polynomial time and is of no use against any parameter set in the standards.
+\item Nothing in this chapter has moved a parameter set. Everything in the next chapter has recovered a key.
+\end{points}
+
+\section{What a security figure means}
+The numbers attached to these schemes come from a model called \term{core-SVP}, introduced with NewHope \cite{Alk16}\ix{core-SVP}. It works in two steps. First, the attack is reduced to running the BKZ lattice-reduction algorithm with some block size $\beta$. Second, the cost of BKZ is taken to be the cost of a single call to a shortest-vector oracle on a lattice of dimension $\beta$, which sieving solves in
+\[ 2^{0.292\beta}\ \text{classically}, \qquad 2^{0.265\beta}\ \text{quantumly}. \]
+The exponents are $\log_2\sqrt{3/2}$ and $\log_2\sqrt{13/9}$.
+
+The model is a deliberate underestimate. BKZ makes a polynomial number of oracle calls, not one. Each ``operation'' inside sieving is many gates. Sieving needs memory proportional to its running time, and the cost of reaching that memory is not counted. The Kyber submission chose it because every quantity it ignores is a cost to the attacker, so the figure is a floor.
+
+\begin{table}[h]\tabfont\centering
+\caption{Core-SVP figures from the Kyber team's estimator scripts, with the block sizes they come from. The classical and quantum columns are $\log_2$ of the number of sieving operations.}\label{tab:sec}
+\begin{tabular}{@{}lrrr@{}}\toprule
+ & Block size $\beta$ & Classical & Quantum\\\midrule
+ML-KEM-512 & 406 & 118 & 107\\
+ML-KEM-768 & 626 & 183 & 166\\
+ML-KEM-1024 & 878 & 256 & 232\\\bottomrule
+\end{tabular}\end{table}
+
+NIST's security categories are defined by comparison with block ciphers: category 1 asks for resources comparable to a key search on AES-128, which NIST puts at about $2^{143}$ classical gates. A floor of $2^{118}$ sieving operations is not directly comparable with $2^{143}$ gates, and the whole dispute over ML-KEM-512 lives in that incomparability. The Kyber documentation's own gate-count estimate was $2^{151}$, with an uncertainty the authors gave as up to sixteen bits in either direction; NIST argued separately that the cost of memory access adds around forty bits to the core-SVP figure. Bernstein disputed both the forty-bit figure and the conclusion, and recommended that ML-KEM-512 not be standardised \cite{Ber23}. It was standardised.
+
+For an implementer the dispute has one practical consequence, and the Kyber team stated it themselves: support all three parameter sets, so that an application can move up if the estimates move down. This library does, and so should yours.
+
+\section{The primal attack}
+The primal attack writes the LWE instance as a lattice in which the secret is an unusually short vector, and then looks for it. Given $t = As+e$, the lattice
+\[ \Lambda = \{(x,y,z)\in\mathbb{Z}^{kn}\times\mathbb{Z}^{m}\times\mathbb{Z} : Ax+y = tz \bmod q \} \]
+contains $(s,e,1)$, whose length is about $\sigma\sqrt{kn+m}$, far shorter than the shortest vector a random lattice of that volume would have. BKZ with a large enough block size finds it. The condition for success, in the form used by the estimators, is that the projection of the short vector onto the last $\beta$ coordinates is shorter than the corresponding Gram--Schmidt norm of a reduced basis.
+
+This attack is well understood, has survived twenty years of attention, and its cost is what Table~\ref{tab:sec} reports for ML-KEM-768 and ML-KEM-1024.
+
+\section{The dual attack and its troubles}
+The dual attack takes the opposite route. Short vectors in the dual lattice give a statistical test that distinguishes a point near the lattice from a random one, which decides the LWE decision problem and, with enumeration over part of the secret, recovers it.
+
+In 2021 Guo and Johansson added a fast Fourier transform to the enumeration, and in April 2022 MATZOV, a unit of the Israel Defence Forces, published a set of further improvements \cite{Mat22}. Its report concluded that the improvements brought Kyber, Saber and Dilithium below the thresholds NIST had set. The dual attack had overtaken the primal attack, and ML-KEM-512 was the parameter set it overtook it on.
+
+In 2023 Ducas and Pulles examined the heuristic that all of these attacks share \cite{Duc23}. The analysis assumes that the scores assigned to wrong candidates behave independently. They showed that in the regime where the attacks are actually instantiated, this assumption contradicts other facts about the same distribution, that both the stated score distribution for the true solution and that for wrong candidates are incorrect, and that the published success probabilities are therefore substantially overestimated. A follow-up replaced the broken heuristic with a weaker one and gave a correct prediction.
+
+The episode is worth more to an implementer than the numbers are. An attack that appeared to put a standardised parameter set under its floor turned out to rest on an assumption that nobody had tested. Security estimates move in both directions, and a margin is a statement about the present state of public analysis, not a measurement.
+
+\section{Decryption failures}
+Both the failure rates in Table~\ref{tab:kem} and the attacks that exploit them are part of the design. A failure reveals that the noise in a particular ciphertext was unusually large, which is information about the secret. D'Anvers and others showed how to search for ciphertexts with a higher than average failure probability, a technique called failure boosting, and how previously found failures accelerate the search \cite{DAn20}; later work extended it to the setting of many target keys at once \cite{DAn22}.
+
+The Fujisaki--Okamoto transform removes the chosen-ciphertext form of this attack, because the sender no longer chooses the randomness. What remains is the honest-ciphertext form, which needs a number of ciphertexts comparable to the reciprocal of the failure rate: $2^{138}$ for ML-KEM-512. That is why the failure rate is a parameter and not an accident.
+
+The same arithmetic has a sharp implementation consequence, which the next chapter takes up: an attacker who learns from a side channel whether decryption failed does not need $2^{138}$ ciphertexts. For ML-KEM-768 with an oracle that is right 95 per cent of the time, 2950 queries suffice \cite{Guo26}.
+
+\section{Does the structure help the attacker?}
+ML-KEM and ML-DSA do not use random lattices. They use modules over the ring $\mathbb{Z}[X]/(X^{256}+1)$, and the question of whether that structure can be exploited is the one open question that could, in principle, end these schemes.
+
+There is precedent at the extreme. For \term{ideal lattices} --- modules of rank one --- a line of work beginning with a sketch by Campbell, Groves and Shefferd produced real results. Cramer, Ducas, Peikert and Regev showed that a short generator of a principal ideal can be recovered from any generator by decoding in the log-unit lattice \cite{Cra16}; Cramer, Ducas and Wesolowski extended this to arbitrary ideals using short Stickelberger class relations, giving a quantum polynomial-time algorithm for approximate SVP on ideal lattices in prime-power cyclotomic fields at approximation factor $\exp(\tilde O(\sqrt{n}))$ \cite{Cra17}. That is a genuine gap between structured and unstructured lattices.
+
+It is also far from a break. Ring-LWE and Module-LWE need approximation factors polynomial in $n$, not $\exp(\sqrt{n})$, and rank one is not rank two to four. The gap existed, it was understood, and the schemes were parametrised in full knowledge of it.
+
+\section{The galactic algorithm}\ix{galactic algorithm}
+On 30 November 2026 Anthropic published four papers on lattice problems, with a Lean 4 formalisation of their results \cite{Ant26}. The first is titled \emph{Galactic quasi-polynomial quantum algorithms for integral and module lattices}, and it closes the rank-one restriction. Its abstract states that for module lattices of polylogarithmic rank over power-of-two cyclotomic rings it approximates SVP, SIVP and CVP within a factor linear in the dimension; that in the same setting it solves random instances of search Module-LWE with short secret and error, for suitable moduli of polynomial size; and that for NTRU lattices modulo $q$ with a key of norm below $\sqrt{q}$ it finds the densest rank-one submodule, which contains the key. The main tool samples discrete Gaussians at widths down to $O(\sqrt m)$ on the dual of any integral lattice of rank $m$.
+
+The same abstract then says: \emph{the algorithms are galactic: the bounds on their running times are asymptotic, and the algorithms are not practical for the parameter sets of ML-KEM and ML-DSA}. A \term{galactic algorithm}, in the term Lipton and Regan coined, is one that beats its competitors only on inputs too large to exist.
+
+Two features explain why. The first is the ordinary one: quasi-polynomial means $2^{O(\log^c)}$, and the constants hidden in that bound are enormous. The Cryptography Incident Review Group, a panel of twenty-one cryptographers, assessed that even $2^{1000}$ quantum operations would fall well short of the cost of the attack against ML-KEM-512 and ML-DSA-44, and that a straightforward implementation would need billions of logical qubits \cite{Cir26}.
+
+The second is specific to these standards, and is the more interesting of the two. The quasi-polynomial bound holds when the module rank grows at most as a fixed power of the logarithm of the ring degree. ML-KEM fixes the degree at 256 for every parameter set and raises security by raising the rank from 2 to 4; ML-DSA does the same with $k$ and $\ell$. The standards scale along exactly the axis the algorithm handles worst. Cloudflare's assessment put it plainly: scaled the way these schemes are actually scaled, the algorithm is not quasi-polynomial but exponential.
+
+What the result does establish is that small-rank module lattices over these rings are asymptotically weaker, against a quantum adversary, than general lattices --- which nobody had shown. It is a statement about the shape of the problem, and the practical advice that follows from it is about design rather than deployment: a future scheme that wanted more security should raise the rank, not the degree. CIRG's recommendations were to continue migrating to post-quantum cryptography, to use the highest security level an application can carry, to prefer hybrids drawing on different mathematics, and to build systems that can change algorithm quickly.
+
+The formalisation deserves a note of its own, because it is unusual. The repository states that the main theorems assume no conjecture and no published theorem, that the cited results the proofs use are formalised with their proofs, and that algorithms are programs of a quantum word RAM defined in about a thousand lines, with time counted as machine steps. It also states that the results were discovered by an internal research Claude model and that the formalisation was written by AI models. Its caveats are explicit: some bounds differ from the printed ones by logarithmic factors, two remarks are not formalised, and --- the sentence that matters most --- \emph{that the statements say what the papers say is for the reader to judge}. A machine-checked proof transfers trust from the proof to the statement. It does not remove the need for someone to read the statement.
+
+\section{Quantum attacks in general}
+Grover's algorithm halves the exponent of a brute-force search, which is why AES-256 is the post-quantum choice. Lattices do far worse out of quantum computing: the best quantum sieve moves the core-SVP exponent from $0.292\beta$ to $0.265\beta$, about a ten per cent saving, and NIST's MAXDEPTH constraint on serial quantum computation erodes even that.
+
+The one serious scare was Chen's April 2024 announcement of a polynomial-time quantum algorithm for LWE at certain polynomial modulus-to-noise ratios \cite{Che24}. Eight days later the author reported that Hongxun Wu and, independently, Thomas Vidick had found a bug in Step 9 that he did not know how to fix, and withdrew the claim. The paper remains online. The speed of the correction is the part to remember: a result that would have ended lattice cryptography was checked and refuted by the community inside a working week.
+
+\section{ML-DSA}
+ML-DSA's unforgeability rests on two problems rather than one. Recovering the key is Module-LWE, as for ML-KEM. Forging a signature without the key is a variant of Module-SIS that the standard calls SelfTargetMSIS, in which the challenge is a hash of the thing being forged; it is hard in the random-oracle model given the collision resistance of SHAKE-256.
+
+The third pillar is rejection sampling, and it is a different kind of statement. The norm tests in Chapter~6 exist to make the distribution of the published $z$ independent of $s_1$. If they are performed correctly, signatures leak nothing; if any coefficient of $y$ leaks, the independence argument collapses entirely, and the next chapter shows what that costs.
+
+\section{What an implementer should take from this}
+The mathematics has been stable. In the decade since Kyber was proposed, the best classical attack has improved by a handful of bits, one claimed improvement was found to be overstated, one quantum claim was retracted within a week, and the first asymptotic weakness ever shown for module lattices came with its authors' own statement that it does not reach these parameters.
+
+Against that, the next chapter lists attacks that recover full keys from working implementations in minutes. The risk to a deployment is not that the lattice problem falls. It is that the code leaks.

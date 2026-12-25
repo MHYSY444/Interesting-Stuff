@@ -1,0 +1,173 @@
+\bookpart{I}{Principles}
+\bchapter{Two Schemes, One Structure}
+\begin{points}
+\item ML-KEM and ML-DSA rest on the same object: a small matrix whose entries are polynomials with 256 coefficients.
+\item A larger parameter set uses a larger matrix. The ring, and therefore almost all of the code, stays the same.
+\item ML-KEM works modulo 3329, which fits in 16 bits. ML-DSA works modulo 8380417, which needs 32.
+\item Hashing and polynomial multiplication account for most of the running time of both schemes.
+\end{points}
+
+\section{Noisy linear equations}
+Solving a system of linear equations is easy. Solving one in which every equation is slightly wrong is, as far as anyone knows, hard, and it remains hard for a quantum computer. Regev made this precise as the \term{learning with errors} problem \cite{Reg09}: given a random matrix $A$ and a vector $t = As + e$, where $s$ is secret and the entries of $e$ are small, find $s$. The error $e$ is all that stands between the attacker and Gaussian elimination.
+
+Plain learning with errors makes for large keys, because a matrix of a million independent numbers has to be sent or generated, and multiplied. The remedy is to give the matrix structure. If its entries are drawn from a polynomial ring instead of the integers, one ring element does the work of a $256\times256$ block of numbers, and multiplying by it costs far less than multiplying by the block. Taking this to its limit gives ring learning with errors \cite{Lyu13}, where the matrix is a single ring element. \term{Module learning with errors} \cite{Lan15} sits between the two, with a small matrix of ring elements. Both standards take the middle position, and they do so for a practical reason. The dimension of the matrix can be changed to change the security level, while the ring underneath stays fixed. An implementer writes, tests and optimises the arithmetic of one ring and gets three parameter sets from it.
+
+The ring in both schemes is
+\[ R_q = \Zq[X]/(X^{256}+1). \]
+Its elements are polynomials of degree at most 255 with coefficients modulo $q$. They are added coefficient by coefficient and multiplied like ordinary polynomials, except that $X^{256}$ is replaced by $-1$ wherever it appears.
+
+\section{Encryption from noise}
+Let $A$ be a $k\times k$ matrix over $R_q$, and let $s$ and $e$ be vectors of $k$ ring elements with small coefficients. The public key is $(A, t)$ with $t = As+e$. To encrypt a message encoded as a ring element $\mu$, the sender picks small $y$, $e_1$ and $e_2$ and computes
+\[ u = A^{T}y + e_1, \qquad v = t^{T}y + e_2 + \mu . \]
+The holder of $s$ computes
+\[ v - s^{T}u = \mu + \left(e^{T}y + e_2 - s^{T}e_1\right). \]
+The two large terms $s^{T}A^{T}y$ have cancelled. What remains is the message plus a sum of products of small things, which is itself fairly small. If a message bit is encoded as either 0 or roughly $q/2$, then rounding to the nearer of the two recovers it. ML-KEM is this scheme with three additions: the ciphertext is rounded to save space, the randomness is derived from the message by hashing, and decryption checks that the ciphertext was honestly made \cite{Bos18}.
+
+\section{Signatures from noise}
+A signature scheme can be built on the same key. The public key is again $t = As_1+s_2$. The signer picks a random masking vector $y$, computes $w = Ay$, and hashes the high-order bits of $w$ together with the message to obtain a challenge $c$, a polynomial with a few coefficients equal to $\pm1$ and the rest zero. The response is $z = y + cs_1$. A verifier who computes
+\[ Az - ct = Ay - cs_2 = w - cs_2 \]
+obtains a value so close to $w$ that its high-order bits are the same, and can therefore recompute the hash.
+
+One difficulty remains. The distribution of $z$ is that of $y$ shifted by $cs_1$, so a collection of signatures would slowly reveal $s_1$. The answer, due to Lyubashevsky \cite{Lyu09}, is to throw away any $z$ that has a coefficient near the edge of its range and begin again. The surviving values are distributed independently of the secret. This is \term{Fiat--Shamir with aborts}, and it is the reason why ML-DSA signing contains a loop whose running time varies \cite{Duc18}.
+
+\section{The parameters}
+The standards are FIPS~203 for ML-KEM \cite{Nat24a} and FIPS~204 for ML-DSA \cite{Nat24b}. Table~\ref{tab:kem} and Table~\ref{tab:dsa} give the values that an implementation needs. NIST keeps a spreadsheet of corrections beside each standard on its website, and anyone implementing from the text should read it.
+
+\begin{table}[h]\tabfont\centering
+\caption{ML-KEM. Every set has $n=256$, $q=3329$ and $\eta_2=2$. Sizes are in bytes, and the shared secret is always 32 bytes.}\label{tab:kem}
+\begin{tabular}{@{}lccc@{}}\toprule
+ & ML-KEM-512 & ML-KEM-768 & ML-KEM-1024\\\midrule
+NIST security category & 1 & 3 & 5\\
+Matrix dimension $k$ & 2 & 3 & 4\\
+Noise parameter $\eta_1$ & 3 & 2 & 2\\
+Compression $(d_u,d_v)$ & (10, 4) & (10, 4) & (11, 5)\\
+Encapsulation key & 800 & 1184 & 1568\\
+Decapsulation key & 1632 & 2400 & 3168\\
+Ciphertext & 768 & 1088 & 1568\\
+Decapsulation failure rate & $2^{-138.8}$ & $2^{-164.8}$ & $2^{-174.8}$\\\bottomrule
+\end{tabular}\end{table}
+
+\begin{table}[h]\tabfont\centering
+\caption{ML-DSA. Every set has $n=256$, $q=8380417$ and $d=13$. Sizes are in bytes.}\label{tab:dsa}
+\begin{tabular}{@{}lccc@{}}\toprule
+ & ML-DSA-44 & ML-DSA-65 & ML-DSA-87\\\midrule
+NIST security category & 2 & 3 & 5\\
+Matrix dimensions $(k,\ell)$ & (4, 4) & (6, 5) & (8, 7)\\
+Secret coefficient bound $\eta$ & 2 & 4 & 2\\
+Nonzero challenge coefficients $\tau$ & 39 & 49 & 60\\
+$\beta=\tau\eta$ & 78 & 196 & 120\\
+Mask range $\gamma_1$ & $2^{17}$ & $2^{19}$ & $2^{19}$\\
+Rounding range $\gamma_2$ & $(q-1)/88$ & $(q-1)/32$ & $(q-1)/32$\\
+Largest number of hints $\omega$ & 80 & 55 & 75\\
+Public key & 1312 & 1952 & 2592\\
+Private key & 2560 & 4032 & 4896\\
+Signature & 2420 & 3309 & 4627\\\bottomrule
+\end{tabular}\end{table}
+
+\section{Why there are two moduli}
+The two moduli answer to different pressures. A key encapsulation mechanism only has to separate two values, 0 and $q/2$, in the presence of modest noise, so it benefits from the smallest modulus that keeps decryption errors rare. A small modulus makes keys and ciphertexts short. A signature scheme has to hide $cs_1$ inside a much larger mask $y$ while leaving room for the rejection step, and that calls for a modulus of more than twenty bits.
+
+Both primes were also chosen so that polynomials can be multiplied with a number theoretic transform. This requires roots of unity modulo $q$, and roots of order $2^m$ exist exactly when $2^m$ divides $q-1$:
+\[ 3329 - 1 = 2^{8}\cdot 13, \qquad 8380417 - 1 = 2^{13}\cdot 3\cdot 11\cdot 31. \]
+ML-DSA therefore has the 512th roots that a complete transform of length 256 needs. ML-KEM has 256th roots but no 512th roots, so its transform stops one step early. An earlier version of Kyber used $q=7681$, which does have 512th roots. The move to 3329 saved bandwidth, and the loss of the last step turned out to make the arithmetic slightly faster rather than slower.
+
+For an implementer the consequence is that the two schemes sit in different lanes of a vector register. A 256-bit register holds sixteen ML-KEM coefficients or eight ML-DSA coefficients, and a 128-bit register holds eight or four. Together with the additional layer in the transform, and an instruction set that multiplies 16-bit lanes more readily than 32-bit ones, this makes an ML-DSA polynomial multiplication cost three to four times as much as one for ML-KEM.
+
+\section{What the machine will be asked to do}
+Leaving the cryptography aside, both schemes reduce to a short list of tasks:
+\begin{itemize}
+\item expand a 32-byte seed into a matrix of uniformly random polynomials, using SHAKE128 and rejection of values that are too large;
+\item expand a secret seed into small polynomials, using SHAKE256;
+\item transform polynomials, multiply them in the transformed domain, add up the products, and transform back;
+\item round coefficients and pack them into bytes;
+\item hash keys, messages and ciphertexts.
+\end{itemize}
+The first two tasks and the last one are dominated by a single function, the Keccak permutation. The third is dominated by the number theoretic transform. The fourth is simple but touches every coefficient. Anyone who can make Keccak, the transform and a handful of loops run fast, without letting the time taken depend on a secret, has a good implementation of both standards.
+
+\bchapter{Arithmetic in Machine Words}
+\begin{points}
+\item A modular reduction never needs a division instruction. Two or three multiplications are enough.
+\item Montgomery reduction clears the low half of a product. Barrett reduction estimates the quotient from the high half.
+\item When one factor is known in advance, a precomputed companion constant removes one multiplication.
+\item Coefficients do not have to be fully reduced after each step. They only have to stay within their register.
+\end{points}
+
+\section{Signed representatives}
+A residue modulo $q$ can be stored as any integer in its class. The textbook choice is the range $[0,q)$. In lattice code the signed range around zero is better, for two reasons. The bound on a sum or product depends on absolute value, and a signed representative has half the absolute value of an unsigned one. Subtraction also becomes harmless: $a-b$ needs no added multiple of $q$ to keep it non-negative. Everything that follows uses signed integers, two's complement, and arithmetic right shifts.
+
+Write $w$ for the lane width in bits, so that $w=16$ for ML-KEM and $w=32$ for ML-DSA, and put $R=2^w$. The operator $x \bmod^{\pm} R$ gives the representative of $x$ in $[-R/2, R/2)$. In C this costs nothing: it is a conversion to \code{int16\_t} or \code{int32\_t}.
+
+\section{Montgomery reduction}
+\ix{Montgomery reduction}Montgomery's idea \cite{Mon85} is to make a number divisible by $R$ by subtracting a multiple of $q$, and then to divide by $R$ with a shift. Let $q' = q^{-1} \bmod R$, which exists because $q$ is odd.
+
+\begin{proposition}
+Let $|T| < q\,2^{w-1}$, and let $t = Tq' \bmod^{\pm} R$. Then $r = (T-tq)/R$ is an integer, $r\equiv TR^{-1} \pmod q$, and $|r|<q$.
+\end{proposition}
+\begin{proof}
+Modulo $R$ we have $tq\equiv Tq'q\equiv T$, so $R$ divides $T-tq$. Modulo $q$ we have $T-tq\equiv T$, so $r\equiv TR^{-1}$. For the size, $|T-tq| < q2^{w-1} + 2^{w-1}q = qR$.
+\end{proof}
+
+The result carries an unwanted factor $R^{-1}$. When $T=ab$ and $b$ is a constant, the factor is removed once and for all by storing $bR \bmod q$ in place of $b$. When both factors are variable, the factor is carried along and corrected later, usually by merging the correction into some other constant that had to be multiplied in anyway.
+
+\subsection{A form suited to vectors}
+As written, the reduction needs a product of $2w$ bits, and vector units prefer to stay within $w$. Seiler observed \cite{Sei18} that the low halves of $T$ and $tq$ are equal by construction, so their difference is zero and produces no borrow. It is enough to subtract the high halves:
+\[ r = \operatorname{hi}(ab) - \operatorname{hi}(tq), \qquad t = \operatorname{lo}(\operatorname{lo}(ab)\cdot q'). \]
+If $b$ is a constant, then $\operatorname{lo}(ab)q' = \operatorname{lo}(a\cdot bq')$, and storing $b' = bq' \bmod^{\pm} R$ next to $b$ saves another multiplication. A Montgomery multiplication by a constant is then one low product, two high products and a subtraction, all in lanes of $w$ bits.
+
+\section{Barrett reduction}
+\ix{Barrett reduction}Barrett's method \cite{Bar87} estimates the quotient. To reduce $a$ modulo $q$ we would like $\round{a/q}$, where $\round{\cdot}$ rounds to the nearest integer. We compute $\round{av/2^{s}}$ instead, where $v=\round{2^{s}/q}$ was prepared in advance. For ML-KEM, $s=26$ gives $v=20159$. Since $a$ has at most 16 bits, $av/2^{26}$ differs from $a/q$ by less than $2^{-11}$, and for each of the $65536$ possible inputs the rounded quotient is the right one. The result lies in $[-1664, 1664]$, the smallest range there is.
+
+Montgomery reduction works from the bottom of the number and Barrett reduction from the top. The first shrinks a double-width product to one lane but introduces $R^{-1}$. The second introduces no factor and works within a single lane, which makes it the right tool for coefficients that have grown through repeated addition.
+
+For ML-DSA there is an even cheaper reduction. Because $q=2^{23}-2^{13}+1$ is so close to $2^{23}$, the quotient can be estimated by a shift alone:
+\[ t = \floor{(a+2^{22})/2^{23}}, \qquad r = a-tq. \]
+For $a \le 2^{31}-2^{22}-1$ the result satisfies $-6283009\le r\le 6283008$. This is not fully reduced, but it is less than $q$ in absolute value and that is generally all one needs.
+
+\section{Barrett multiplication}
+The two ideas meet in a multiplication by a known constant $z$ that needs neither a double-width product nor a factor of $R$. Shoup's trick, long used in number theory libraries \cite{Har14}, stores an approximation to $z/q$ beside $z$. Becker and others adapted it to signed arithmetic and to the rounding multiplication of the Arm vector unit, under the name \term{Barrett multiplication} \cite{Bec22a}. Precompute
+\[ z' = \round{\frac{z\,2^{w-1}}{q}}, \]
+and then let
+\[ r = bz - q\round{\frac{bz'}{2^{w-1}}} . \]
+Both products on the right are computed modulo $2^w$. That is correct as long as the true value of $r$ fits in a lane, because everything above the lane cancels.
+
+\begin{proposition}
+For every $w$-bit $b$, $r\equiv bz\pmod q$ and $|r|\le q\left(\tfrac12+\tfrac{|b|}{2^{w}}\right)\le q$.
+\end{proposition}
+\begin{proof}
+The congruence is immediate. Write $z2^{w-1}/q = z'+\delta$ with $|\delta|\le\frac12$. Then $bz/q = bz'/2^{w-1} + b\delta/2^{w-1}$. Rounding the first term moves it by at most $\frac12$, and the second is at most $|b|/2^{w}$ in absolute value. Multiplying by $q$ gives the bound.
+\end{proof}
+
+For ML-KEM and $|b|\le 8q$ the bound is $0.91q$. Small inputs give outputs near $q/2$, half as large as the Montgomery bound, and this buys a little extra room for lazy reduction.
+
+\section{Plantard multiplication}
+\ix{Plantard multiplication}Plantard's method \cite{Pla21}, in the signed form of Huang and others \cite{Hua22}, trades a wider word for one multiplication fewer. Let $\ell$ be the size of the result and compute modulo $2^{2\ell}$. For a constant $z$ let
+\[ \tilde z = -z2^{2\ell} \bmod q, \qquad c = \tilde z q^{-1} \bmod 2^{2\ell}, \]
+with $0\le\tilde z<q$. Given $b$, put $u = bc \bmod^{\pm} 2^{2\ell}$, split it as $u = u_1 2^{\ell}+u_0$ with $0\le u_0<2^\ell$, and return
+\[ r = \floor{(u_1+2^{\alpha})\,q / 2^{\ell}} . \]
+
+\begin{proposition}
+If $q<2^{\ell-\alpha-1}$ and $|b|\le (2^\alpha-1)2^{\ell}$, then $r\equiv bz\pmod q$ and $|r|\le q/2$.
+\end{proposition}
+\begin{proof}
+Since $uq\equiv b\tilde z \pmod{2^{2\ell}}$, the number $k=(uq-b\tilde z)/2^{2\ell}$ is an integer, and modulo $q$ it equals $-b\tilde z2^{-2\ell}\equiv bz$. Expanding $u$,
+\[ \frac{(u_1+2^\alpha)q}{2^\ell} = k + \frac{2^{\alpha+\ell}q - u_0q + b\tilde z}{2^{2\ell}} . \]
+The numerator of the fraction is at least $(2^\alpha-1)2^\ell q-|b|q\ge0$. It is less than $2^{2\ell}$, because $2^{\alpha+\ell}q<2^{2\ell-1}$ and $|b\tilde z|$ is smaller still. So the floor is exactly $k$. Finally $|uq|\le q2^{2\ell-1}$, and $|b\tilde z|/2^{2\ell}$ is far below 1, so $|k|\le q/2$ after rounding to an integer.
+\end{proof}
+
+For ML-DSA, $\ell=32$ and $\alpha=8$ satisfy the condition with almost nothing to spare, since $q<2^{23}$. The constant $c$ occupies 64 bits, and the method needs one 64-bit low product, two shifts, an addition and one more multiplication. A general-purpose register does this very well. AVX2 has no 64-bit low multiplication, and Neon has none for 64-bit lanes, so Plantard's method belongs to scalar code.
+
+\begin{table}[t]\tabfont\centering
+\caption{Ways to multiply $b$ by a known $z$ modulo $q$, with lanes of $w$ bits. ``Low'' and ``high'' are the halves of a product.}\label{tab:mul}
+\begin{tabularx}{\linewidth}{@{}l>{\RaggedRight}Xll@{}}\toprule
+Method & Operations & Constants & Bound on $|r|$\\\midrule
+Montgomery & 1 low, 2 high, 1 subtraction & $zR$, $zRq^{-1}$ & $q$\\
+Barrett & 1 rounding high, 1 low, 1 multiply-subtract & $z$, $\round{z2^{w-1}/q}$ & $q(\frac12+|b|/2^w)$\\
+Plantard & 1 double-width low, 1 multiply-add, 2 shifts & $c$, of $2w$ bits & $q/2$\\\bottomrule
+\end{tabularx}\end{table}
+
+\section{Lazy reduction}\ix{lazy reduction}
+Additions make coefficients grow, and only an overflow forces a reduction. For ML-KEM the largest 16-bit value is $32767 = 9.84q$. A coefficient that starts below $q$ can absorb eight additions of values below $q$ before it is in danger. The forward transform has seven layers and each adds one product, so it runs from start to finish with no reduction at all. ML-DSA has more room again: $2^{31}/q$ is just above 256.
+
+Laziness also applies to sums of products. Computing $\sum_i a_ib_i$ with a reduction after every product costs $k$ reductions. Keeping the accumulator in double width costs one. The Montgomery input limit $q2^{w-1}$ decides how many terms are allowed. With $|a_i|,|b_i|\le q$ the ML-KEM limit is $2^{15}/3329$, or nine products, and the largest matrix needs eight. ML-DSA-87 needs seven products of a value below $q$ with one below $9q$, a total of $63q^2$, against a limit of $2^{31}q\approx256q^2$.
+
+Every optimisation of modular arithmetic comes down to a table of bounds of this kind. It pays to write the bound next to the code that depends on it, since a bound that is only remembered will eventually be broken by someone who does not remember it.

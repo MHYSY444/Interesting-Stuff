@@ -1,0 +1,74 @@
+\bchapter{Two Machines}
+\begin{points}
+\item x86-64 offers 16 general registers and, with AVX2, 16 vector registers of 256 bits.
+\item Armv8-A offers 31 general registers and 32 vector registers of 128 bits.
+\item The scalar and vector units of a modern core are separate resources that can be busy at the same time.
+\item Code that handles secrets must not use them in branches, addresses, divisions or shifts of variable timing.
+\end{points}
+
+\section{Registers}
+The two architectures share out about the same amount of vector storage in different ways. AVX2 has sixteen registers with sixteen ML-KEM coefficients in each, and Neon has thirty-two with eight in each. Either can hold one complete ML-KEM polynomial, or half of an ML-DSA polynomial, with no room left for anything else.
+
+\begin{figure}[h]\centering
+\begin{tikzpicture}[font=\footnotesize]
+\foreach \r in {0,...,3}\foreach \c in {0,...,3}\draw[draw=white,fill=s1!70,line width=0.6pt](\c*1.24,-\r*0.24) rectangle +(1.2,0.2);
+\node[anchor=west] at (0,0.5){AVX2: $16\times256$ bits};
+\foreach \r in {0,...,7}\foreach \c in {0,...,3}\draw[draw=white,fill=s1!70,line width=0.6pt](6.3+\c*0.64,-\r*0.24) rectangle +(0.6,0.2);
+\node[anchor=west] at (6.3,0.5){Neon: $32\times128$ bits};
+\foreach \r in {0,...,1}\foreach \c in {0,...,7}\draw[draw=white,fill=s2!75,line width=0.6pt](\c*0.32,-2.6-\r*0.24) rectangle +(0.3,0.2);
+\node[anchor=west] at (0,-2.1){x86-64: $16\times64$ bits};
+\foreach \r in {0,...,3}\foreach \c in {0,...,7}{\pgfmathtruncatemacro{\n}{\r*8+\c}\ifnum\n<31\draw[draw=white,fill=s2!75,line width=0.6pt](6.3+\c*0.32,-2.6-\r*0.24) rectangle +(0.3,0.2);\fi}
+\node[anchor=west] at (6.3,-2.1){AArch64: $31\times64$ bits};
+\end{tikzpicture}
+\caption{The register files, drawn to a common scale. On x86-64 one of the sixteen general registers is the stack pointer. On AArch64 the stack pointer is separate, and register \code{x18} is reserved on some systems.}\label{fig:regs}
+\end{figure}
+
+For Keccak the difference is decisive. The state has 25 lanes. On AArch64 it fits in the general registers with a few to spare, and it fits in the 32 vector registers as well. On x86-64 it fits in neither set, so each round has to load and store most of the state. AVX-512 removes this limitation with 32 registers and a rotate instruction, even when it is used only at a width of 256 bits.
+
+\section{Instructions that matter}
+Table~\ref{tab:insn} lists the operations that decide the shape of the code. x86 instructions with a two-operand form overwrite one source. The VEX-encoded vector instructions and all Arm instructions have a separate destination.
+
+\begin{table}[t]\tabfont\centering
+\caption{Key operations on each architecture.}\label{tab:insn}
+\begin{tabularx}{\linewidth}{@{}>{\RaggedRight}p{0.27\linewidth}>{\RaggedRight}X>{\RaggedRight}X@{}}\toprule
+Operation & x86-64 & Armv8-A\\\midrule
+16-bit low product & \code{vpmullw} & \code{mul .8h}\\
+16-bit high product & \code{vpmulhw} & \code{sqdmulh}, \code{sqrdmulh} (doubled)\\
+32-bit low product & \code{vpmulld} (slow) & \code{mul .4s}\\
+32-bit high product & none; \code{vpmuldq} on even lanes & \code{sqdmulh}, \code{sqrdmulh}\\
+Sum of adjacent products & \code{vpmaddwd} & \code{smlal}, \code{smlal2}\\
+Multiply and subtract & none for integers in AVX2 & \code{mls}\\
+Scalar rotate & \code{rorx} & \code{ror}, or as part of \code{eor}\\
+AND with complement & \code{andn}, \code{vpandn} & \code{bic}\\
+Vector rotate & \code{vprolq} (AVX-512) & \code{shl} with \code{sri}; \code{xar}\\
+Three-input logic & \code{vpternlogq} (AVX-512) & \code{eor3}, \code{bcax}, \code{rax1}\\
+Table lookup in register & \code{vpshufb} within 128 bits & \code{tbl} over 1 to 4 registers\\
+Mask to scalar register & \code{vpmovmskb} & none; \code{addv} and \code{umov}\\\bottomrule
+\end{tabularx}\end{table}
+
+Two entries deserve attention. On the x86 side \code{vpmaddwd} multiplies sixteen pairs of 16-bit numbers and adds neighbouring products, which is exactly the shape of $a_0b_0+a_1b_1\gamma$. On the Arm side a logical instruction can rotate its second operand for free, and that changes how scalar Keccak is written. The instructions \code{xar}, \code{eor3}, \code{bcax} and \code{rax1} belong to the optional SHA3 extension of Armv8.2, and an implementation must not assume that they exist.
+
+\section{Width, latency and dependence}
+A modern core decodes several instructions in each cycle, renames their registers, and issues them out of order to a set of execution ports. Three limits govern a loop:
+\begin{itemize}
+\item the front end, which delivers a fixed number of instructions per cycle, such as four or six;
+\item the ports, of which only two or three may be able to multiply vectors;
+\item the longest chain of dependent instructions, each of which has to wait for the previous one.
+\end{itemize}
+The time for a loop is at least the largest of the three. Each has its own remedy: use fewer instructions, spread them over other ports, or do independent work in between. Measured latencies and port assignments for Intel and AMD cores are available from uops.info \cite{Abe19}, and Arm publishes a software optimisation guide for each of its cores.
+
+The scalar and vector units have separate register files and mostly separate ports. On recent Intel cores some ports serve both. On Arm cores the integer and vector pipelines are distinct. If a loop uses only one of them, the other is idle and has already been paid for.
+
+\section{Calling conventions}
+\ix{calling convention}Assembly functions have to respect the platform's rules on registers. On Linux and macOS for x86-64 the first arguments arrive in \code{rdi}, \code{rsi}, \code{rdx}, \code{rcx}, \code{r8} and \code{r9}, and \code{rbx}, \code{rbp} and \code{r12} to \code{r15} must be preserved. No vector register is preserved. After the use of 256-bit registers, \code{vzeroupper} avoids a penalty in older SSE code. Windows has a different convention, which also requires \code{xmm6} to \code{xmm15} to be kept.
+
+On AArch64 arguments arrive in \code{x0} to \code{x7}. Registers \code{x19} to \code{x29} must be preserved, and so must the lower 64 bits of \code{v8} to \code{v15}. That last rule is easily forgotten, and breaking it corrupts floating-point values in the caller, far away from the cause. Apple's platforms reserve \code{x18}. They also prefix symbols with an underscore and use a different object format, but the instructions are the same.
+
+\section{Time that depends on nothing}\ix{constant time}
+A program leaks a secret through time if the secret determines which instructions are executed, which addresses are accessed, or the operands of an instruction whose latency varies. The first two can be avoided by discipline: no \code{if} on a secret, no secret array index. The third requires knowledge of the processor. Integer multiplication and vector instructions have constant latency on the processors considered here. Division does not.
+
+Two episodes show how this goes wrong in practice. \ix{KyberSlash}In KyberSlash \cite{Ber25} the compression function of several libraries, including the reference code, divided a secret by the constant 3329. Compilers normally turn this into a multiplication, but at some optimisation settings they emitted a division instruction, and secret keys were recovered from its timing. In the second case \cite{Pur24} the conversion of the message into a polynomial used a mask, in the approved manner. Clang recognised that the mask was made from a single bit and replaced it with a conditional branch, and once again the key could be recovered in minutes.
+
+The lesson is that the C language makes no promise about time. Constant-time source code is necessary, but only the machine code can be sufficient. Assembly has an advantage here that is unrelated to speed: what is written is what runs.
+
+Newer processors add one more layer. \ix{DIT}Arm defines a processor state bit, DIT, that guarantees data-independent timing for a listed set of instructions \cite{Arm24}. Intel has a similar mode, DOITM, which on recent cores can be enabled only by the operating system \cite{Int22}. On an Apple processor or a recent Arm core the bit can be set on entry to a cryptographic function and restored on exit.

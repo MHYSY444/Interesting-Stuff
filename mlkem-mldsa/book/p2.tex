@@ -1,0 +1,313 @@
+\bookpart{II}{Implementation in C}
+\bchapter{The Shape of a Library}
+\begin{points}
+\item One body of code serves all six parameter sets, driven by a small structure of constants.
+\item Everything that will be optimised sits behind a table of eleven functions.
+\item Each function in the table has a written contract: which ranges go in, which come out, and which factor of $R$ is attached.
+\item Four short helpers cover every operation that has to be performed without revealing a secret.
+\end{points}
+
+\section{Parameters as data}
+The parameter sets differ in a handful of numbers. Many libraries turn these into macros and compile the source several times. A structure passed by pointer is simpler to use and leaves one copy of the code in the program.
+
+\snip{CC}{src-pq-h-params}{src/pq.h}
+
+Arrays inside functions are given their largest size, and loops run to \code{p->k}. The cost is a few kilobytes of stack that the smaller sets do not need. Where a constant matters for speed, as in packing, a \code{switch} selects a copy of the loop in which it is fixed at compile time.
+
+The public functions come in two layers. The upper one draws randomness from the operating system. The lower one, whose names end in \code{\_derand}, receives it as an argument. The standards define the lower layer for testing and forbid exposing it to applications, since a caller who passes a constant destroys the security of the scheme.
+
+\section{The seam}
+Optimised code should be replaceable, piece by piece, by plain C that does the same thing. To make this possible the arithmetic is reached only through a table of functions.
+
+\snip{CC}{src-pq-h-backend}{src/pq.h}
+
+Two considerations decided where to cut. Each function does enough work that an indirect call, a few cycles, is lost in the noise. Each function also has a mathematical meaning that can be stated in one line, so that a new version can be compared with the old one directly. The transform is a good boundary for both reasons. A single butterfly would be too small. Key generation as a whole would be too large to verify.
+
+The comments on the right are a contract. A function may rely on the stated input range and must deliver the stated output range. It need not return the same representative as another implementation, only a congruent one. This freedom is what allows Barrett arithmetic on one machine and Montgomery arithmetic on another.
+
+The polynomials are arrays of 256 integers, aligned to 64 bytes, and vectors of polynomials are contiguous. A matrix row is therefore a single block of $256k$ coefficients, and a function that multiplies a row by a vector needs just two pointers.
+
+\section{Choosing at run time}
+A program compiled for a generic processor has to find out what it is running on. This is done once, at start-up.
+
+\snip{CC}{src-backend_c-c-dispatch}{src/backend\_c.c}
+
+On x86-64 it is not enough for the processor to support AVX2. The operating system must also save the upper halves of the registers during a context switch. The compiler's built-in function checks both. On AArch64 the vector unit is part of the baseline, so there is nothing to ask. The SHA3 extension is optional, but the choice made here does not depend on its presence alone. A feature bit says that an instruction exists. It does not say that it is fast, and on several server cores it is not.
+
+\section{Helpers for secrets}
+Four functions are sufficient for the whole library.
+
+\snip{CC}{src-ct-h-barrier}{src/ct.h}
+
+\ix{value barrier}The first is an empty assembly statement that claims to modify its operand. The compiler has to assume that anything may have happened to the value, and so it can no longer deduce that a mask has only two possible values and turn the code back into a branch. It costs no instruction. The other three contain no branch, and their addresses depend on lengths alone.
+
+\section{Forgetting}
+Secrets left on the stack may end up in a core dump or in the uninitialised memory of the next function. They have to be erased, and the compiler must be prevented from removing the erasure as a store that is never read.
+
+\snip{CC}{src-util-c-zeroize}{src/util.c}
+
+The assembly statement takes the pointer and declares that it reads memory, which makes the stores necessary. This technique cannot reach copies that the compiler left in registers or spill slots. It narrows the window without closing it.
+
+\bchapter{Keccak in C}
+\begin{points}
+\item A round can be written so that every output row is computed from five rotated inputs. This keeps the number of live values small.
+\item Two buffers used in alternation avoid copying the state.
+\item Whole 64-bit words can be absorbed at once when the position is aligned.
+\item Four parallel states are handled by an interface of their own, even when they are processed one after another.
+\end{points}
+
+\section{The permutation}
+There are two ways to organise a round. One updates the 25 lanes in place, following the 24-step cycle that $\pi$ describes. The other reads from one array and writes to another. The second is better for a compiler targeting x86-64, where the state cannot be held in registers anyway. For each output row it needs five values of $D$, five rotated lanes and a little scratch space.
+
+\snip{CC}{src-fips202-c-perm}{src/fips202.c}
+
+The indices in the calls to \code{ROW} are the inverse of $\pi$: they say which input lane ends up in each output position. The rotation distances sit beside them. Writing them out by hand invites errors, but they fail loudly. A single wrong constant changes every bit of the output, and the first test vector reveals it.
+
+Unrolling two rounds removes the copy from the output back to the input. A compiler at \code{-O3} inlines both and keeps $D$ in registers. The result takes about 880 cycles of the time-stamp counter on an Emerald Rapids Xeon, against 554 for assembly using the same instructions plus \code{rorx} and \code{andn}.
+
+\section{The sponge}
+\snip{CC}{src-fips202-h-ctx}{src/fips202.h}
+
+An incremental interface is needed because ML-DSA hashes the concatenation of several strings, one of which is the message. The state consists of the lanes and a position within the block.
+
+\snip{CC}{src-fips202-c-sponge}{src/fips202.c}
+
+The first version of the absorbing loop handled one byte at a time. It was correct and wasteful. The keys and ciphertexts of ML-KEM-1024 are 1568 bytes long, and once the arithmetic had been vectorised the loop was costing more than all the transforms and products of a decapsulation together. The whole-word path handles eight bytes in the same number of instructions, and applies whenever the position is a multiple of eight, which for these inputs is almost always.
+
+The domain byte combines the suffix that distinguishes SHA-3 from SHAKE with the first bit of the padding. The last bit of the padding is the top bit of the last byte of the block. If both fall on the same byte the two XORs combine correctly, because they set different bits.
+
+Lanes are little-endian. The word path and the four-way function below copy memory directly and are restricted to little-endian machines, which includes every x86-64 system and every AArch64 system in ordinary use.
+
+\section{Four states in step}
+Sampling uses a second interface, in which four inputs of the same length are absorbed and four outputs are squeezed.
+
+\snip{CC}{src-fips202-c-x4}{src/fips202.c}
+
+The four states lie one after the other in memory. This is not the layout that vector code would prefer, and a vector implementation will have to rearrange the lanes at each call. The advantage is that nothing outside the permutation knows how it is done. A portable implementation calls the single permutation four times. One for AVX2 runs four states together, and one for Arm may run two in vector registers and two in general registers. The code that samples polynomials is the same for all of them.
+
+\bchapter{ML-KEM in C}
+\begin{points}
+\item Three small functions, for Montgomery reduction, multiplication and Barrett reduction, carry all of the arithmetic.
+\item The matrix product accumulates in 32 bits and reduces once per coefficient.
+\item Compression uses a multiplication and a shift, valid for all 3329 inputs and all five widths.
+\item The comparison and selection in decapsulation are the only places where a secret decides the outcome.
+\end{points}
+
+\section{Reductions}
+\snip{CC}{src-mlkem_arith-h-arith}{src/mlkem\_arith.h}
+
+The constant $62209$ is $q^{-1}\bmod 2^{16}$. The multiplication is done on unsigned integers, for which overflow is defined, and the conversion to \code{int16\_t} selects the signed representative. C leaves that conversion and the right shift of negative numbers to the implementation. Every compiler for these machines does the expected thing, and GCC and Clang document that they do.
+
+\section{The transform}
+\snip{CC}{src-mlkem_ntt-c-ntt}{src/mlkem\_ntt.c}
+
+The counter \code{i} runs through the nodes of the factor tree in order. A coefficient grows by less than $q$ in each of the seven layers, starting from at most $q$, so at the end it is below $8q=26632$ and still fits. One Barrett reduction per coefficient restores the contract.
+
+\snip{CC}{src-mlkem_ntt-c-invntt}{src/mlkem\_ntt.c}
+
+The inverse uses the same table backwards. This works because $-\zeta^{-e}=\zeta^{128-e}$: the inverses of the constants of a layer, with their signs changed, are the constants of the same layer in reverse order. The changed sign is absorbed by subtracting in the opposite direction. The constant $1441$ is $R^2/128$, and multiplying by it in Montgomery form leaves the factor $R/128$ that the convention asks for.
+
+This version reduces the sum in every butterfly. Only every third layer needs it, and faster versions will exploit that. Here clarity is worth more.
+
+\section{Multiplication in the transformed domain}
+\snip{CC}{src-mlkem_ntt-c-basemul}{src/mlkem\_ntt.c}
+
+The array \code{bz} is the multiplication cache. It is a copy of \code{b} in which every odd coefficient has been multiplied by the constant of its quadratic factor. Storing the even coefficients again looks redundant, but it means that both sums have the same form: two products of adjacent coefficients. Vector instructions for exactly this exist.
+
+The factors $X^2-\gamma$ come in pairs with opposite signs, so 64 constants serve 128 products.
+
+\section{Rounding}
+\snip{CC}{src-mlkem-c-compress}{src/mlkem.c}
+
+The number $20642679=\round{2^{36}/3329}$ replaces the division. The approximation is slightly too large, so for a very large numerator just below a multiple of $q$ the quotient could come out one too high. Numerators here are below $2^{23}$, and for all 3329 inputs at each of the widths 1, 4, 5, 10 and 11 the result is exact.
+
+The argument must lie in $[0,q)$. Coefficients arrive in the symmetric range, and one further step brings them into canonical form.
+
+\snip{CC}{src-mlkem-c-canon}{src/mlkem.c}
+
+Shifting the sign across the word gives a mask of ones for negative values, which selects whether $q$ is added. The precondition is that $|a|<q$. The value $q$ itself would pass through unchanged and be encoded wrongly.
+
+\section{Packing}
+Eight fields of $d$ bits fill exactly $d$ bytes, for every $d$. One generic function thus covers the message, the ciphertext and the keys.
+
+\snip{CC}{src-mlkem-c-pack}{src/mlkem.c}
+
+The function is always inlined, and the \code{switch} calls it with a literal width. The compiler then unrolls the inner loops and folds the shifts. The generated code is close to what one would write by hand for each width, and there is only one function to get right.
+
+\section{Messages}
+\snip{CC}{src-mlkem-c-msg}{src/mlkem.c}
+
+This is the function in which Clang once found a branch to insert. The barrier hides the fact that \code{bit} is 0 or 1 at the point where the mask is formed.
+
+\section{Noise}
+Counting bits can be done on many fields at once. Adding a word masked with $0101\ldots$ to the same word shifted by one place gives two-bit counts in every pair.
+
+\snip{CC}{src-mlkem-c-cbd}{src/mlkem.c}
+
+For $\eta=2$ each coefficient takes four bits, and a 64-bit word yields sixteen coefficients. For $\eta=3$ it takes six, and three bytes yield four.
+
+\snip{CC}{src-mlkem-c-noise}{src/mlkem.c}
+
+The buffers hold secrets and are erased. When fewer than four polynomials are wanted, the unused streams are computed and thrown away. With vector instructions they cost nothing, and in portable code they are the price of having a single path.
+
+\begin{boxout}{The one place the parameter sets differ}
+Everything in this chapter is driven by the parameter structure except the noise. ML-KEM-512 alone uses $\eta_1 = 3$, so it needs \code{cbd3} and two blocks of SHAKE output where the other two sets need \code{cbd2} and one. It is the only place where a parameter set brings its own code path, it exists because the smallest set needs wider noise to compensate for the smaller matrix, and it is worth knowing about when a profile of ML-KEM-512 looks different from the other two.
+\end{boxout}
+
+\section{The matrix}
+\snip{CC}{src-mlkem_ntt-c-rej}{src/mlkem\_ntt.c}
+
+A candidate below $q$ is stored and the counter advances. Two buffers of different length lead to the same result as one long buffer, so the caller can fetch more output and continue.
+
+\snip{CC}{src-mlkem-c-matrix}{src/mlkem.c}
+
+The entries are numbered from 0 to $k^2-1$ and handled in groups of four. ML-KEM-768 has nine entries, so the last group contains only one, and three of its streams go into a spare polynomial. All four streams are squeezed further as long as any of them is short of coefficients. A stream that is already complete asks for zero more.
+
+\section{Encryption}
+With these parts available, the scheme itself reads almost like the standard.
+
+\snip{CC}{src-mlkem-c-pkekeygen}{src/mlkem.c}
+
+The multiplication by \code{KEM\_R2} in the last loop supplies the missing factor. The vector \code{e} is added only after transformation, as $\hat t$ is never transformed back.
+
+\snip{CC}{src-mlkem-c-pkeenc}{src/mlkem.c}
+
+The polynomial for $e_2$ and those for $e_1$ come from consecutive counter values. For $k=4$ there are five of them, and a second group of streams is required.
+
+\snip{CC}{src-mlkem-c-pkedec}{src/mlkem.c}
+
+\section{The mechanism}
+\snip{CC}{src-mlkem-c-kem}{src/mlkem.c}
+
+The early return in \code{mlkem\_encaps\_derand} depends on a public key, and the one in \code{mlkem\_decaps} on a hash of public data. Branching on them is safe. After those checks no branch in decapsulation depends on anything but the parameter set. The variable \code{ss} first receives the rejection key, and is then overwritten with the real one under a mask. The function returns 0 in both cases, and the caller cannot learn from it that the ciphertext was bad.
+
+\bchapter{ML-DSA in C}
+\begin{points}
+\item The same structure carries over with 32-bit coefficients and 64-bit products.
+\item Rounding is done with multiplications and masks because its inputs are secret until a signature is accepted.
+\item The rejection loop may stop at the first failing polynomial. The values of the coefficients must still not steer a branch.
+\item Verification must insist on a unique encoding of the hints.
+\end{points}
+
+\section{Arithmetic}
+\snip{CC}{src-mldsa_arith-h-arith}{src/mldsa\_arith.h}
+
+\snip{CC}{src-mldsa_ntt-c-ntt}{src/mldsa\_ntt.c}
+
+The outer loop now runs down to a length of 1. There is no reduction in either direction. The forward transform ends below $9q$, which the pointwise product accepts, and the inverse stays just within 31 bits.
+
+\snip{CC}{src-mldsa_ntt-c-pointwise}{src/mldsa\_ntt.c}
+
+\section{Splitting coefficients}
+\snip{CC}{src-mldsa-c-round}{src/mldsa.c}
+
+The function \code{highbits} divides by $2\gamma_2$, which is $190464$ or $523776$, without a division. The first step uses the fact that both numbers are multiples of 128. After division by 128 with rounding up, the remaining divisors are $1488$ and $4092$, and a multiplication followed by a shift is exact for every input below $q$. In the second case $2^{22}/4092\approx1025$, and in the first $2^{24}/1488\approx11275$. The method comes from the reference implementation \cite{Duc18}. The final mask maps the topmost interval to zero. Subtracting $q$ from \code{a0} when it exceeds $(q-1)/2$ takes care of the low part in the same case.
+
+During signing, $w$ is secret until the signature is released, and in a rejected attempt it is never released. That is why even this function avoids branches.
+
+\section{Hints}
+\snip{CC}{src-mldsa-c-hint}{src/mldsa.c}
+
+\code{make\_hint} works on the low part, corrected by $-cs_2+ct_0$, and on the original high part. If the corrected low part has left the interval, the high part has changed. The case $a_0=-\gamma_2$ is on the boundary, and it depends on $a_1$ because the interval at zero is joined to the one below $q$.
+
+\section{Testing the norm}
+\snip{CC}{src-mldsa-c-norm}{src/mldsa.c}
+
+All 256 coefficients are examined in every case. The subtraction gives a negative number for a coefficient that is too large, and the OR collects the signs.
+
+\section{Packing}
+\snip{CC}{src-mldsa-c-pack}{src/mldsa.c}
+
+ML-DSA uses the widths 3, 4, 6, 10, 13, 18 and 20. Reading and writing 32 bits at a time through a 64-bit accumulator suits all of them. The signed quantities are stored as a distance from their upper bound, which turns a symmetric range into one that starts at zero.
+
+\begin{boxout}{The other two signature standards}
+SLH-DSA is hashes and nothing else: no lattice, no modulus, no sampling of the kind in this chapter, and an implementation is a Keccak implementation with a tree on top --- so Chapters~14 and~17 transfer wholesale and Chapters~15 and~16 do not apply. FN-DSA, standardised from Falcon, is the awkward one: its signing uses floating-point Gaussian sampling over $\mathbb{R}$, so a conforming implementation must reproduce another machine's rounding exactly, and the constant-time discipline of Section~7.5 has to cover an FPU whose timing is not documented to the same standard. Verification is integer arithmetic and straightforward; signing is not.
+\end{boxout}
+
+\section{Sampling}
+The matrix is expanded in the same way as for ML-KEM, with five blocks instead of three.
+
+\snip{CC}{src-mldsa-c-expanda}{src/mldsa.c}
+
+\snip{CC}{src-mldsa-c-rejeta}{src/mldsa.c}
+
+The reduction modulo 5 of a secret 4-bit value is written as a multiplication by $205$ and a shift by 10, which is exact for values up to 15. The branch reveals only that a candidate was accepted or refused.
+
+\snip{CC}{src-mldsa-c-ball}{src/mldsa.c}
+
+The challenge is built by an inside-out shuffle that puts $\tau$ signs in random places. It is derived from $\tilde c$. In a successful attempt $\tilde c$ is part of the signature. In an unsuccessful one it is a hash of a secret value that will not be used again. It may therefore be used in branches and addresses.
+
+\section{Key generation}
+\snip{CC}{src-mldsa-c-keygen}{src/mldsa.c}
+
+\section{Signing}
+The signer's work is divided into a part that happens once and a part that is repeated. The part that happens once unpacks and transforms the key and expands the matrix.
+
+\snip{CC}{src-mldsa-c-signsetup}{src/mldsa.c}
+
+A program that signs many messages with one key can store the results of this step. For ML-DSA-87 that takes $79$ polynomials of a kilobyte each.
+
+\snip{CC}{src-mldsa-c-signloop}{src/mldsa.c}
+
+The order of the tests was chosen with cost in mind. The test on $z$ and the test on the low bits together account for nearly all rejections. Either could come first, and the low-bits test is the stricter of the two, but it needs $k$ products where the other needs $\ell\le k$. Stopping after the first polynomial that fails saves most of the remaining work.
+
+The buffer for the signature serves as storage for $\tilde c$ during the loop, so it holds the hash of an unfinished attempt until it is overwritten. A caller must not look at it before the function returns.
+
+\section{Encoding the hints}
+\snip{CC}{src-mldsa-c-hintpack}{src/mldsa.c}
+
+Unpacking contains three checks, and a signature that fails any of them is invalid. The first makes sure that the counts do not decrease and do not exceed $\omega$. Without it an attacker could make the loop read beyond the end of the signature. The second requires positions to be strictly ascending, and the third requires the unused bytes to be zero.
+
+\section{Verification}
+\snip{CC}{src-mldsa-c-verify}{src/mldsa.c}
+
+Everything here is public, and the code takes the shortest route. The product $\hat c\hat t_1$ is subtracted while still in the transformed domain, so that only one inverse transform per row is necessary.
+
+\section{Messages and contexts}
+\snip{CC}{src-mldsa-c-api}{src/mldsa.c}
+
+The functions for signing and verification operate on $\mu$. The outer ones build it. This makes it easy to support a message that arrives in pieces, or a signer that sees only $\mu$, and to verify against test vectors that enter at different points.
+
+\bchapter{Testing}
+\begin{points}
+\item Official vectors establish that the scheme is the right one. They are not sufficient to establish that a kernel is correct for every input.
+\item Kernels should be compared with portable code at the limits of their contracts, where overflow occurs first.
+\item A contract that is looser than the caller requires will hide a fault.
+\item Freedom from timing leaks can be tested by marking secrets as uninitialised and running the program under a memory checker.
+\end{points}
+
+\section{Vectors from NIST}
+\ix{test vectors}NIST publishes the test data used by its Automated Cryptographic Validation Protocol \cite{Nat26}. For the two standards it covers key generation, encapsulation, decapsulation, signing and verification, along with invalid keys, ciphertexts and signatures. After pre-hashed messages have been reduced to $\mu$, there are 855 cases for the six parameter sets. The library reproduces them all with every back end, natively on x86-64 and in an emulator for AArch64.
+
+The invalid cases are the most valuable ones. A KEM that returns an error on a bad ciphertext, or a verifier that accepts hints in the wrong order, will pass every test that only uses honest inputs.
+
+\section{Kernels at their limits}
+An official vector exercises a transform with the typical coefficients of real keys. Overflow happens with untypical ones. Each kernel is therefore compared with the portable version on four kinds of input: random values over the full permitted range, all coefficients at the maximum, all at the minimum, and the two extremes in random alternation. For an overflow to stay hidden from these inputs, it would have to occur in the middle of the range and not at its ends.
+
+Comparison means two things. The results must be congruent modulo $q$, and they must obey the bound in the contract. Requiring equal values would be wrong, because each implementation is free to choose its representatives.
+
+\section{A fault worth describing}
+The first version of the AVX2 transform passed all of these comparisons. It then failed one of the 855 vectors: a single key pair of ML-KEM-1024, in which one coefficient of 1024 was wrong.
+
+That version ended with a Barrett reduction that rounded the quotient down instead of to the nearest integer. The result lies in $[0,q]$, with the upper end included. A coefficient that is congruent to zero can come out as $3329$. This is a correct representative. But the function that converts to canonical form adds $q$ to negative values and leaves all others alone, and so $3329$ was written into the key, where the standard requires 0.
+
+The kernel tests had not noticed because they checked for $|x|\le q$, which was what the contract said. The code that used the result needed $|x|<q$. The contract was too loose by a single value, and that value appears only when a residue is zero, one time in $3329$, and only in the positions where the sign works out. After the bound in the test was changed from $q$ to $q-1$, the old kernel failed immediately, thousands of times. The remedy was to round to the nearest integer, which needs one different instruction and no additional time.
+
+Three conclusions can be drawn from this. Bounds should be stated exactly, with careful attention to whether the end point is included. The test should enforce what the caller requires and not what the author of the kernel believes to be true. And full vectors remain indispensable however thorough the kernel tests are, because they are the only tests that combine all the parts.
+
+\section{Exhaustive checks}
+Functions of one coefficient can be tested completely. ML-KEM compression has 3329 inputs at each of five widths. Barrett reduction has $65536$ inputs. Decomposition in ML-DSA has 8380417 for each value of $\gamma_2$, which takes a fraction of a second. \code{dsa\_reduce32} has fewer than $2^{32}$, a matter of seconds. When an exhaustive test is possible, there is no reason to be content with a proof on paper.
+
+\section{Sanitizers}
+The address and undefined-behaviour sanitizers of GCC and Clang find out-of-bounds accesses and signed overflow. They see only compiled C. An assembly function that reads beyond its table goes unnoticed unless the access hits an unmapped page. For assembly it helps to place buffers directly against a protected page, at both ends.
+
+\section{Timing}
+\ix{Valgrind}Langley pointed out that a memory checker can find secret-dependent branches \cite{Lan10}. Valgrind keeps track of which bits are uninitialised and complains when such a bit influences a branch or an address. Declaring the secret key uninitialised makes it do the work.
+
+\snip{CC}{test-test_ct-c-mark}{test/test\_ct.c}
+
+For ML-KEM decapsulation there are no complaints, neither with a valid ciphertext nor with an altered one, in C and in AVX2 assembly. The test examines the machine code that was actually produced, which is what matters, but only along the paths that were run and for one particular compiler. It has to be repeated for each compiler and set of options that will be used in practice.
+
+For signing with ML-DSA the tool does complain, in four places: at the sampling of the challenge, at the tests of the norms, at the count of the hints, and at the encoding of the hints. These are precisely the values that the design permits to be revealed. A list of permitted reports is useful documentation, and any new entry in it is a reason to stop and think.
+
+The method does not detect instructions with variable latency. A division on secret data goes unreported unless the tool has been modified to report it. A statistical test on real timings \cite{Rep17} complements it. That test compares the distribution of running times for a fixed input with that for random inputs, and needs no knowledge of the program.

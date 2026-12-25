@@ -1,0 +1,298 @@
+\bookpart{III}{Optimisation}
+\bchapter{Knowing Where the Time Goes}
+\begin{points}
+\item In portable C, Keccak takes 53 to 66 per cent of ML-KEM and of ML-DSA key generation and verification.
+\item In ML-DSA signing, transforms and products together take more time than Keccak.
+\item Once the kernels are vectorised, a third of the time is spent in code that nobody thought of as important.
+\item A cycle counter does not always count cycles. The unit has to be established before the numbers mean anything.
+\end{points}
+
+\section{What the counter counts}
+On x86-64 the instruction \code{rdtsc} reads the \term{time-stamp counter}. On any recent processor it advances at a constant rate, whatever the core is doing. The core's own clock varies with load and temperature. On the machine used here, an Intel Xeon of the generation called Emerald Rapids in a virtual machine, the counter runs at 2.1\,GHz. A chain of dependent multiplications with a known latency of three cycles shows that the core runs about 1.3 times as fast, and that this ratio changes from moment to moment. A figure of 554 counter cycles thus corresponds to something over 700 core cycles.
+
+All x86 timings here are in counter cycles. They are proportional to elapsed time, and ratios between them are meaningful. For an instruction-level analysis they must be multiplied by 1.3. Hardware performance counters avoid the problem, but are rarely accessible in a virtual machine.
+
+AArch64 has a similar counter, \code{cntvct\_el0}, which can run as slowly as 24\,MHz and is too coarse for a single kernel. The true cycle counter is closed to user programs unless the kernel opens it. Measuring a long batch in nanoseconds is a workable substitute, since ratios are again unaffected.
+
+\snip{CC}{test-bench-c-clock}{test/bench.c}
+
+The median over several hundred batches ignores interruptions by the operating system. Fifty calls in a batch make the cost of reading the counter negligible. The median does not remove effects that last for a whole run, such as a neighbour on the other hardware thread, so whole runs were repeated seven times and the smallest median was kept.
+
+\section{A profile from the table of functions}
+Since all kernels are reached through one table, a profiler can be built by replacing the table. Each entry becomes a wrapper that reads the counter before and after.
+
+\snip{CC}{test-profile-c-wrap}{test/profile.c}
+
+This has an advantage over sampling profilers. It attributes time to mathematical functions and not to symbols, which inlining tends to blur. The overhead is some tens of cycles for each call.
+
+\begin{figure}[t]\centering
+\begin{tikzpicture}
+\begin{axis}[xbar stacked,width=0.80\linewidth,height=9.6cm,bar width=8.5pt,xmin=0,xmax=100,enlarge y limits=0.07,
+axis line style={draw=none},tick style={draw=none},xmajorgrids,grid style={black!10},
+xlabel={Share of running time, per cent},label style={font=\footnotesize},tick label style={font=\footnotesize},
+ytick={1,2,3,4,5,6,8,9,10,11,12,13},yticklabels={Verify,Sign,Key generation,Decapsulate,Encapsulate,Key generation,Verify,Sign,Key generation,Decapsulate,Encapsulate,Key generation},
+legend style={at={(0.42,1.03)},anchor=south,draw=none,font=\footnotesize,legend columns=5,/tikz/every even column/.append style={column sep=6pt}},legend image code/.code={\fill[#1] (0cm,-0.08cm) rectangle (0.24cm,0.14cm);}]
+\addplot[fill=s1,draw=white,line width=0.8pt] coordinates{(59.2,1)(40.3,2)(59.7,3)(55.5,4)(55.8,5)(60.3,6)(60.3,8)(37.0,9)(65.9,10)(52.7,11)(56.5,12)(60.7,13)};
+\addplot[fill=s2,draw=white,line width=0.8pt] coordinates{(10.7,1)(22.8,2)(5.7,3)(4.9,4)(3.9,5)(4.0,6)(17.9,8)(39.0,9)(11.1,10)(18.4,11)(14.7,12)(12.3,13)};
+\addplot[fill=s3,draw=white,line width=0.8pt] coordinates{(3.3,1)(5.7,2)(2.1,3)(2.5,4)(2.1,5)(2.1,6)(7.3,8)(11.9,9)(5.6,10)(9.6,11)(9.0,12)(8.6,13)};
+\addplot[fill=s4,draw=white,line width=0.8pt] coordinates{(4.8,1)(2.0,2)(4.4,3)(5.4,4)(6.8,5)(7.6,6)(6.6,8)(2.5,9)(6.3,10)(6.2,11)(7.4,12)(8.1,13)};
+\addplot[fill=s5,draw=white,line width=0.8pt] coordinates{(22.0,1)(29.1,2)(28.2,3)(31.7,4)(31.4,5)(25.9,6)(7.8,8)(9.6,9)(11.1,10)(13.1,11)(12.4,12)(10.3,13)};
+\legend{Keccak,Transforms,Products,Rejection,Everything else}
+\end{axis}
+\node[rotate=90,font=\footnotesize\bfseries,text=ink] at (9.35,6.0){Portable C};
+\node[rotate=90,font=\footnotesize\bfseries,text=ink] at (9.35,2.0){AVX2 kernels};
+\end{tikzpicture}
+\caption{Where the time goes at the largest parameter sizes. In each block the upper three bars are ML-KEM-1024 and the lower three are ML-DSA-87.}\label{fig:prof}
+\end{figure}
+
+\section{Reading the profile}
+Figure~\ref{fig:prof} settles the order of work. Keccak comes first. For ML-KEM it takes more than all the arithmetic put together, even though the transform receives most of the attention in the literature. In ML-DSA signing the arithmetic leads, because each pass of the loop performs $8+31$ transforms and the matrix is generated only once.
+
+\ix{Amdahl's law}Amdahl's law says how far each step can go. If a fraction $f$ of the time is accelerated by a factor $g$, the whole becomes faster by $1/(1-f+f/g)$. For encapsulation with $f=0.565$, even an infinitely fast Keccak would only give a factor of 2.3. With all four kernel groups accelerated by a large factor, the 12 per cent that remains limits the gain to about eight.
+
+The lower block of the figure shows how this plays out. The kernels have become three to ten times faster, and the remainder, which used to be 12 per cent, now takes between 22 and 32. It consists of packing, compression, noise sampling, the copying of blocks in and out of the sponge, the clearing of buffers, and the conversion of coefficients. None of these is large by itself. The word-at-a-time path in the sponge was found by looking at this remainder, and it shortened decapsulation by 11 per cent with four lines of C.
+
+\section{Cheap measures first}
+Several improvements require no assembly at all:
+\begin{itemize}
+\item Let the compiler use the instructions that are there. GCC vectorises the C version of the ML-KEM transform even for the baseline instruction set, with 128-bit registers, and is then 2.3 times as fast as scalar code (1697 cycles against 3983). It does not manage this for ML-DSA, whose 32-bit high products do not match any SSE2 instruction.
+\item Reduce less often. Bounds are free of charge once they have been worked out.
+\item Reuse the matrix, the transformed key and the hash of the key if several operations use the same key.
+\item Fix loop constants at compile time, as was done for packing.
+\end{itemize}
+
+\bchapter{Scalar Assembly}
+\begin{points}
+\item Scalar assembly is worthwhile where C cannot express an operation that the machine has.
+\item On x86-64 the gain in Keccak comes from three-operand instructions and from keeping five lanes at a time in registers.
+\item On AArch64 rotations can be postponed until another instruction performs them for nothing. All 24 of them disappear from the loop.
+\item For ML-DSA a scalar transform with Plantard multiplication takes about half the time of scalar C.
+\end{points}
+
+\section{Generating code}
+A round of Keccak consists of about 200 instructions in which the same few patterns recur with different registers and constants. Writing them by hand is error-prone. It is better to write a small program that prints them. The program is short enough to be read and checked, and changing the order of instructions or the allocation of registers is a matter of changing one line.
+
+\section{Keccak on x86-64}
+There are 25 lanes and fifteen usable registers. The layout known from the C version suits this well: compute the five column parities, then the five values of $D$, and hold these in five registers for the rest of the round. For each output row, load five lanes into five other registers, combine them with $D$, rotate, and store the results.
+
+\snip{Python}{tools-gen_keccak-py-x86round}{tools/gen\_keccak.py}
+
+Two instructions from the BMI extensions carry the improvement. \code{rorx} rotates into another register and leaves the flags alone. \code{andn} computes $\lnot b\wedge c$ in one step without destroying either operand. Without them every row needs extra copies, since the classic two-operand forms overwrite an input.
+
+A round has 185 instructions. Of these, 130 do arithmetic, 21 of which also load an operand from memory, 30 are plain loads and 25 are stores. The 24 rounds take 554 counter cycles, or about 30 core cycles for each round. That means about six instructions in every cycle, which is the full width of this processor's front end. The kernel cannot be made faster by a better order of instructions, but only by using fewer of them.
+
+\section{Keccak on AArch64}\ix{lazy rotation}
+Here all 25 lanes fit into registers, and memory is no longer the problem. What remains is to reduce the number of operations. Logical instructions on AArch64 can shift or rotate their second operand:
+\begin{lstlisting}[language=Asm]
+    eor  x0, x1, x2, ror #17        // x0 = x1 ^ (x2 >>> 17)
+\end{lstlisting}
+Becker and Kannwischer showed how to use this to remove every rotation from $\rho$ \cite{Bec22b}. The idea is to store each lane in a rotated form and to keep a record of the rotation still owed. Let the true value of a lane be
+\[ A_i = \operatorname{rol}(S_i, p_i), \]
+where $S_i$ is what the register holds and $p_i$ is the debt. The exclusive-or of two lanes can be formed with one instruction, because
+\[ \operatorname{rol}(S_1,p_1)\oplus\operatorname{rol}(S_2,p_2)=\operatorname{rol}\bigl(S_1\oplus\operatorname{ror}(S_2,p_1-p_2),\;p_1\bigr). \]
+The result inherits the debt of the first operand, and the rotation is applied to the second. The step $\rho$ costs nothing: it adds $r[x,y]$ to $p$. In $\chi$ the same trick is used twice, once with \code{bic} and once with \code{eor}.
+
+\subsection{Making it a loop}
+The debts are known when the code is written, so they turn into constants in the instructions. But they change from round to round. If they changed without repeating, all 24 rounds would have to be written out. A loop requires a pattern of debts $p$ that one round maps to itself.
+
+Follow the debt through a round. Let $q_x$ be the debt of the column parity $C[x]$, which is the debt of whichever lane in the column was taken as first operand. $D[x]$ combines $C[x-1]$ with $C[x+1]$ rotated by one, and either can come first, so its debt $d_x$ is $q_{x-1}$ or $q_{x+1}+1$. When $D[x]$ is combined with a lane and placed first, the lane receives the debt $d_x$, whatever it was before. This is the essential point: the history is wiped out. After $\rho$ and $\pi$ the lane from $(x,y)$ arrives at its new position with debt $d_x+r[x,y]$, and $\chi$ leaves it unchanged.
+
+A fixed point must satisfy, for each column $X$ with first lane $(X,Y)$ that came from $(x,y)$,
+\[ q_X = d_x + r[x,y] \pmod{64}. \]
+There are $5^5$ ways to choose the first lanes and $2^5$ ways to order the operands of $D$, 100\,000 combinations in all. Each one gives five linear equations that can be checked at once.
+
+\snip{Python}{tools-gen_keccak-py-lazy}{tools/gen\_keccak.py}
+
+Exactly 117 of the combinations have a solution. In one of them $D[x]$ takes its debt from $C[x-1]$, $C[x+1]$, $C[x-1]$, $C[x+1]$ and $C[x-1]$ for $x=0,\ldots,4$, and the columns 0, 1 and 3 begin with the lane in row 0 while 2 and 4 begin with the lane in row 4. Before the loop, 23 lanes are rotated into the pattern, and after the loop they are rotated back. Inside it there is no rotation instruction.
+
+\subsection{Counting registers}
+Between $\theta$ and $\chi$ the round needs 25 lanes, five values of $D$ and one temporary. That makes 31, and only 30 are available, because \code{x18} may not be touched on Apple systems. One lane therefore spends part of the round on the stack. The lane chosen is the one that the cycle of $\pi$ would have had to put into a temporary in any case, so the loss is small. The round constant pointer lives on the stack as well.
+
+The complete round has 107 instructions. GCC compiles the C version into 147 for each round.
+
+\section{Plantard arithmetic in a transform}
+A scalar transform for ML-DSA is needed on processors without a vector unit, and in kernels where the vector unit is busy with something else. With 64-bit registers, Plantard's method is attractive. In C it reads:
+
+\snip{CC}{test-scalar-c-plantard}{test/scalar.c}
+
+The two machines translate it differently.
+
+\snip{Asm}{x86-dsa_ntt_scalar-S-plantard}{x86/dsa\_ntt\_scalar.S}
+
+\snip{Asm}{arm-dsa_ntt_scalar-S-plantard}{arm/dsa\_ntt\_scalar.S}
+
+On x86-64 there are five instructions, two of them multiplications. On AArch64 a single \code{madd} performs the addition of $2^\alpha$ and the multiplication by $q$, because $(t+256)q=tq+256q$, and $256q$ is a constant. The final shift merges with the butterfly's addition and subtraction. In all, the multiplication and the butterfly together need six instructions.
+
+Two layers are done between loading and storing. More would require more registers for constants and temporaries than x86-64 has to offer.
+
+\snip{Asm}{x86-dsa_ntt_scalar-S-radix4}{x86/dsa\_ntt\_scalar.S}
+
+\begin{center}\tabfont
+\begin{tabular}{@{}lr@{}}\toprule
+ML-DSA forward transform in scalar code & Counter cycles\\\midrule
+C, Montgomery multiplication & 3088\\
+C, Plantard multiplication & 2361\\
+Assembly, Plantard multiplication, two layers at a time & 1650\\\bottomrule
+\end{tabular}\end{center}
+
+The change of algorithm and the change of language contribute about equally. Vector code will do the same work in 731 cycles, so this version is of interest only where no vectors are available.
+
+\bchapter{Vector Assembly on x86-64}
+\begin{points}
+\item A Montgomery butterfly on sixteen ML-KEM coefficients takes seven instructions.
+\item For ML-DSA the lack of a 32-bit high product doubles the work: odd and even lanes are multiplied separately.
+\item Layers that combine coefficients within one register need shuffles before and after.
+\item One instruction, \code{vpmaddwd}, does nearly all the work of the ML-KEM matrix product.
+\end{points}
+
+\section{A butterfly on sixteen lanes}
+\snip{Asm}{x86-kem_ntt-S-ct}{x86/kem\_ntt.S}
+
+The first three instructions are Montgomery multiplication by a constant in the form given by Seiler \cite{Sei18}. \code{zq} holds $zRq^{-1}\bmod^{\pm}2^{16}$ and \code{z} holds $zR\bmod^{\pm}q$. The low half of the product $bz$ is never computed on its own. The product of $b$ and \code{zq} already contains $t$, and the low halves would cancel.
+
+The final \code{vmovdqa} keeps the code readable by making the macro work in place. Moves between registers are carried out by the renaming hardware without occupying an execution port, though they do take up space in the front end. In a kernel that is limited by the front end, one would rename the operands by hand.
+
+\section{Three layers across registers}
+Eight registers hold sixteen coefficients each from eight positions that are 32 apart. The first three layers combine whole registers, and all sixteen lanes use the same constant.
+
+\snip{Asm}{x86-kem_ntt-S-fwd}{x86/kem\_ntt.S}
+
+Two passes cover the polynomial. The constants are broadcast from memory. The table stores each one twice, as a 32-bit unit, because \code{vpbroadcastd} from memory needs only a load port, while \code{vpbroadcastw} occupies a shuffle port as well.
+
+With eight registers for coefficients, four for temporaries, three for constants and one for $q$, all sixteen are in use. A fourth layer in the same pass would need sixteen registers for coefficients alone.
+
+\section{Layers inside a register}
+After four layers the distance between the partners is eight coefficients, and both are in the same register. The coefficients are rearranged so that one register holds all the first partners and another all the second partners.
+
+\snip{Asm}{x86-kem_ntt-S-shuf}{x86/kem\_ntt.S}
+
+\begin{figure}[t]\centering
+\begin{tikzpicture}[font=\scriptsize\ttfamily,x=0.62cm,y=0.5cm]
+\newcommand{\rowv}[4]{\foreach \v [count=\i from 0] in {#3}{\pgfmathtruncatemacro{\hh}{mod(int(\v/#4),2)}\ifnum\hh=0\def\cc{s1!30}\else\def\cc{s2!35}\fi\draw[draw=white,line width=0.8pt,fill=\cc](#1+\i,#2) rectangle +(1,0.9);\node at (#1+\i+0.5,#2+0.45){\v};}}
+\rowv{0}{0}{0,1,2,3,4,5,6,7}{8}\rowv{8.7}{0}{8,9,10,11,12,13,14,15}{8}
+\rowv{0}{-2}{0,1,2,3,8,9,10,11}{4}\rowv{8.7}{-2}{4,5,6,7,12,13,14,15}{4}
+\rowv{0}{-4}{0,1,4,5,8,9,12,13}{2}\rowv{8.7}{-4}{2,3,6,7,10,11,14,15}{2}
+\rowv{0}{-6}{0,2,4,6,8,10,12,14}{1}\rowv{8.7}{-6}{1,3,5,7,9,11,13,15}{1}
+\begin{scope}[font=\footnotesize]
+\node[anchor=west] at (0,-0.55){SPLIT128};\node[anchor=west] at (0,-2.55){SPLIT64};\node[anchor=west] at (0,-4.55){SPLIT32};
+\node[anchor=south] at (4,1.0){first register};\node[anchor=south] at (12.7,1.0){second register};
+\end{scope}
+\end{tikzpicture}
+\caption{Coefficient positions during the last three layers, for two registers of eight 32-bit elements. After each step the partners of the next layer occupy the same column. For ML-KEM each element stands for two adjacent coefficients.}\label{fig:shuf}
+\end{figure}
+
+Each step is its own inverse, so the same three macros restore the standard order at the end. For the 32-bit step, a shift and a blend are preferable to two shuffles, because blends can use any of the three vector ports.
+
+\snip{Asm}{x86-kem_ntt-S-fwd2}{x86/kem\_ntt.S}
+
+A block of 32 coefficients occupies two registers. Working on two blocks at once keeps the multiplier busy: the latency of a multiplication is five cycles, and a single block would leave gaps between dependent butterflies.
+
+Returning to standard order costs eight shuffles, shifts and blends for each block. Many implementations leave them out. They define a transformed order of their own, and permute only when a polynomial is packed or unpacked. The matrix has to be brought into this order as well after sampling. The gain is real but modest, and the price is that every transformed polynomial carries a private convention. With the transforms down to four per cent of the running time, standard order is the better bargain.
+
+\section{Reduction in the inverse transform}
+\snip{Asm}{x86-kem_ntt-S-gs}{x86/kem\_ntt.S}
+
+The Barrett reduction uses \code{vpmulhrsw}, which computes $\round{xy/2^{15}}$, a product shifted right by 15 with rounding. Multiplying by 32 thus gives a right shift by 10, rounded to the nearest integer. A plain arithmetic shift would round down and return values from 0 to $q$ with both ends included.
+
+In the inverse direction the first registers grow to $8q$ after three layers and are reduced at that point. After another three layers the same happens with two of the eight registers in the second pass. The factor $R/128$ is combined with the constant of the last layer for the coefficients that are multiplied anyway. The others need one additional multiplication.
+
+\section{The matrix product for ML-KEM}
+\snip{Asm}{x86-kem_ntt-S-basemul}{x86/kem\_ntt.S}
+
+With the multiplication cache in place, both output coefficients of a pair are sums of products of adjacent numbers. \ix{vpmaddwd}\code{vpmaddwd} multiplies all sixteen lanes and adds neighbours, giving eight 32-bit sums. Exchanging the two halves of each pair of one operand produces the second kind of sum.
+
+The outer loop runs over the sixteen vectors of a polynomial and the inner one over the $k$ products. The accumulators stay in registers, and there is a single Montgomery reduction at the end. The low halves of the two accumulators are blended into one register, and likewise the high halves, so that sixteen reductions are done with one low and one high product. For $k=4$ the whole row takes 133 cycles, compared with 2075 in C.
+
+\section{ML-DSA with 64-bit products}
+\ix{vpmuldq}AVX2 cannot return the high half of a 32-bit product. \code{vpmuldq} multiplies the four even lanes and gives four complete 64-bit products. The odd lanes have to be shifted down and treated separately.
+
+\snip{Asm}{x86-dsa_ntt-S-mul}{x86/dsa\_ntt.S}
+
+Six multiplications replace three, for half as many coefficients. The subtraction works on complete 64-bit numbers whose low halves cancel, and a shift and a blend bring the high halves together again. Only the last layer, where neighbouring lanes have different constants, needs separate constants for the odd lanes. They are obtained by loading with \code{vmovshdup}.
+
+\snip{Asm}{x86-dsa_ntt-S-fwd}{x86/dsa\_ntt.S}
+
+The first three layers follow the same plan as before, in four passes instead of two. The remaining five take place on blocks of four registers: two layers across registers and three inside them.
+
+The pointwise product keeps two accumulators, for the even and the odd lanes.
+
+\snip{Asm}{x86-dsa_ntt-S-pointwise}{x86/dsa\_ntt.S}
+
+\begin{table}[h]\tabfont\centering
+\caption{Kernels in portable C and AVX2 assembly, in counter cycles. The C version is compiled with \code{-O3}, which vectorises the ML-KEM transforms with SSE2.}\label{tab:avx}
+\begin{tabular}{@{}lrrr@{}}\toprule
+Kernel & C & AVX2 & Ratio\\\midrule
+ML-KEM forward transform & 1697 & 221 & 7.7\\
+ML-KEM inverse transform & 2378 & 192 & 12.4\\
+ML-KEM row product, $k=4$ & 2075 & 133 & 15.6\\
+ML-DSA forward transform & 3068 & 731 & 4.2\\
+ML-DSA inverse transform & 3913 & 665 & 5.9\\
+ML-DSA row product, $\ell=7$ & 2994 & 466 & 6.4\\\bottomrule
+\end{tabular}\end{table}
+
+\bchapter{Vector Assembly on Armv8-A}
+\begin{points}
+\item Barrett multiplication by a constant takes three Neon instructions, and works equally well for 16 and 32 bits.
+\item Constants can be taken from a lane of a register, so eight of them occupy a single register.
+\item Thirty-two registers permit three layers across registers with plenty of space left for temporaries.
+\item Widening multiply-accumulate instructions fit the matrix products of both schemes.
+\end{points}
+
+\section{A butterfly from three multiplications}
+\snip{Asm}{arm-kem_ntt-S-ct}{arm/kem\_ntt.S}
+
+\ix{sqrdmulh}\code{sqrdmulh} computes $\round{2ab/2^{16}}$, which is $\round{bz'/2^{15}}$ and therefore exactly the quotient estimate that Barrett multiplication asks for. The doubling that is a nuisance in a plain high product is just right here. \code{mls} multiplies by $q$ and subtracts in one instruction. The whole butterfly takes five instructions, compared with six on x86 without the move.
+
+The Arm instruction set has the same three instructions for 32-bit lanes. The ML-DSA butterfly is the same macro with a different suffix, and no distinction between even and odd lanes arises.
+
+\snip{Asm}{arm-dsa_ntt-S-ct}{arm/dsa\_ntt.S}
+
+This is the most important difference between the two architectures for these schemes. For ML-KEM a 256-bit register does twice as much as a 128-bit one. For ML-DSA, AVX2 spends its additional width on the detour through 64-bit products.
+
+\section{Constants in lanes}
+The notation \code{\textbackslash z\textbackslash().h[\textbackslash i]} selects one lane of a register as a common factor for all lanes. The seven constants of the first three layers, and $q$ itself, fit into one register. A second holds the seven companions $z'$, together with the constant $20159$ for Barrett reduction. No broadcasts are required. For 16-bit lanes the instruction has only four bits for the register number, so constants must be in \code{v0} to \code{v15}. That is why the coefficients occupy \code{v16} to \code{v23}.
+
+\snip{Asm}{arm-kem_ntt-S-fwd}{arm/kem\_ntt.S}
+
+Four butterflies are written one after another with different temporaries. On a processor that executes instructions in order, their multiplications could be interleaved to hide the latency. An out-of-order core does this by itself.
+
+\section{The last four layers}
+\snip{Asm}{arm-kem_ntt-S-trn}{arm/kem\_ntt.S}
+
+A transposition on 64-bit and then on 32-bit elements brings partners into the same position. There is no 128-bit step, as the register ends there. The two instructions \code{trn1} and \code{trn2} take the even and odd elements of both sources, and applying them twice restores the original order.
+
+\snip{Asm}{arm-kem_ntt-S-fwd2}{arm/kem\_ntt.S}
+
+Each block of 32 coefficients consists of four registers. Two layers combine whole registers, and two take place inside them. The Barrett reduction at the end uses \code{sqdmulh} and a rounding shift.
+
+\snip{Asm}{arm-kem_ntt-S-barrett}{arm/kem\_ntt.S}
+
+ML-DSA has eight layers and four coefficients in a register. The division is three, three and two: two rounds of three layers across eight registers, then two layers inside pairs of registers.
+
+\snip{Asm}{arm-dsa_ntt-S-pair}{arm/dsa\_ntt.S}
+
+\section{Matrix products}
+\snip{Asm}{arm-kem_ntt-S-basemul}{arm/kem\_ntt.S}
+
+There is no counterpart of \code{vpmaddwd} with this effect, but there is \code{ld2}, which separates even and odd coefficients while loading. After that, \code{smlal} and \code{smlal2} multiply the lower and upper four lanes and add to 32-bit accumulators. For $k=4$ each output coefficient is the sum of eight such products.
+
+For the reduction, \code{uzp1} collects the low halves of two accumulators, \code{mul} gives $t$, and \code{smlsl} subtracts $tq$ in full width. The low halves are now zero, and \code{uzp2} collects the high ones.
+
+\snip{Asm}{arm-dsa_ntt-S-pointwise}{arm/dsa\_ntt.S}
+
+For ML-DSA the same scheme works with 64-bit accumulators and without \code{ld2}.
+
+\section{Expected throughput}
+\ix{llvm-mca}The tool \code{llvm-mca} computes how a sequence of instructions would flow through a model of a given core. It assumes that every load hits the first-level cache and that the front end never stalls. Its results are estimates, usually on the optimistic side, and they are most useful for comparing variants. Table~\ref{tab:mca} shows them for the Neon transforms.
+
+\begin{table}[h]\tabfont\centering
+\caption{Estimated cycles for the Neon transforms, from the scheduling models in LLVM~18. These are model values and not measurements.}\label{tab:mca}
+\begin{tabular}{@{}lrrrrr@{}}\toprule
+ & Instructions & Cortex-A55 & Neoverse N1 & Neoverse N2 & Neoverse V1\\\midrule
+ML-KEM forward & 1004 & 2205 & 762 & 949 & 586\\
+ML-KEM inverse & 1028 & 2033 & 781 & 897 & 577\\
+ML-DSA forward & 2016 & 3985 & 1201 & 1433 & 749\\
+ML-DSA inverse & 2128 & 3809 & 1185 & 1281 & 721\\\bottomrule
+\end{tabular}\end{table}
+
+The Cortex-A55 stands out. It is an in-order core with a narrow vector unit, and the code as written makes it wait: each multiplication is followed closely by an instruction that needs its result. \ix{SLOTHY}SLOTHY, a tool by Abdulrahman and others \cite{Abd24}, takes readable code like this and a model of the processor, and uses a constraint solver to find an order and a register allocation without such stalls. For out-of-order cores the benefit is smaller, though it can still be worth having in tight loops.

@@ -1,0 +1,32 @@
+\makeatletter\@mainmatterfalse\makeatother\pagenumbering{arabic}
+\begin{titlepage}
+\newgeometry{inner=0.9in,outer=0.9in,top=1in,bottom=0.8in}
+\noindent\begin{tikzpicture}[remember picture,overlay]
+\fill[acc] (current page.north west) rectangle ([yshift=-5.55in]current page.north east);
+\begin{scope}[shift={([xshift=0.9in,yshift=-0.85in]current page.north west)},x=0.74in,y=-0.27in]
+\foreach \l/\d in {0/4,1/2,2/1}{
+ \foreach \i in {0,...,7}{
+  \pgfmathtruncatemacro{\b}{mod(int(\i/\d),2)}
+  \ifnum\b=0
+   \pgfmathtruncatemacro{\j}{\i+\d}
+   \draw[white!55!acc,line width=0.7pt] (\l*2.3,\i)--(\l*2.3+2.3,\j) (\l*2.3,\j)--(\l*2.3+2.3,\i) (\l*2.3,\i)--(\l*2.3+2.3,\i) (\l*2.3,\j)--(\l*2.3+2.3,\j);
+  \fi}}
+\foreach \l in {0,...,3}\foreach \i in {0,...,7}\fill[white] (\l*2.3,\i) circle (2.1pt);
+\end{scope}
+\node[anchor=south west,text=white,align=left,font=\fontsize{32}{37}\selectfont\bfseries] at ([xshift=0.86in,yshift=-5.2in]current page.north west) {ML-KEM and ML-DSA\\on x86-64 and Armv8-A};
+\end{tikzpicture}
+\vspace*{5.0in}
+
+{\Large\RaggedRight Principles, implementation in C, and optimisation\\ in scalar and vector assembly\par}
+\vfill
+{\large Matt Henricksen and Claude Opus 5.6\par}\medskip
+{\color{sub}December 2026}
+\restoregeometry
+\end{titlepage}
+\setcounter{page}{2}
+{\fontsize{9.3}{12.9}\selectfont\setcounter{tocdepth}{1}\makeatletter
+\renewcommand*\l@part[2]{\addpenalty{-300}\vspace{7pt}{\color{acc}\bfseries #1\hfill #2\par}\vspace{1pt}}
+\renewcommand*\l@chapter[2]{\vspace{2.6pt}{\bfseries\@dottedtocline{0}{0em}{1.6em}{#1}{#2}}}
+\renewcommand*\l@section{\@dottedtocline{1}{1.6em}{2.7em}}
+\chapter*{Contents}\begin{multicols}{2}\RaggedRight\@starttoc{toc}\end{multicols}\makeatother}\clearpage
+\makeatletter\@mainmattertrue\makeatother
